@@ -1,0 +1,15 @@
+Saakshi prototype
+-----------------
+Portions of this project are adapted from the Google sample "plain-js-python-sdk-demo-app":
+
+  https://github.com/GoogleCloudPlatform/generative-ai
+  path: gemini/multimodal-live-api/native-audio-websocket-demo-apps/plain-js-python-sdk-demo-app
+  (reviewed at commit 59e4d9dd, Apache License 2.0; the licence text is in third_party/LICENSE-APACHE-2.0)
+
+Adapted: the structure of the Live API receive loop and tool-response handling (saakshi/live_bridge.py), and the browser audio
+capture and playback approach (web/pcm-processor.js, the voice section of web/app.js). Changes: 30 ms chunking, a config ladder,
+state notes after cancelled tool calls, latency and cost metering, reconnect with a resumption handle, barge-in handling, an
+injectable session factory, and everything specific to grain sales.
+
+All other code in this repository was written for this project. Choose a licence for it before you publish; the adapted portions
+stay under Apache-2.0.

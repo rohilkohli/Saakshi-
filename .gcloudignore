@@ -1,0 +1,16 @@
+.git
+.gitignore
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+docs/
+eval/
+supervisor_agent/
+eval_cache/
+results/
+node_modules/
+requirements.lock.txt
+requirements-dev.txt

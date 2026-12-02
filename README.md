@@ -1,0 +1,102 @@
+# Saakshi (साक्षी): a voice witness for fair grain procurement
+
+Prototype for the Hack2skill x Google Cloud **Build with Gemini** hackathon, PS 04 (Open Innovation: real-world voice AI). Team Cyber nex (solo entry).
+
+A Gemini Live voice agent takes a grain sale from the weighbridge operator in Hindi, Punjabi or English, reads it back to the seller **in the numbers people actually say** ("paanch sau", "do hazaar paanch sau pachaasi"; digit by digit if asked), checks it against the reference rate **in code**, and issues a digital receipt (mock) only after **both** sides have confirmed. Rule exceptions (rate below the reference, moisture over the limit, weight that disagrees with the scale) go to a supervisor, who can decide in the web panel or in a Gemini Enterprise agent. Everything lands in a hash-chained audit log.
+
+> **Status, 1 Dec 2026.** Everything here runs and is tested offline (see "Tests"), and a copy is deployed on Cloud Run with Vertex AI and Firestore (`docs/RUNBOOK.md`). On that deployment the REST API, access control, scripted demos, approvals and the audit chain have been checked. **Live voice has run for the first time** (six Gemini Live sessions on Vertex AI; two sales went through two-party confirmation and supervisor approval by voice and tap, see `docs/DAY1_CHECKLIST.md`), but there is no ground truth yet, so speech accuracy, latency and cost under the protocol are not measured. `docs/DAY1_CHECKLIST.md` lists what to verify first, in order. All data is synthetic. The official form remains the legal record.
+
+## Try it now, no key needed
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt          # soundfile needs libsndfile: apt install libsndfile1
+pytest -q                                    # about a minute
+SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server
+```
+
+Open http://127.0.0.1:8080. Open "Scripted demos" and press **Rate misheard, seller corrects**: you watch the receipt, the read-back, the confirmations, the tool trace and the audit chain update live. **Below reference rate** shows the supervisor queue (approve it in the panel). "Start voice session" in this mode uses a scripted stand-in model that follows the real tool protocol (buttons play each speaker). Neither the demos nor the stand-in involve an AI model, and the page says so.
+
+## With a Gemini key (Day 1)
+
+```bash
+export GEMINI_API_KEY=...                    # AI Studio key; free tier first, see docs/RUNBOOK.md on credits
+python -m saakshi.server                     # http://127.0.0.1:8080, use a headset
+```
+
+Press **Start voice session**, say a sale ("Gehun, Gurmeet Singh, bawan quintal chalis kilo, nami gyarah, rate do hazaar paanch sau pachaasi"), and answer the read-back. Vertex AI instead: `SAAKSHI_BACKEND=vertex GOOGLE_CLOUD_PROJECT=... python -m saakshi.server`.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    MIC["Mic and speaker<br/>AudioWorklet, 30 ms chunks"]
+    UI["Receipt, workflow trace,<br/>supervisor panel, metrics"]
+  end
+  subgraph Server["Saakshi server (FastAPI)"]
+    BR["Live bridge<br/>tool plumbing, latency, cost"]
+    ENG["Sale engine<br/>rules, state machine,<br/>audit chain"]
+    API["REST + event stream"]
+  end
+  DB[("Firestore<br/>sales + audit chain")]
+  ENG -->|"write-behind"| DB
+  MIC <-->|"PCM 16 kHz in, 24 kHz out"| BR
+  BR <-->|"Live API"| GEM[("Gemini 3.8 Live")]
+  BR -->|"6 tools"| ENG
+  ENG --> API --> UI
+  SUP["ADK supervisor agent<br/>in Gemini Enterprise"] -->|"REST + key"| API
+```
+
+The model **never does arithmetic and never holds state**. It passes the numbers it heard to six tools (`propose_receipt`, `correct_receipt`, `record_confirmation`, `cancel_receipt`, `undo_receipt`, `get_receipt_status`) and says what the tool results tell it. The read-back it speaks is a ready-made script in Hindi, Punjabi and English, built by `saakshi/readback.py` from the word tables in `saakshi/numwords.py`, so the model never forms a number word itself and cannot change a figure. `SAAKSHI_READBACK_STYLE=digits` restores the first design (every digit on its own).
+
+| Guarantee | Where |
+|---|---|
+| Amount and all rule checks are exact (Decimal), outside the model | `saakshi/rules.py`, `saakshi/engine.py` |
+| A sale commits only when the seller **and** the operator confirmed the **current version**; a correction voids earlier confirmations; a late "yes" to an old read-back is refused | `engine.record_confirmation` |
+| A doubtful number (a dropped digit) blocks the read-back and forces a re-check | "clarify" flags |
+| A rule exception cannot commit without a supervisor; the operator who took the sale cannot approve it | "approval" flags, `engine.approve` |
+| A barge-in that cancels a tool call cannot create duplicates or false "done": calls are idempotent and the bridge re-sends the authoritative state | `live_bridge._push_state_note` |
+| 60-second undo; every change is a hash-chained, tamper-evident audit entry | `engine.undo`, `saakshi/audit.py` |
+| Sales and the audit chain survive a restart (Firestore, optional). What one operation changed is stored as one unit, never half; only one process at a time can write the record (a newer instance fences the older one). A stored chain that fails verification is never loaded or extended, and a sale left open by a restart is cancelled on the record | `saakshi/store.py`, `engine.restore_from_store` |
+| Two-party confirmation time (read-back to second confirmation) is logged per sale | `Sale.metrics()` |
+| Public deployments need an access code; approvals need a separate supervisor key | `saakshi/server.py` |
+
+Two protocols come from one engine so the comparison changes only the verification step: `closed_loop` (read-back and two-party confirmation) and `open_loop` (commit as soon as the draft is clean, the single-pass baseline), plus `open_loop_extra_turn` as a control for "more turns, no confirmation".
+
+## Repository map
+
+| Path | What |
+|---|---|
+| `saakshi/` | engine, rules, tools, prompts, audit, Live bridge, server, stand-in model |
+| `web/` | browser client (vanilla JS, no build step) |
+| `eval/` | scenario generator, noise mixer, Gemini TTS synthesiser, runner, analysis, simulator |
+| `supervisor_agent/` | Google ADK agent for Gemini Enterprise (`README.md` inside) |
+| `tests/` | pytest suite; `tests/ui/` browser checks (Playwright) |
+| `docs/` | `DAY1_CHECKLIST.md`, `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `BUILD_RESEARCH.md` |
+| `Dockerfile`, `requirements*.txt`, `NOTICE`, `third_party/` | deployment and attribution |
+
+## Evaluation (what the shortlisting asked for)
+
+Prove numeric accuracy in loud Punjabi/Hindi market noise (bar: 90%), test live supervisor approvals, and track two-party confirmation speed. The harness makes paired scripted sales (Hindi, Punjabi, Hinglish; quiet, market and TV noise at stated SNRs; seeded rule violations; mid-sentence self-corrections), runs each under each protocol, and reports Wilson intervals, an exact McNemar test and verdicts against bars declared in advance.
+
+```bash
+python -m eval.runner plan --n 180 --protocols closed_loop open_loop open_loop_extra_turn   # counts and a cost estimate, calls nothing
+python -m eval.synth audition --n 20                         # clips for a native speaker to check before you trust any Punjabi number
+python -m eval.runner run --split dev --n 24 --out results/dev.jsonl --max-usd 5            # needs a key
+python -m eval.analyze results/dev.jsonl --out results/dev.md
+```
+
+Rehearse the whole pipeline without a key using `--fake-model --virtual-time` (about 25 s for 72 runs); the report then carries a banner saying it tests plumbing only. Read `docs/EVAL_PROTOCOL.md` before the test split: tune on `dev`, freeze, run `test` once.
+
+## Tests
+
+`pytest -q` runs the whole suite offline (about a minute). It covers the engine and rules, the statistics (cross-checked against scipy and statsmodels), the Live bridge (against a fake session built from the SDK's own message types), the runner (deterministic virtual time), the server (REST, websockets, access control) and the supervisor agent (against the real app in memory). `tests/ui/` drives the real page in Chromium: `npm i playwright`, then `PORT=8099 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server` in one terminal and `node tests/ui/check.js /tmp/out` in another.
+
+## What is and is not verified
+
+Verified here: all logic above, the SDK message and config shapes (built from the installed `google-genai` 2.34 types), the ADK agent loads with ADK's own loader, the browser UI in Chromium, and the Firestore store against the real service (write, restore, chain check, voice-use counter). **Not verified, needs a key or a console:** that `gemini-3.8-live` accepts every optional config field (the bridge steps down through three config levels if not), diarization, Hindi and Punjabi number accuracy in noise, real latency and cost, free-tier limits, Gemini Enterprise registration and whether it shows ADK's confirmation prompt, and real-microphone behaviour. See `docs/DAY1_CHECKLIST.md`.
+
+## Licence and attribution
+
+Portions are adapted from Google's Apache-2.0 `plain-js-python-sdk-demo-app`; see `NOTICE`. Choose a licence for the rest before publishing. Reference rates in `saakshi/config.py` come from news reports and are labelled illustrative and unverified.

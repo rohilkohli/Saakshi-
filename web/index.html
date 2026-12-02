@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saakshi · a voice witness for grain sales</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" lang="hi">साक्षी</span>
+    <span class="name">Saakshi</span>
+    <span class="tag">a voice witness for fair grain procurement</span>
+  </div>
+  <div class="badges" aria-label="Status">
+    <span id="badge-mode" class="badge">…</span>
+    <span id="badge-proto" class="badge">…</span>
+    <span id="badge-conn" class="badge warn">connecting</span>
+  </div>
+</header>
+<p class="notice" id="notice" role="note">Prototype. Synthetic data only. The reference rate is illustrative and unverified. The official form remains the legal record.</p>
+
+<form id="access" class="access" hidden>
+  <label for="access-code">This server needs an access code (the <code>saakshi-access-code</code> secret from your deployment).</label>
+  <input id="access-code" type="password" autocomplete="off" placeholder="access code">
+  <button type="submit" class="primary">Unlock</button>
+  <span id="access-msg" class="hint" role="status"></span>
+</form>
+
+<main class="grid">
+  <!-- ============================== conversation -->
+  <section class="panel convo" aria-labelledby="h-convo">
+    <h2 id="h-convo">Conversation</h2>
+    <div class="voice-controls">
+      <button id="btn-mic" class="primary" type="button">Start voice session</button>
+      <label class="chk" title="Turn off to test the agent against raw market noise"><input type="checkbox" id="chk-ns" checked> Browser noise suppression</label>
+    </div>
+    <div class="levels"><span class="lbl">Mic</span><span class="meter" aria-hidden="true"><i id="mic-level"></i></span>
+      <span class="lbl" id="vad-state">idle</span></div>
+
+    <div id="fake-controls" class="fake" hidden>
+      <p class="hint"><strong>Stand-in model.</strong> No API key is needed; a scripted stand-in follows the same tool protocol. Use the buttons to play each speaker.</p>
+      <label>Scenario <select id="fake-preset"></select></label>
+      <div class="btn-row" id="fake-buttons"></div>
+    </div>
+
+    <div id="transcript" class="transcript" aria-live="polite" aria-label="Conversation transcript"></div>
+
+    <details class="demo">
+      <summary>Scripted demos (no microphone or API key)</summary>
+      <div class="btn-row">
+        <button type="button" data-demo="happy">Happy path</button>
+        <button type="button" data-demo="correction">Rate misheard, seller corrects</button>
+        <button type="button" data-demo="below_rate">Below reference rate → supervisor</button>
+        <button type="button" data-demo="clarify">Doubtful digit re-asked</button>
+        <button type="button" id="btn-reset" class="ghost">Reset</button>
+      </div>
+    </details>
+
+    <div class="scale">
+      <label for="scale-kg">Scale reading (kg)</label>
+      <input id="scale-kg" type="number" min="0" step="1" inputmode="numeric" placeholder="not connected">
+      <button type="button" id="btn-scale">Set</button>
+      <button type="button" id="btn-scale-clear" class="ghost">Clear</button>
+    </div>
+  </section>
+
+  <!-- ============================== receipt -->
+  <section class="panel receipt" aria-labelledby="h-receipt">
+    <h2 id="h-receipt">Receipt</h2>
+    <div id="receipt-empty" class="empty">No sale yet. Speak a sale, or run a scripted demo.</div>
+    <article id="receipt" hidden>
+      <div class="r-head">
+        <span id="r-id" class="mono"></span>
+        <span id="r-ver" class="chip"></span>
+        <span id="r-state" class="chip state"></span>
+      </div>
+      <dl class="fields">
+        <div><dt>Seller</dt><dd id="r-seller"></dd></div>
+        <div><dt>Crop</dt><dd id="r-crop"></dd></div>
+        <div><dt>Weight</dt><dd id="r-weight"></dd></div>
+        <div><dt>Moisture</dt><dd id="r-moisture"></dd></div>
+        <div><dt>Rate</dt><dd id="r-rate"></dd></div>
+        <div class="amount"><dt>Amount (computed by the system)</dt><dd id="r-amount"></dd></div>
+      </dl>
+      <p id="r-scale" class="scaleline"></p>
+      <p id="r-ref" class="scaleline"></p>
+      <ul id="r-flags" class="flags" aria-label="Rule flags"></ul>
+      <blockquote id="r-readback" class="readback" hidden></blockquote>
+      <div class="confirms" id="r-confirms"></div>
+      <p id="r-time" class="timeline"></p>
+      <div class="btn-row" id="r-actions">
+        <button type="button" id="btn-tap-seller">Seller confirms (tap)</button>
+        <button type="button" id="btn-tap-operator">Operator confirms (tap)</button>
+        <button type="button" id="btn-cancel" class="ghost">Cancel sale</button>
+        <button type="button" id="btn-undo" class="danger">Undo</button>
+      </div>
+      <figure id="r-sms" class="sms" hidden>
+        <figcaption>Digital receipt sent to the seller's phone (mock)</figcaption>
+        <pre id="r-sms-text"></pre>
+      </figure>
+      <details id="r-history" class="history"><summary>Version history</summary><ol id="r-history-list"></ol></details>
+    </article>
+  </section>
+
+  <!-- ============================== supervisor and trace -->
+  <section class="panel side" aria-labelledby="h-sup">
+    <h2 id="h-sup">Supervisor</h2>
+    <div class="sup-id">
+      <label>Name <input id="sup-name" value="supervisor@centre" autocomplete="off"></label>
+      <label>Key <input id="sup-key" type="password" autocomplete="off" placeholder="X-Saakshi-Key"></label>
+    </div>
+    <p class="hint">Decisions need the supervisor key (the secret <code>saakshi-supervisor-key</code>, separate from the access code). The same queue is available to the Gemini Enterprise agent.</p>
+    <div id="pending" class="pending"></div>
+    <div id="sup-msg" class="hint" role="status"></div>
+
+    <h2 id="h-trace">Workflow trace</h2>
+    <div class="trace-tools">
+      <label class="chk"><input type="checkbox" id="chk-audit"> show audit chain entries</label>
+      <button type="button" id="btn-verify" class="ghost">Verify audit chain</button>
+      <span id="audit-state" class="chip"></span>
+    </div>
+    <ol id="trace" class="trace" aria-label="Workflow trace"></ol>
+  </section>
+</main>
+
+<footer class="metrics" id="metrics" aria-label="Metrics"></footer>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

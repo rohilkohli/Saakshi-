@@ -1,0 +1,444 @@
+"""Bridge between a microphone/speaker stream and the Gemini Live API, with the Saakshi tools plugged in.
+
+Adapted in structure from Google's Apache-2.0 `plain-js-python-sdk-demo-app` (see NOTICE): realtime audio in as 16 kHz
+PCM, audio out as 24 kHz PCM, a receive loop that re-enters `session.receive()`, tool calls answered with
+`send_tool_response`. Added here: a config ladder (so one rejected optional field cannot stop a demo), a state note after
+a barge-in cancels a tool call, latency and cost metering, reconnect with a resumption handle, and an injectable session
+factory so everything is tested with a fake session built from the SDK's own message types.
+
+NOT VERIFIED AGAINST THE LIVE SERVICE (no API key where this was written): see docs/DAY1_CHECKLIST.md.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import time
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass, field
+from typing import Any, AsyncIterator, Callable, Optional
+
+from google import genai
+from google.genai import types
+
+from .costs import CostMeter
+from .prompts import CUSTOM_VOCABULARY, LANGUAGE_HINTS, OPENING_LINE, build_system_instruction
+from .tools import ToolDispatcher
+
+log = logging.getLogger("saakshi.live")
+
+IN_BYTES_PER_S = 16_000 * 2
+OUT_BYTES_PER_S = 24_000 * 2
+INPUT_MIME = "audio/pcm;rate=16000"
+
+
+@dataclass
+class LiveSettings:
+    model: str = "gemini-3.8-live"
+    backend: str = "ai_studio"  # ai_studio | vertex
+    project: Optional[str] = None
+    location: str = "us-central1"  # Google's team advised the US region for the hackathon
+    voice: Optional[str] = None
+    language_hints: Optional[list[str]] = field(default_factory=lambda: list(LANGUAGE_HINTS))
+    vocabulary: list[str] = field(default_factory=lambda: list(CUSTOM_VOCABULARY))
+    transcription_mode: str = "VERBATIM"  # SMART could drop repeated digits
+    diarization: bool = False  # Day-1 experiment: not known to be honoured by gemini-3.8-live
+    start_sensitivity: str = "LOW"  # fewer noise-triggered barge-ins
+    end_sensitivity: str = "LOW"  # tolerate hesitant, piecemeal number giving
+    silence_duration_ms: int = 700
+    prefix_padding_ms: int = 100
+    resumption: bool = True
+    compression: bool = False  # sessions are short; avoids an unneeded moving part
+    tool_behavior: Optional[str] = "BLOCKING"
+    greet: bool = True
+    max_reconnects: int = 2
+
+    @staticmethod
+    def from_env() -> "LiveSettings":
+        e = os.environ.get
+        ls = LiveSettings(
+            model=e("SAAKSHI_MODEL", "gemini-3.8-live"),
+            backend="vertex" if e("SAAKSHI_BACKEND", "").lower() == "vertex" or e("GOOGLE_GENAI_USE_VERTEXAI") in ("1", "true", "True") else "ai_studio",
+            project=e("GOOGLE_CLOUD_PROJECT"), location=e("GOOGLE_CLOUD_LOCATION", "us-central1"), voice=e("SAAKSHI_VOICE") or None,
+            diarization=e("SAAKSHI_DIARIZATION", "0") in ("1", "true", "True"),
+            silence_duration_ms=int(e("SAAKSHI_SILENCE_MS", "700")),
+            tool_behavior=(e("SAAKSHI_TOOL_BEHAVIOR", "BLOCKING") or None),
+        )
+        if "SAAKSHI_LANGUAGE_HINTS" in os.environ:
+            ls.language_hints = [x for x in e("SAAKSHI_LANGUAGE_HINTS", "").split(",") if x] or None
+        return ls
+
+
+def make_client(ls: LiveSettings) -> genai.Client:
+    if ls.backend == "vertex":
+        return genai.Client(vertexai=True, project=ls.project or os.environ["GOOGLE_CLOUD_PROJECT"], location=ls.location)
+    return genai.Client(http_options={"api_version": "v1beta"})  # key from GEMINI_API_KEY or GOOGLE_API_KEY
+
+
+def build_live_config(ls: LiveSettings, system_instruction: str, declarations: list[dict[str, Any]], level: int = 0) -> types.LiveConnectConfig:
+    """Level 0 = everything we want. Level 1 drops transcription extras, resumption, compression and tool behaviour.
+    Level 2 is the bare minimum that can still run the demo. The bridge steps down only if the server rejects a level."""
+    decls = [{k: v for k, v in d.items() if not (level >= 1 and k == "behavior")} for d in declarations]
+    cfg: dict[str, Any] = {
+        "response_modalities": ["AUDIO"],
+        "system_instruction": types.Content(parts=[types.Part(text=system_instruction)]),
+        "tools": [types.Tool(function_declarations=[types.FunctionDeclaration.model_validate(d) for d in decls])],
+        "output_audio_transcription": types.AudioTranscriptionConfig(),
+        "input_audio_transcription": types.AudioTranscriptionConfig(),
+    }
+    if level == 0:
+        extras: dict[str, Any] = {"mode": getattr(types.AudioTranscriptionConfigMode, ls.transcription_mode, None)}
+        if ls.vocabulary:
+            extras["custom_vocabulary"] = ls.vocabulary
+        if ls.language_hints:
+            extras["language_codes"] = ls.language_hints
+        if ls.diarization:
+            extras["diarization"] = True
+        cfg["input_audio_transcription"] = types.AudioTranscriptionConfig(**{k: v for k, v in extras.items() if v is not None})
+        if ls.resumption:
+            cfg["session_resumption"] = types.SessionResumptionConfig()
+        if ls.compression:
+            cfg["context_window_compression"] = types.ContextWindowCompressionConfig(
+                trigger_tokens=100_000, sliding_window=types.SlidingWindow(target_tokens=4_000))
+    if level <= 1:
+        cfg["realtime_input_config"] = types.RealtimeInputConfig(automatic_activity_detection=types.AutomaticActivityDetection(
+            start_of_speech_sensitivity=getattr(types.StartSensitivity, f"START_SENSITIVITY_{ls.start_sensitivity}"),
+            end_of_speech_sensitivity=getattr(types.EndSensitivity, f"END_SENSITIVITY_{ls.end_sensitivity}"),
+            prefix_padding_ms=ls.prefix_padding_ms, silence_duration_ms=ls.silence_duration_ms))
+    if ls.voice and level <= 1:
+        cfg["speech_config"] = types.SpeechConfig(voice_config=types.VoiceConfig(
+            prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=ls.voice)))
+    return types.LiveConnectConfig(**cfg)
+
+
+SessionFactory = Callable[[int, Optional[str]], AbstractAsyncContextManager]
+
+
+def default_session_factory(ls: LiveSettings, system_instruction: str, declarations_for: Callable[[Optional[str]], list[dict[str, Any]]]) -> SessionFactory:
+    client = make_client(ls)
+
+    def factory(level: int, handle: Optional[str]) -> AbstractAsyncContextManager:
+        cfg = build_live_config(ls, system_instruction, declarations_for(ls.tool_behavior), level)
+        if handle:
+            cfg.session_resumption = types.SessionResumptionConfig(handle=handle)
+        return client.aio.live.connect(model=ls.model, config=cfg)
+
+    return factory
+
+
+@dataclass
+class BridgeEvent:
+    type: str
+    ts: float
+    data: dict[str, Any] = field(default_factory=dict)
+
+    def to_json(self) -> dict[str, Any]:
+        """JSON-safe form; raw audio is replaced by its length (audio travels as binary frames)."""
+        d = {k: (len(v) if isinstance(v, (bytes, bytearray)) else v) for k, v in self.data.items()}
+        return {"type": self.type, "ts": self.ts, **d}
+
+
+class ConnectError(RuntimeError):
+    pass
+
+
+class LiveAgentSession:
+    def __init__(self, dispatcher: ToolDispatcher, settings: Optional[LiveSettings] = None, *,
+                 session_factory: Optional[SessionFactory] = None, clock: Callable[[], float] = time.monotonic,
+                 greet: Optional[bool] = None, on_event: Optional[Callable[[BridgeEvent], None]] = None) -> None:
+        self.dispatcher = dispatcher
+        self.engine = dispatcher.engine
+        self.settings = settings or LiveSettings()
+        self.system_instruction = build_system_instruction(self.engine.protocol, self.engine.settings)
+        self._decls = dispatcher.declarations
+        self._factory = session_factory or default_session_factory(self.settings, self.system_instruction, self._decls)
+        self._clock = clock
+        self._greet = self.settings.greet if greet is None else greet
+        self._on_event = on_event
+        self._queue: asyncio.Queue[Optional[BridgeEvent]] = asyncio.Queue()
+        self._cm: Optional[AbstractAsyncContextManager] = None
+        self._session: Any = None
+        self._task: Optional[asyncio.Task] = None
+        self._closing = False
+        self._resume_handle: Optional[str] = None
+        self._reconnects = 0
+        self._reconnect_after_turn = False
+        self._tools_this_turn = False
+        self._speech_end_ts: Optional[float] = None
+        self.level = -1
+        self.connect_errors: list[str] = []
+        self.turn_latencies_s: list[float] = []
+        self.tool_ms: list[float] = []
+        self.transcript: list[dict[str, Any]] = []
+        self.usage_log: list[dict[str, Any]] = []
+        self.interruptions = 0
+        self.cancelled_calls = 0
+        self.turns = 0  # model turns finished (turn_complete events)
+        self.started_at = 0.0
+        import json as _json
+        self.cost = CostMeter(self.engine.settings.pricing,
+                              prompt_tokens=int((len(self.system_instruction) + len(_json.dumps(self._decls(None)))) / 4))
+
+    # ------------------------------------------------------------------ events
+    def _emit(self, type_: str, **data: Any) -> BridgeEvent:
+        ev = BridgeEvent(type_, self._clock(), data)
+        self._queue.put_nowait(ev)
+        if self._on_event:
+            try:
+                self._on_event(ev)
+            except Exception:  # noqa: BLE001
+                log.exception("on_event callback failed")
+        return ev
+
+    async def events(self) -> AsyncIterator[BridgeEvent]:
+        while True:
+            ev = await self._queue.get()
+            if ev is None:
+                return
+            yield ev
+
+    # ------------------------------------------------------------------ connection
+    async def _open(self, handle: Optional[str]) -> int:
+        last: Optional[BaseException] = None
+        for level in range(3):
+            try:
+                cm = self._factory(level, handle)  # building the config can fail too (bad value, missing key)
+                session = await cm.__aenter__()
+            except Exception as exc:  # noqa: BLE001 - the server rejected this config level, or the network failed
+                last = exc
+                self.connect_errors.append(f"level {level}: {type(exc).__name__}: {str(exc)[:300]}")
+                log.warning("Live connect failed at config level %d: %s", level, exc)
+                if _looks_like_auth_or_network(exc):
+                    break  # a lower level cannot fix a bad key or no network
+                continue
+            self._cm, self._session = cm, session
+            return level
+        raise ConnectError("could not open a Live session: " + "; ".join(self.connect_errors)) from last
+
+    async def start(self) -> "LiveAgentSession":
+        self.started_at = self._clock()
+        self.level = await self._open(None)
+        self._emit("setup", config_level=self.level, errors=list(self.connect_errors), model=self.settings.model,
+                   protocol=self.engine.protocol.value)
+        self._task = asyncio.create_task(self._receive_loop(), name="saakshi-live-receive")
+        if self._greet:
+            await self._greeting(OPENING_LINE[self.engine.protocol])
+        return self
+
+    async def _greeting(self, prompt: str) -> None:
+        """Ask the model to speak first. Non-fatal: a text turn sent before any audio might be refused (the docs ask for
+        `history_config.initial_history_in_client_content` when seeding history), so fall back to realtime text, then give up quietly."""
+        try:
+            await self.send_text(prompt, interrupt=True)
+            return
+        except Exception as exc:  # noqa: BLE001
+            self._emit("error", message=f"greeting via client content failed ({type(exc).__name__}); trying realtime text")
+        try:
+            if self._session is not None:
+                await self._session.send_realtime_input(text=prompt)
+        except Exception as exc:  # noqa: BLE001
+            self._emit("error", message=f"greeting failed ({type(exc).__name__}); the operator can just start speaking")
+
+    async def stop(self) -> None:
+        self._closing = True
+        if self._task:
+            self._task.cancel()
+            try:
+                await self._task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+        await self._close_session()
+        self.cost.end_turn()
+        self._emit("closed", summary=self.summary())
+        self._queue.put_nowait(None)
+
+    async def _close_session(self) -> None:
+        cm, self._cm, self._session = self._cm, None, None
+        if cm is not None:
+            try:
+                await cm.__aexit__(None, None, None)
+            except Exception:  # noqa: BLE001
+                pass
+
+    async def __aenter__(self) -> "LiveAgentSession":
+        return await self.start()
+
+    async def __aexit__(self, *exc: Any) -> None:
+        await self.stop()
+
+    # ------------------------------------------------------------------ sending
+    async def send_audio(self, pcm16_16k: bytes) -> None:
+        if self._session is None or not pcm16_16k:
+            return
+        self.cost.add_input(len(pcm16_16k) / IN_BYTES_PER_S)
+        await self._session.send_realtime_input(audio=types.Blob(data=pcm16_16k, mime_type=INPUT_MIME))
+
+    async def end_audio_stream(self) -> None:
+        if self._session is not None:
+            await self._session.send_realtime_input(audio_stream_end=True)
+
+    async def send_text(self, text: str, *, interrupt: bool = False) -> None:
+        """Add a text turn. interrupt=True ends the user turn so the model answers now; False just appends context."""
+        if self._session is None:
+            return
+        await self._session.send_client_content(
+            turns=types.Content(role="user", parts=[types.Part(text=text)]), turn_complete=interrupt)
+
+    def mark_user_speech_end(self, ts: Optional[float] = None) -> None:
+        """The caller (browser VAD or the eval runner) says the user stopped speaking; the next model audio ends a turn latency."""
+        self._speech_end_ts = self._clock() if ts is None else ts
+
+    # ------------------------------------------------------------------ receiving
+    async def _receive_loop(self) -> None:
+        while not self._closing:
+            try:
+                got = False
+                async for msg in self._session.receive():
+                    got = True
+                    await self._on_message(msg)
+                if not got:
+                    await asyncio.sleep(0.01)  # receive() returned at once: avoid a hot loop
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                if self._closing:
+                    return
+                self._emit("error", message=f"{type(exc).__name__}: {str(exc)[:300]}")
+                if not await self._try_reconnect():
+                    self._emit("closed", summary=self.summary(), reason=f"{type(exc).__name__}")
+                    self._queue.put_nowait(None)
+                    return
+
+    async def _try_reconnect(self) -> bool:
+        if self._resume_handle is None or self._reconnects >= self.settings.max_reconnects:
+            return False
+        self._reconnects += 1
+        self._emit("reconnecting", attempt=self._reconnects)
+        await self._close_session()
+        try:
+            self.level = await self._open(self._resume_handle)
+        except Exception as exc:  # noqa: BLE001
+            self._emit("error", message=f"reconnect failed: {exc}")
+            return False
+        await self._push_state_note("reconnected")
+        return True
+
+    async def _on_message(self, msg: Any) -> None:
+        if getattr(msg, "setup_complete", None):
+            self._emit("setup_complete", session_id=getattr(msg.setup_complete, "session_id", None))
+        sc = getattr(msg, "server_content", None)
+        if sc is not None:
+            await self._on_server_content(sc)
+        tc = getattr(msg, "tool_call", None)
+        if tc is not None and getattr(tc, "function_calls", None):
+            await self._on_tool_call(tc)
+        canc = getattr(msg, "tool_call_cancellation", None)
+        if canc is not None and getattr(canc, "ids", None):
+            self.cancelled_calls += len(canc.ids)
+            self._emit("tool_cancelled", ids=list(canc.ids))
+            await self._push_state_note("tool call cancelled by an interruption")
+        um = getattr(msg, "usage_metadata", None)
+        if um is not None:
+            raw = um.model_dump(exclude_none=True) if hasattr(um, "model_dump") else dict(um)
+            self.usage_log.append(raw)
+            self._emit("usage", usage=json.loads(json.dumps(raw, default=str)))
+        upd = getattr(msg, "session_resumption_update", None)
+        if upd is not None and getattr(upd, "new_handle", None) and getattr(upd, "resumable", True):
+            self._resume_handle = upd.new_handle
+        ga = getattr(msg, "go_away", None)
+        if ga is not None:
+            self._emit("go_away", time_left=str(getattr(ga, "time_left", "")))
+            self._reconnect_after_turn = self._resume_handle is not None
+        va = getattr(msg, "voice_activity", None)
+        if va is not None:
+            self._emit("voice_activity", kind=getattr(getattr(va, "voice_activity_type", None), "name", str(va)))
+
+    async def _on_server_content(self, sc: Any) -> None:
+        if getattr(sc, "interrupted", False):
+            self.interruptions += 1
+            self._speech_end_ts = None
+            self._emit("interrupted")
+            if self._tools_this_turn:
+                await self._push_state_note("interrupted after a tool call")
+        it = getattr(sc, "input_transcription", None)
+        if it is not None and getattr(it, "text", None):
+            self._add_transcript("input", it.text)
+            self._emit("input_transcript", text=it.text, finished=bool(getattr(it, "finished", False)),
+                       speaker=getattr(it, "speaker_label", None), language=getattr(it, "language_code", None))
+        ot = getattr(sc, "output_transcription", None)
+        if ot is not None and getattr(ot, "text", None):
+            self._add_transcript("output", ot.text)
+            self._emit("output_transcript", text=ot.text, finished=bool(getattr(ot, "finished", False)))
+        mt = getattr(sc, "model_turn", None)
+        if mt is not None:
+            for part in getattr(mt, "parts", None) or []:
+                inline = getattr(part, "inline_data", None)
+                if inline is not None and getattr(inline, "data", None):
+                    self._on_audio(bytes(inline.data))
+        if getattr(sc, "turn_complete", False):
+            self.turns += 1
+            self.cost.end_turn()
+            self._tools_this_turn = False
+            status = getattr(getattr(sc, "interaction_status", None), "name", None)
+            self._emit("turn_complete", interaction_status=status)
+            if self._reconnect_after_turn:
+                self._reconnect_after_turn = False
+                if await self._try_reconnect():
+                    return
+
+    def _on_audio(self, pcm: bytes) -> None:
+        self.cost.add_output(len(pcm) / OUT_BYTES_PER_S)
+        if self._speech_end_ts is not None:
+            lat = max(0.0, self._clock() - self._speech_end_ts)
+            self._speech_end_ts = None
+            self.turn_latencies_s.append(lat)
+            self._emit("latency", seconds=round(lat, 3))
+        self._emit("audio", pcm=pcm)
+
+    def _add_transcript(self, role: str, text: str) -> None:
+        if self.transcript and self.transcript[-1]["role"] == role:
+            self.transcript[-1]["text"] += text
+        else:
+            self.transcript.append({"role": role, "text": text, "ts": self._clock()})
+
+    async def _on_tool_call(self, tc: Any) -> None:
+        self._tools_this_turn = True
+        responses = []
+        for fc in tc.function_calls:
+            args = dict(fc.args or {})
+            self._emit("tool_call", name=fc.name, args=args, id=fc.id)
+            t0 = time.perf_counter()
+            result = self.dispatcher.call(fc.name, args, call_id=fc.id)
+            ms = (time.perf_counter() - t0) * 1000.0
+            self.tool_ms.append(ms)
+            self._emit("tool_result", name=fc.name, id=fc.id, result=result, ms=round(ms, 3))
+            responses.append(types.FunctionResponse(id=fc.id, name=fc.name, response=result))
+        await self._session.send_tool_response(function_responses=responses)
+
+    async def _push_state_note(self, why: str) -> None:
+        """Tell the model the authoritative sale state, appended as context without interrupting it."""
+        note = self.engine.status_note()
+        self._emit("state_note", why=why, note=note)
+        if self._session is not None:
+            try:
+                await self._session.send_client_content(
+                    turns=types.Content(role="user", parts=[types.Part(text=note)]), turn_complete=False)
+            except Exception as exc:  # noqa: BLE001
+                self._emit("error", message=f"state note failed: {exc}")
+
+    # ------------------------------------------------------------------ reporting
+    def summary(self) -> dict[str, Any]:
+        lat = sorted(self.turn_latencies_s)
+        return {
+            "config_level": self.level, "connect_errors": self.connect_errors, "turn_latencies_s": [round(x, 3) for x in self.turn_latencies_s],
+            "median_turn_latency_s": round(lat[len(lat) // 2], 3) if lat else None, "tool_ms_max": round(max(self.tool_ms), 3) if self.tool_ms else None,
+            "turns": self.turns, "interruptions": self.interruptions, "cancelled_calls": self.cancelled_calls, "reconnects": self._reconnects,
+            "cost": self.cost.estimate(), "usage_messages": len(self.usage_log),
+        }
+
+
+def _looks_like_auth_or_network(exc: BaseException) -> bool:
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    text = str(exc).lower()
+    return code in (401, 403, 429) or any(k in text for k in ("api key", "permission", "unauthenticated", "quota", "name or service", "connect call failed"))

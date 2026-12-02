@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8
+pytest-asyncio>=0.24
+statsmodels>=0.14      # only to cross-check the statistics in tests
+google-adk>=2.15       # supervisor agent and its tests

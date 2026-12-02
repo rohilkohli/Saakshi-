@@ -1,0 +1,9 @@
+# What the Cloud Run image needs: the server only, no evaluation code
+google-genai>=2.34
+fastapi>=0.115
+uvicorn[standard]>=0.30
+websockets>=13
+pydantic>=2.7
+httpx>=0.27
+numpy>=1.26
+google-cloud-firestore>=2.20   # optional durable storage (SAAKSHI_STORE=firestore); only imported when it is switched on

@@ -1,0 +1,759 @@
+"""FastAPI server: browser voice proxy, receipt/approval REST API, live event stream, scripted demo.
+
+One server is one purchase centre: one engine, one audit log. The browser opens /ws for voice (binary audio both ways, JSON
+events) and /ws/events for the live state/trace stream. The supervisor agent (ADK, registered in Gemini Enterprise) and the
+supervisor panel use the REST API; approving or denying needs the shared key in `X-Saakshi-Key`.
+"""
+from __future__ import annotations
+
+import asyncio
+import hmac
+import json
+import logging
+import os
+import secrets
+import threading
+import time
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import __version__
+from .audit import AuditLog
+from .config import Settings
+from .engine import SaleEngine
+from .fmt import dstr
+from .fake_live import OracleModelSession, oracle_factory
+from .live_bridge import ConnectError, LiveAgentSession, LiveSettings
+from .models import EngineResult, Protocol, SaleState
+from .store import Store, make_store
+from .tools import ToolDispatcher
+
+log = logging.getLogger("saakshi.server")
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+
+FAKE_PRESETS: dict[str, dict[str, Any]] = {
+    "happy": {"truth": {"seller_name": "Gurmeet Singh", "quintals": 52, "extra_kg": 40, "moisture_pct": 11, "rate_per_quintal": 2585}, "mishear": {}},
+    "mishear_rate": {"truth": {"seller_name": "Gurmeet Singh", "quintals": 52, "extra_kg": 40, "moisture_pct": 11, "rate_per_quintal": 2585},
+                     "mishear": {"rate_per_quintal": 2535}},
+    "below_rate": {"truth": {"seller_name": "Harpreet Kaur", "quintals": 38, "extra_kg": 15, "moisture_pct": 10, "rate_per_quintal": 2500}, "mishear": {}},
+    "clarify": {"truth": {"seller_name": "Jaswinder Singh", "quintals": 61, "extra_kg": 0, "moisture_pct": 9.5, "rate_per_quintal": 2600},
+                "mishear": {"rate_per_quintal": 260}},
+}
+HTTP_FOR = {"not_found": 404, "refused": 403, "wrong_state": 409, "stale_version": 409, "sale_in_progress": 409,
+            "undo_window_closed": 409, "invalid_value": 422, "missing_fields": 422, "needs_clarification": 409,
+            "not_applicable": 409, "error": 500, "unknown_tool": 400, "unavailable": 503}
+
+
+class Hub:
+    """Fan-out of live events to every connected browser. Safe to call from any thread."""
+
+    def __init__(self) -> None:
+        self._subs: set[asyncio.Queue] = set()
+        self.loop: Optional[asyncio.AbstractEventLoop] = None
+        self._thread = threading.get_ident()
+
+    def bind(self, loop: asyncio.AbstractEventLoop) -> None:
+        self.loop, self._thread = loop, threading.get_ident()
+
+    def subscribe(self) -> asyncio.Queue:
+        q: asyncio.Queue = asyncio.Queue(maxsize=1000)
+        self._subs.add(q)
+        return q
+
+    def unsubscribe(self, q: asyncio.Queue) -> None:
+        self._subs.discard(q)
+
+    def publish(self, event: dict[str, Any]) -> None:
+        if self.loop is not None and threading.get_ident() != self._thread:
+            self.loop.call_soon_threadsafe(self._deliver, event)
+        else:
+            self._deliver(event)
+
+    def _deliver(self, event: dict[str, Any]) -> None:
+        for q in list(self._subs):
+            if q.full():
+                try:
+                    q.get_nowait()  # a stuck browser loses its oldest events instead of growing memory
+                except asyncio.QueueEmpty:
+                    pass
+            q.put_nowait(event)
+
+
+class DecisionBody(BaseModel):
+    approver: str = Field(min_length=1, max_length=120)
+    note: str = Field(default="", max_length=300)
+    source: str = Field(default="api", max_length=40)
+
+
+class ConfirmBody(BaseModel):
+    party: str
+    version: Optional[int] = None
+    decision: str = "confirm"
+
+
+class ScaleBody(BaseModel):
+    kg: Optional[float] = None
+
+
+class ReasonBody(BaseModel):
+    reason: str = Field(default="", max_length=300)
+
+
+@dataclass
+class VoiceLimits:
+    """Hard stops on what a voice session can cost. A budget alert only warns; these actually end sessions."""
+    max_session_s: float = 900.0  # one session never runs longer than this (15 min)
+    inactivity_s: float = 300.0  # no tool call, typed text or end-of-speech marker for this long: the mic is idle, so stop paying for it
+    daily_s: float = 7200.0  # total voice seconds per UTC day across sessions (120 min); kept across restarts only with a store
+    watch_interval_s: float = 1.0
+
+
+def _mins(seconds: float) -> str:
+    return f"{seconds / 60:g} min" if seconds >= 60 else f"{seconds:g} s"
+
+
+@dataclass
+class AppState:
+    engine: SaleEngine
+    dispatcher: ToolDispatcher
+    hub: Hub
+    live: LiveSettings
+    supervisor_key: str
+    key_was_generated: bool
+    access_code: Optional[str]
+    demo_open: bool
+    fake_live: bool
+    session_factory: Optional[Callable[[ToolDispatcher, LiveSettings], Any]]
+    audit_path: Optional[str]
+    voice_active: bool = False
+    sessions: list[dict[str, Any]] = field(default_factory=list)
+    demo_task: Optional[asyncio.Task] = None
+    limits: VoiceLimits = field(default_factory=VoiceLimits)
+    voice_used_s: dict[str, float] = field(default_factory=dict)  # UTC date -> seconds of voice used
+    store: Optional[Store] = None
+    restore: Optional[dict[str, Any]] = None  # what was read back from the store at start, or None without one
+
+
+def utc_day() -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime())
+
+
+def _exit_soon(delay_s: float = 5.0) -> None:
+    """Ask this process to shut down gracefully shortly (SIGTERM, the same signal Cloud Run sends). Used by an instance that a newer
+    one has replaced: the others carry on, and its open pages reconnect to them."""
+    import signal
+    t = threading.Timer(delay_s, lambda: os.kill(os.getpid(), signal.SIGTERM))
+    t.daemon = True
+    t.start()
+
+
+def has_api_key(ls: LiveSettings) -> bool:
+    e = os.environ
+    if ls.backend == "vertex":
+        return bool(ls.project or e.get("GOOGLE_CLOUD_PROJECT"))
+    return bool(e.get("GEMINI_API_KEY") or e.get("GOOGLE_API_KEY"))
+
+
+def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_loop", live_settings: Optional[LiveSettings] = None,
+               session_factory: Optional[Callable[[ToolDispatcher, LiveSettings], Any]] = None, fake_live: Optional[bool] = None,
+               audit_path: Optional[str] = None, supervisor_key: Optional[str] = None, operator_id: Optional[str] = None,
+               web_dir: Optional[Path] = None, demo_open: Optional[bool] = None, fake_latency_s: float = 1.0,
+               access_code: Optional[str] = None, ws_auth_timeout_s: float = 5.0, max_voice_session_s: Optional[float] = None,
+               voice_inactivity_s: Optional[float] = None, daily_voice_minutes: Optional[float] = None,
+               voice_watch_interval_s: float = 1.0, store: Optional[Store] = None,
+               on_replaced: Optional[Callable[[], None]] = None) -> FastAPI:
+    ls = live_settings or LiveSettings.from_env()
+    key = supervisor_key or os.environ.get("SAAKSHI_SUPERVISOR_KEY")
+    generated = key is None
+    key = key or secrets.token_urlsafe(16)
+    state_holder: dict[str, AppState] = {}
+    hub = Hub()
+
+    env = os.environ.get
+    if store is None:
+        store = make_store(env("SAAKSHI_STORE"), namespace=env("SAAKSHI_STORE_NAMESPACE"), project=env("GOOGLE_CLOUD_PROJECT"),
+                           database=env("SAAKSHI_FIRESTORE_DATABASE"))
+    if store is not None and (audit_path or env("SAAKSHI_AUDIT_PATH")):
+        raise ValueError("SAAKSHI_STORE and SAAKSHI_AUDIT_PATH are two ways to keep the audit log; use one of them.")
+
+    def replaced() -> None:
+        """The store says a newer process now owns the record. Tell every open page, and (if asked to) step aside."""
+        log.error("This instance has been replaced by a newer one; it will refuse changes from now on.")
+        hub.publish({"type": "replaced", "message": SaleEngine.REPLACED})
+        if on_replaced is not None:
+            on_replaced()
+        elif env("SAAKSHI_EXIT_WHEN_REPLACED") == "1":
+            _exit_soon()
+
+    if store is not None and hasattr(store, "on_fenced"):
+        store.on_fenced = replaced  # type: ignore[union-attr]
+
+    def make_engine(namespace: Optional[str]) -> tuple[SaleEngine, ToolDispatcher]:
+        audit = AuditLog(path=audit_path or env("SAAKSHI_AUDIT_PATH"))
+        eng = SaleEngine(settings or Settings.load(), protocol=protocol, audit=audit, store=store, namespace=namespace,
+                         operator_id=operator_id or env("SAAKSHI_OPERATOR_ID", "operator@centre"))
+        disp = ToolDispatcher(eng, on_result=lambda name, args, res, ms: hub.publish({
+            "type": "trace", "kind": "tool", "name": name, "args": args, "status": res.status, "state": res.sale.state.value if res.sale else None,
+            "sale_id": res.sale.sale_id if res.sale else None, "message": res.message, "ms": round(ms, 3), "ts": time.time()}))
+        eng.subscribe(lambda ev: hub.publish(ev))
+        audit.subscribe(lambda entry: hub.publish({"type": "audit", "entry": entry}))
+        return eng, disp
+
+    def build_engine(*, fresh: bool = False) -> tuple[SaleEngine, ToolDispatcher, Optional[dict[str, Any]]]:
+        """A new engine. With a store it normally picks up where the last one stopped; `fresh` (the demo reset) starts a new
+        namespace and leaves the old records where they are. A stored chain that does not verify is never loaded or extended:
+        it is set aside as evidence and the engine starts clean."""
+        if store is None:
+            return (*make_engine(None), None)
+        if fresh:
+            return (*make_engine(store.new_namespace()), None)
+        eng, disp = make_engine(store.namespace)
+        report = eng.restore_from_store()
+        if report["status"] == "chain_broken":
+            log.error("The stored audit chain in %r does not verify (first bad entry: %s). It is left untouched and a new one is started.",
+                      report["namespace"], report["first_bad_index"])
+            eng, disp = make_engine(store.new_namespace())
+        elif report["status"] == "inconsistent":
+            log.error("Restored with problems: %s", {k: report[k] for k in ("receipt_mismatches", "unreadable_sales")})
+        elif report["closed_open_sales"]:
+            log.warning("Closed %d sale(s) left open by the previous run: %s", len(report["closed_open_sales"]), report["closed_open_sales"])
+        return eng, disp, report
+
+    engine, dispatcher, restore_report = build_engine()
+    fake = fake_live if fake_live is not None else (os.environ.get("SAAKSHI_FAKE_LIVE") in ("1", "true", "True"))
+    st = AppState(engine, dispatcher, hub, ls, key, generated, access_code or os.environ.get("SAAKSHI_ACCESS_CODE") or None, bool(demo_open if demo_open is not None else os.environ.get("SAAKSHI_DEMO_OPEN") == "1"),
+                  bool(fake), session_factory, audit_path or os.environ.get("SAAKSHI_AUDIT_PATH"))
+    st.store, st.restore = store, restore_report
+    st.limits = VoiceLimits(
+        max_session_s=float(max_voice_session_s if max_voice_session_s is not None else env("SAAKSHI_MAX_SESSION_S", 900)),
+        inactivity_s=float(voice_inactivity_s if voice_inactivity_s is not None else env("SAAKSHI_INACTIVITY_S", 300)),
+        daily_s=60.0 * float(daily_voice_minutes if daily_voice_minutes is not None else env("SAAKSHI_DAILY_VOICE_MINUTES", 120)),
+        watch_interval_s=voice_watch_interval_s)
+    state_holder["s"] = st
+    if store is not None:  # the daily voice allowance must not reset just because the server restarted, and the sessions are evidence
+        st.voice_used_s[utc_day()] = store.load_usage(utc_day())
+        st.sessions = store.load_sessions(engine.namespace)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        hub.bind(asyncio.get_running_loop())
+        if st.key_was_generated:
+            log.warning("No SAAKSHI_SUPERVISOR_KEY set. A one-time supervisor key was generated for this run: %s", st.supervisor_key)
+        yield
+        if store is not None:
+            await asyncio.to_thread(store.close)  # write out whatever is still queued before the process ends
+
+    app = FastAPI(title="Saakshi", version=__version__, lifespan=lifespan)
+    app.state.s = st
+
+    # ------------------------------------------------------------------ helpers
+    def reply(res: EngineResult) -> JSONResponse:
+        return JSONResponse(res.for_api(), status_code=200 if res.ok else HTTP_FOR.get(res.status, 400))
+
+    async def require_supervisor(request: Request, x_saakshi_key: Optional[str] = Header(default=None)) -> None:
+        local = request.client is not None and request.client.host in ("127.0.0.1", "::1", "localhost", "testclient")
+        if st.demo_open and local:
+            return
+        if not x_saakshi_key or not hmac.compare_digest(x_saakshi_key.encode(), st.supervisor_key.encode()):
+            raise HTTPException(status_code=401, detail="Supervisor key required (header X-Saakshi-Key).")
+
+    def _eq(a: str, b: str) -> bool:
+        return hmac.compare_digest(a.encode(), b.encode())
+
+    async def require_access(request: Request, x_saakshi_code: Optional[str] = Header(default=None),
+                             x_saakshi_key: Optional[str] = Header(default=None)) -> None:
+        """The operator-facing API. Open when no access code is configured (local use); otherwise the code is required, in a HEADER:
+        a code in the URL would be written to access logs. A valid supervisor key is accepted too, so the supervisor agent can read
+        sales without holding the operator code."""
+        if not st.access_code:
+            return
+        if x_saakshi_code and _eq(x_saakshi_code, st.access_code):
+            return
+        if x_saakshi_key and _eq(x_saakshi_key, st.supervisor_key):
+            return
+        raise HTTPException(status_code=401, detail="Access code required (header X-Saakshi-Code).")
+
+    async def ws_authenticate(ws: WebSocket) -> bool:
+        """Run right after ws.accept(). With an access code configured the client must prove it: its first message is
+        {"type": "auth", "code": "..."} (browsers cannot set headers on a WebSocket, and a code in the URL would be written to the access
+        logs), or it sends the X-Saakshi-Code header (non-browser clients). Otherwise it gets a clear error and a 4401 close, so the page
+        can say what is wrong instead of showing a bare "WebSocket failed"."""
+        if not st.access_code:
+            return True
+        hdr = ws.headers.get("x-saakshi-code")
+        if hdr and _eq(hdr, st.access_code):
+            return True
+        msg: Any = None
+        try:
+            msg = json.loads(await asyncio.wait_for(ws.receive_text(), timeout=ws_auth_timeout_s))
+        except Exception:  # noqa: BLE001 - timeout, disconnect, binary or malformed first message all mean "not authenticated"
+            msg = None
+        if isinstance(msg, dict) and msg.get("type") == "auth" and isinstance(msg.get("code"), str) and _eq(msg["code"], st.access_code):
+            await ws.send_json({"type": "auth", "ok": True})
+            return True
+        try:
+            await ws.send_json({"type": "error", "code": "access_denied", "message": "Access code not accepted."})
+            await ws.close(code=4401)
+        except Exception:  # noqa: BLE001 - the client has already gone
+            pass
+        return False
+
+    def snapshot() -> dict[str, Any]:
+        e = st.engine
+        ok, bad = e.audit.verify()
+        return {"type": "snapshot", "sales": e.sales(), "pending": e.pending_approvals(), "summary": e.summary(), "config": config(),
+                "demo_running": bool(st.demo_task and not st.demo_task.done()), "replaced": e.replaced,
+                "scale_kg": dstr(e.scale_kg),
+                "audit": {"entries": len(e.audit), "chain_ok": ok, "first_bad": bad}}
+
+    def config() -> dict[str, Any]:
+        rule = st.engine.settings.rule_for("wheat")
+        return {"version": __version__, "protocol": st.engine.protocol.value, "model": st.live.model, "backend": st.live.backend,
+                "has_api_key": has_api_key(st.live), "fake_live": st.fake_live, "undo_window_s": st.engine.settings.undo_window_s,
+                "rules": {k: v.to_dict() for k, v in st.engine.settings.rules.items()},
+                "wheat_reference": None if rule is None else {"rate": str(rule.reference_rate), "moisture_limit": str(rule.moisture_limit),
+                                                              "verified": rule.verified, "season": rule.season},
+                "note": "Prototype: synthetic data only. Reference rates are illustrative and unverified. The official form remains the legal record.",
+                "demo_open": st.demo_open, "fake_presets": sorted(FAKE_PRESETS), "access_code_required": bool(st.access_code),
+                "persistence": st.store.kind if st.store else "none",
+                "voice_limits": {"max_session_s": st.limits.max_session_s, "inactivity_s": st.limits.inactivity_s, "daily_s": st.limits.daily_s}}
+
+    # ------------------------------------------------------------------ pages and health
+    @app.get("/health")  # Cloud Run reserves some paths ending in "z" (its known-issues page); /healthz 404s there, /health works everywhere
+    @app.get("/healthz")
+    async def healthz() -> dict[str, Any]:
+        return {"ok": True, "version": __version__, "protocol": st.engine.protocol.value, "replaced": st.engine.replaced}
+
+    wd = web_dir or WEB_DIR
+    if wd.exists():
+        app.mount("/static", StaticFiles(directory=str(wd)), name="static")
+
+        @app.get("/")
+        async def index() -> FileResponse:
+            return FileResponse(wd / "index.html")
+
+    # ------------------------------------------------------------------ read API
+    @app.get("/api/config")
+    async def api_config() -> dict[str, Any]:
+        return config()
+
+    @app.get("/api/state", dependencies=[Depends(require_access)])
+    async def api_state() -> dict[str, Any]:
+        return snapshot()
+
+    @app.get("/api/sales/{sale_id}", dependencies=[Depends(require_access)])
+    async def api_sale(sale_id: str) -> dict[str, Any]:
+        s = st.engine.get_sale(sale_id)
+        if s is None:
+            raise HTTPException(404, "No such sale.")
+        return s
+
+    @app.get("/api/metrics", dependencies=[Depends(require_access)])
+    async def api_metrics() -> dict[str, Any]:
+        used = st.voice_used_s.get(utc_day(), 0.0)
+        return {"summary": st.engine.summary(), "sessions": st.sessions[-20:],
+                "voice": {"used_s_today": round(used, 1), "daily_cap_s": st.limits.daily_s, "max_session_s": st.limits.max_session_s,
+                          "inactivity_s": st.limits.inactivity_s},
+                "storage": {**st.store.stats(), "restore": st.restore} if st.store else {"kind": "none"}}
+
+    @app.get("/api/audit", dependencies=[Depends(require_access)])
+    async def api_audit(sale_id: Optional[str] = None, limit: int = 300) -> dict[str, Any]:
+        entries = st.engine.audit.entries(sale_id.upper() if sale_id else None)
+        return {"entries": entries[-max(1, min(limit, 2000)):], "total": len(entries)}
+
+    @app.get("/api/audit/verify", dependencies=[Depends(require_access)])
+    async def api_audit_verify() -> dict[str, Any]:
+        ok, bad = st.engine.audit.verify()
+        return {"chain_ok": ok, "first_bad_index": bad, "entries": len(st.engine.audit), "head": st.engine.audit.head}
+
+    # ------------------------------------------------------------------ operator actions (browser)
+    @app.post("/api/scale", dependencies=[Depends(require_access)])
+    async def api_scale(body: ScaleBody) -> dict[str, Any]:
+        try:
+            st.engine.set_scale_reading(body.kg)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return {"scale_kg": dstr(st.engine.scale_kg)}
+
+    @app.post("/api/sales/{sale_id}/confirm", dependencies=[Depends(require_access)])
+    async def api_confirm(sale_id: str, body: ConfirmBody):
+        """Tap-to-confirm fallback for heavy noise: the same gate as a spoken yes, recorded with method 'tap'."""
+        return reply(st.engine.record_confirmation(sale_id, party=body.party, decision=body.decision, version=body.version,
+                                                   method="tap", evidence="tap", actor="ui"))
+
+    @app.post("/api/sales/{sale_id}/undo", dependencies=[Depends(require_access)])
+    async def api_undo(sale_id: str, body: ReasonBody = ReasonBody()):
+        return reply(st.engine.undo(sale_id, by="operator", reason=body.reason, actor="ui"))
+
+    @app.post("/api/sales/{sale_id}/cancel", dependencies=[Depends(require_access)])
+    async def api_cancel(sale_id: str, body: ReasonBody = ReasonBody()):
+        return reply(st.engine.cancel(sale_id, reason=body.reason, actor="ui"))
+
+    # ------------------------------------------------------------------ supervisor API (key required)
+    @app.get("/api/approvals", dependencies=[Depends(require_supervisor)])
+    async def api_pending() -> dict[str, Any]:
+        return {"pending": st.engine.pending_approvals()}
+
+    @app.post("/api/approvals/{approval_id}/approve", dependencies=[Depends(require_supervisor)])
+    async def api_approve(approval_id: str, body: DecisionBody):
+        return reply(st.engine.approve(approver=body.approver, approval_id=approval_id, note=body.note, source=body.source))
+
+    @app.post("/api/approvals/{approval_id}/deny", dependencies=[Depends(require_supervisor)])
+    async def api_deny(approval_id: str, body: DecisionBody):
+        return reply(st.engine.deny(approver=body.approver, approval_id=approval_id, note=body.note, source=body.source))
+
+    @app.get("/api/summary", dependencies=[Depends(require_supervisor)])
+    async def api_summary() -> dict[str, Any]:
+        s = st.engine.summary()
+        flagged = [x for x in st.engine.sales() if x["flags"]]
+        return {"summary": s, "flagged_sales": [{"sale_id": x["sale_id"], "state": x["state"], "seller": x["values"]["seller_name"],
+                                                  "amount": x["amount_display"], "flags": [f["code"] for f in x["flags"]]} for x in flagged]}
+
+    # ------------------------------------------------------------------ demo and reset
+    @app.post("/api/demo/{name}", dependencies=[Depends(require_access)])
+    async def api_demo(name: str, speed: float = 1.0):
+        if name not in DEMOS:
+            raise HTTPException(404, f"Unknown demo. Choose one of: {', '.join(sorted(DEMOS))}.")
+        if st.engine.protocol is not Protocol.CLOSED_LOOP:
+            raise HTTPException(409, "Scripted demos show the closed-loop flow only.")
+        if st.demo_task and not st.demo_task.done():
+            raise HTTPException(409, "A demo is already running.")
+        if any(s.state in (SaleState.DRAFT, SaleState.AWAITING_CONFIRMATION) for s in st.engine.sale_objects()):
+            raise HTTPException(409, "A sale is still open. Finish or cancel it first.")
+        st.demo_task = asyncio.create_task(run_demo(st, name, max(0.1, min(speed, 20.0))))
+        return {"started": name}
+
+    @app.post("/api/reset", dependencies=[Depends(require_access)])
+    async def api_reset():
+        if st.audit_path:
+            raise HTTPException(409, "Reset is only available with an in-memory audit log (no SAAKSHI_AUDIT_PATH).")
+        if st.voice_active or (st.demo_task and not st.demo_task.done()):
+            raise HTTPException(409, "Stop the voice session and demo first.")
+        if st.engine.replaced:
+            raise HTTPException(503, SaleEngine.REPLACED)
+        st.engine, st.dispatcher, st.restore = build_engine(fresh=True)
+        hub.publish(snapshot())
+        return {"reset": True}
+
+    # ------------------------------------------------------------------ live event stream
+    @app.websocket("/ws/events")
+    async def ws_events(ws: WebSocket) -> None:
+        await ws.accept()
+        if not await ws_authenticate(ws):
+            return
+        q = hub.subscribe()
+        try:
+            await ws.send_json(snapshot())
+
+            async def drain() -> None:
+                while True:
+                    ev = await q.get()
+                    try:
+                        await ws.send_json(ev)
+                    except (TypeError, ValueError):
+                        log.exception("dropping an event that could not be encoded: %s", ev.get("type"))  # never kill the stream
+
+            sender = asyncio.create_task(drain())
+            try:
+                while True:
+                    msg = await ws.receive_text()  # clients may send pings
+                    if msg == "snapshot":
+                        await ws.send_json(snapshot())
+            finally:
+                sender.cancel()
+        except WebSocketDisconnect:
+            pass
+        except Exception:  # noqa: BLE001
+            log.exception("events websocket failed")
+        finally:
+            hub.unsubscribe(q)
+
+    # ------------------------------------------------------------------ voice
+    def today_key() -> str:
+        return utc_day()
+
+    def voice_left_today() -> float:
+        return st.limits.daily_s - st.voice_used_s.get(today_key(), 0.0)
+
+    @app.websocket("/ws")
+    async def ws_voice(ws: WebSocket) -> None:
+        await ws.accept()
+        if not await ws_authenticate(ws):
+            return
+        if st.voice_active:
+            await ws.send_json({"type": "error", "message": "Another voice session is already active."})
+            await ws.close()
+            return
+        session: Optional[LiveAgentSession] = None
+        pump: Optional[asyncio.Task] = None
+        watch: Optional[asyncio.Task] = None
+        oracle: Optional[OracleModelSession] = None
+        send_lock = asyncio.Lock()
+        started_at = 0.0
+        last_activity = [0.0]
+
+        def touch() -> None:
+            last_activity[0] = time.time()
+
+        async def pump_events(sess: LiveAgentSession) -> None:
+            async for ev in sess.events():
+                try:
+                    async with send_lock:
+                        if ev.type == "audio":
+                            await ws.send_bytes(ev.data["pcm"])
+                        else:
+                            await ws.send_json(ev.to_json())
+                except Exception:  # noqa: BLE001 - the browser went away
+                    return
+                if ev.type == "tool_call":
+                    touch()
+                if ev.type in ("latency", "turn_complete", "usage", "closed"):
+                    hub.publish({"type": "session", "summary": sess.summary(), "ts": time.time()})
+
+        async def watchdog() -> None:
+            """Ends the session when it runs too long, sits idle, or the day's voice allowance is used up."""
+            lim = st.limits
+            while True:
+                await asyncio.sleep(lim.watch_interval_s)
+                now = time.time()
+                reason = msg = ""
+                if now - started_at >= lim.max_session_s:
+                    reason, msg = "max_session", f"The voice session reached its maximum length ({_mins(lim.max_session_s)}). Start a new one if you need to continue."
+                elif now - last_activity[0] >= lim.inactivity_s:
+                    reason, msg = "inactivity", f"The voice session ended after {_mins(lim.inactivity_s)} without sale activity, so an idle microphone does not keep costing money."
+                elif voice_left_today() - (now - started_at) <= 0:
+                    reason, msg = "daily_limit", f"The daily voice limit ({_mins(lim.daily_s)}) was reached. It resets at midnight UTC."
+                if reason:
+                    try:
+                        async with send_lock:
+                            await ws.send_json({"type": "session_limit", "reason": reason, "message": msg})
+                    except Exception:  # noqa: BLE001
+                        pass
+                    await end()
+                    return
+
+        async def begin(data: dict[str, Any]) -> None:
+            nonlocal session, pump, oracle, watch, started_at
+            if session is not None:
+                return
+            if voice_left_today() <= 0:
+                await ws.send_json({"type": "error", "code": "daily_limit",
+                                    "message": f"The daily voice limit ({_mins(st.limits.daily_s)}) has been reached. It resets at midnight UTC."})
+                return
+            factory = None
+            if st.fake_live:
+                preset = FAKE_PRESETS.get(str(data.get("preset") or "happy"), FAKE_PRESETS["happy"])
+                oracle = OracleModelSession(preset["truth"], mishear=preset["mishear"], latency_s=fake_latency_s)
+                factory = oracle_factory(oracle)
+            elif st.session_factory is not None:
+                factory = st.session_factory(st.dispatcher, st.live)
+            elif not has_api_key(st.live):
+                await ws.send_json({"type": "error", "message": "No Gemini API key on the server. Set GEMINI_API_KEY, or run with SAAKSHI_FAKE_LIVE=1 "
+                                    "for the scripted stand-in, or use the scripted demo buttons."})
+                return
+            try:
+                session = LiveAgentSession(st.dispatcher, st.live, session_factory=factory, clock=time.time,  # epoch seconds: the browser shows event times
+                                           greet=bool(data.get("greet", st.live.greet)) and not st.fake_live)
+                await session.start()
+            except (ConnectError, Exception) as exc:  # noqa: BLE001
+                log.warning("voice session could not start: %s", str(exc)[:300])
+                await ws.send_json({"type": "error", "message": f"Could not start the voice session: {str(exc)[:500]}"})
+                session = None
+                return
+            st.voice_active = True
+            started_at = time.time()
+            log.info("voice session started: model=%s backend=%s config_level=%s fake=%s", st.live.model, st.live.backend, session.level, st.fake_live)
+            touch()
+            pump = asyncio.create_task(pump_events(session))
+            watch = asyncio.create_task(watchdog())
+            await ws.send_json({"type": "started", "fake": st.fake_live, "protocol": st.engine.protocol.value,
+                                "config_level": session.level, "model": st.live.model,
+                                "limits": {"max_session_s": st.limits.max_session_s, "inactivity_s": st.limits.inactivity_s},
+                                "controls": ["statement", "seller_yes", "operator_yes", "seller_no", "correct_rate", "correct_weight",
+                                             "correct_moisture"] if st.fake_live else []})
+
+        async def end() -> None:
+            nonlocal session, watch
+            if session is not None:
+                s, session = session, None
+                if watch is not None and watch is not asyncio.current_task():
+                    watch.cancel()
+                watch = None
+                await s.stop()
+                st.voice_used_s[today_key()] = st.voice_used_s.get(today_key(), 0.0) + max(0.0, time.time() - started_at)
+                if st.store is not None:
+                    st.store.save_usage(today_key(), st.voice_used_s[today_key()])
+                record = {**s.summary(), "ended_at": time.time(), "fake": st.fake_live}
+                log.info("voice session ended: %s", json.dumps({
+                    "seconds": round(time.time() - started_at, 1), "fake": st.fake_live,
+                    **{k: record[k] for k in ("turns", "median_turn_latency_s", "turn_latencies_s", "tool_ms_max", "interruptions", "cancelled_calls",
+                                                      "reconnects", "connect_errors", "config_level", "usage_messages", "cost") if k in record}},
+                    default=str)[:1500])
+                st.sessions.append(record)
+                if st.store is not None:
+                    st.store.save_session(st.engine.namespace, record)
+                if pump:
+                    try:
+                        await asyncio.wait_for(pump, timeout=3)
+                    except Exception:  # noqa: BLE001
+                        pump.cancel()
+                st.voice_active = False
+
+        try:
+            while True:
+                msg = await ws.receive()
+                if msg.get("type") == "websocket.disconnect":
+                    break
+                if msg.get("bytes") is not None:
+                    if session is not None and not st.fake_live:
+                        await session.send_audio(msg["bytes"])
+                    continue
+                text = msg.get("text")
+                if not text:
+                    continue
+                try:
+                    data = json.loads(text)
+                except json.JSONDecodeError:
+                    continue
+                kind = data.get("type")
+                if kind == "start":
+                    await begin(data)
+                elif kind == "stop":
+                    await end()
+                    async with send_lock:
+                        await ws.send_json({"type": "stopped"})
+                elif kind == "speech_end" and session is not None:
+                    touch()
+                    session.mark_user_speech_end()
+                elif kind == "text" and session is not None and data.get("text"):
+                    touch()
+                    await session.send_text(str(data["text"])[:500], interrupt=True)
+                elif kind == "fake_clip" and oracle is not None and session is not None:
+                    touch()
+                    label = str(data.get("label", ""))
+                    session.mark_user_speech_end()
+                    oracle.on_clip_finished(label)
+        except WebSocketDisconnect:
+            pass
+        except Exception:  # noqa: BLE001
+            log.exception("voice websocket failed")
+        finally:
+            await end()
+
+    return app
+
+
+# ---------------------------------------------------------------------- scripted demo (no model involved)
+def _spoken(result: dict[str, Any]) -> str:
+    """What the agent would say after a tool call: the Hindi read-back if there is one, else the tool's own message."""
+    rb = result.get("readback")
+    return (rb.get("say_in_hindi") if isinstance(rb, dict) else rb) or result["message"]
+
+
+async def _say(st: AppState, role: str, text: str, pause: float, **extra: Any) -> None:
+    st.hub.publish({"type": "narration", "role": role, "text": text, "source": "script", "ts": time.time(), **extra})
+    await asyncio.sleep(pause)
+
+
+async def _tool(st: AppState, name: str, args: dict[str, Any], pause: float) -> dict[str, Any]:
+    res = st.dispatcher.call(name, args)
+    await asyncio.sleep(pause * 0.4)
+    return res
+
+
+async def run_demo(st: AppState, name: str, speed: float) -> None:
+    pause = 1.4 / speed
+    st.hub.publish({"type": "demo", "name": name, "running": True})
+    try:
+        await DEMOS[name](st, pause)
+    except asyncio.CancelledError:
+        raise
+    except Exception:  # noqa: BLE001
+        log.exception("demo failed")
+        st.hub.publish({"type": "narration", "role": "system", "text": "The demo stopped because of an error.", "source": "script", "ts": time.time()})
+    finally:
+        st.demo_task = None  # a finished demo no longer blocks the next one
+        st.hub.publish({"type": "demo", "name": name, "running": False})
+
+
+async def _confirm_both(st: AppState, version: int, pause: float) -> dict[str, Any]:
+    await _say(st, "seller", "Haan ji, theek hai.", pause)
+    r = await _tool(st, "record_confirmation", {"party": "seller", "decision": "confirm", "version": version, "evidence": "haan ji, theek hai"}, pause)
+    await _say(st, "agent", "Seller ne confirm kiya. Ab operator confirm karein.", pause)
+    await _say(st, "operator", "Confirm.", pause)
+    r = await _tool(st, "record_confirmation", {"party": "operator", "decision": "confirm", "version": version, "evidence": "confirm"}, pause)
+    return r
+
+
+async def demo_happy(st: AppState, pause: float) -> None:
+    await _say(st, "system", "SCRIPTED DEMO. No AI model is running; these lines are scripted to show the flow.", pause)
+    await _say(st, "operator", "Gehun, Gurmeet Singh, bawan quintal chalis kilo, nami gyarah, rate do hazaar paanch sau pachaasi.", pause)
+    r = await _tool(st, "propose_receipt", {"seller_name": "Gurmeet Singh", "quintals": 52, "extra_kg": 40, "moisture_pct": 11, "rate_per_quintal": 2585}, pause)
+    await _say(st, "agent", _spoken(r), pause * 1.5)
+    r = await _confirm_both(st, r["version"], pause)
+    await _say(st, "agent", r["message"], pause)
+
+
+async def demo_correction(st: AppState, pause: float) -> None:
+    await _say(st, "system", "SCRIPTED DEMO. The agent mishears the rate; the seller catches it at the read-back.", pause)
+    await _say(st, "operator", "Gehun, Gurmeet Singh, bawan quintal chalis kilo, nami gyarah, rate do hazaar paanch sau pachaasi.", pause)
+    r = await _tool(st, "propose_receipt", {"seller_name": "Gurmeet Singh", "quintals": 52, "extra_kg": 40, "moisture_pct": 11, "rate_per_quintal": 2535}, pause)
+    await _say(st, "agent", _spoken(r), pause * 1.5)
+    await _say(st, "seller", "Nahi nahi, rate do hazaar paanch sau pachaasi hai.", pause)
+    r = await _tool(st, "correct_receipt", {"rate_per_quintal": 2585, "reason": "seller corrected the rate at read-back"}, pause)
+    await _say(st, "agent", _spoken(r), pause * 1.5)
+    r = await _confirm_both(st, r["version"], pause)
+    await _say(st, "agent", r["message"], pause)
+
+
+async def demo_below_rate(st: AppState, pause: float) -> None:
+    await _say(st, "system", "SCRIPTED DEMO. A rate below the reference goes to a supervisor; nothing is final until they decide.", pause)
+    await _say(st, "operator", "Gehun, Harpreet Kaur, atharah quintal pandrah kilo, nami das, rate do hazaar paanch sau.", pause)
+    r = await _tool(st, "propose_receipt", {"seller_name": "Harpreet Kaur", "quintals": 38, "extra_kg": 15, "moisture_pct": 10, "rate_per_quintal": 2500}, pause)
+    await _say(st, "agent", _spoken(r), pause * 1.5)
+    r = await _confirm_both(st, r["version"], pause)
+    await _say(st, "agent", r["message"], pause)
+    await _say(st, "system", "Waiting for a supervisor in the Supervisor panel (or the Gemini Enterprise agent).", pause)
+
+
+async def demo_clarify(st: AppState, pause: float) -> None:
+    await _say(st, "system", "SCRIPTED DEMO. A digit is dropped (260 instead of 2600); the system refuses to read back a doubtful number.", pause)
+    await _say(st, "operator", "Gehun, Jaswinder Singh, ikasath quintal, nami saade nau, rate chhabbis sau.", pause)
+    r = await _tool(st, "propose_receipt", {"seller_name": "Jaswinder Singh", "quintals": 61, "moisture_pct": 9.5, "rate_per_quintal": 260}, pause)
+    await _say(st, "agent", "Yeh rate kaafi kam lag raha hai. Kya aap dobara bata sakte hain?", pause)
+    await _say(st, "operator", "Rate chhabbis sau.", pause)
+    r = await _tool(st, "correct_receipt", {"rate_per_quintal": 2600, "reason": "operator repeated the rate"}, pause)
+    await _say(st, "agent", _spoken(r), pause * 1.5)
+    r = await _confirm_both(st, r["version"], pause)
+    await _say(st, "agent", r["message"], pause)
+
+
+DEMOS: dict[str, Callable[[AppState, float], Any]] = {
+    "happy": demo_happy, "correction": demo_correction, "below_rate": demo_below_rate, "clarify": demo_clarify,
+}
+
+
+def check_bind_safety(host: str, access_code: Optional[str], allow_open: bool = False) -> None:
+    """The voice endpoint spends API credits and the API shows sale data: never expose them on a public address without a code."""
+    local = host in ("127.0.0.1", "::1", "localhost")
+    if not local and not access_code and not allow_open:
+        raise SystemExit("Refusing to listen on %s without SAAKSHI_ACCESS_CODE. Set a code (or SAAKSHI_ALLOW_OPEN=1 on a private network)." % host)
+
+
+def main() -> None:  # pragma: no cover - thin launcher
+    import uvicorn
+    logging.basicConfig(level=os.environ.get("SAAKSHI_LOG_LEVEL", "INFO").upper(), format="%(levelname)s %(name)s: %(message)s")  # uvicorn only sets up its own loggers
+    host, port = os.environ.get("HOST", "127.0.0.1"), int(os.environ.get("PORT", "8080"))
+    check_bind_safety(host, os.environ.get("SAAKSHI_ACCESS_CODE"), os.environ.get("SAAKSHI_ALLOW_OPEN") == "1")
+    uvicorn.run(create_app(), host=host, port=port, log_level="info")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()
