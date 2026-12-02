@@ -232,7 +232,7 @@ Second live recogniser (no evidence it helps numbers; false alarms could outnumb
 - If registration in Gemini Enterprise is blocked, is a clearly labelled ADK Web demo of the same approvals acceptable?
 - What is the exact prototype deadline and submission format (video length, repository link, write-up)?
 - The submitted deck says numbers are read back "digit by digit"; the build now reads natural numbers and gives digits on request. The deck also says the client is a React app (the build is vanilla JavaScript), mentions Model Armor and optional LiveKit or Pipecat (not built), and an ADK agent on Agent Runtime registered in Gemini Enterprise (not yet). **Decide how to describe these in the final write-up.**
-- Public or private repository? This repository contains no secrets (access code and supervisor key live only in Secret Manager).
+- **Repository:** https://github.com/rohilkohli/Saakshi- (public). It contains no secrets: the access code and supervisor key live only in Secret Manager. The live service URL and the Google Cloud project id do appear in the docs; the service itself needs the access code.
 
 ---
 
@@ -242,7 +242,7 @@ Second live recogniser (no evidence it helps numbers; false alarms could outnumb
 - **By 30 Nov**: idea submission deck and form answers written; idea shortlisted; feedback received.
 - **30 Nov to 1 Dec**: the whole prototype built offline (engine, bridge, server, client, evaluation harness, supervisor agent, docs) with tests.
 - **1 Dec**: Google Cloud login, new project, billing and budget alert, first Cloud Run deployment on Vertex AI; WebSocket access redesign (code in the first message, not the URL); claims audit against the deck; H2 aligned to the deck's three populations; spend guards; Firestore persistence; single-writer fencing; first live voice sessions; zero-placeholder fix; natural spoken-number read-back (revision 8).
-- **2 Dec**: deep research (six strands) and the improvement plan; this status file.
+- **2 Dec**: deep research (six strands) and the improvement plan; this status file; the project pushed to GitHub.
 
 ---
 
