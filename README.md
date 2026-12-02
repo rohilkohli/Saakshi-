@@ -6,6 +6,8 @@ A Gemini Live voice agent takes a grain sale from the weighbridge operator in Hi
 
 > **Status, 1 Dec 2026.** Everything here runs and is tested offline (see "Tests"), and a copy is deployed on Cloud Run with Vertex AI and Firestore (`docs/RUNBOOK.md`). On that deployment the REST API, access control, scripted demos, approvals and the audit chain have been checked. **Live voice has run for the first time** (six Gemini Live sessions on Vertex AI; two sales went through two-party confirmation and supervisor approval by voice and tap, see `docs/DAY1_CHECKLIST.md`), but there is no ground truth yet, so speech accuracy, latency and cost under the protocol are not measured. `docs/DAY1_CHECKLIST.md` lists what to verify first, in order. All data is synthetic. The official form remains the legal record.
 
+> **Project status:** see [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for everything done so far, what is pending and what is not yet proven, and [`docs/IMPROVEMENT_PLAN_2026-12-02.md`](docs/IMPROVEMENT_PLAN_2026-12-02.md) for the ranked plan for the last days before the prototype deadline.
+
 ## Try it now, no key needed
 
 ```bash
