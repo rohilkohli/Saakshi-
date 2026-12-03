@@ -17,7 +17,7 @@ import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
@@ -48,7 +48,8 @@ FAKE_PRESETS: dict[str, dict[str, Any]] = {
 }
 HTTP_FOR = {"not_found": 404, "refused": 403, "wrong_state": 409, "stale_version": 409, "sale_in_progress": 409,
             "undo_window_closed": 409, "invalid_value": 422, "missing_fields": 422, "needs_clarification": 409,
-            "not_applicable": 409, "error": 500, "unknown_tool": 400, "unavailable": 503}
+            "not_applicable": 409, "error": 500, "unknown_tool": 400, "unavailable": 503,
+            "confirmation_needed": 202}  # accepted, nothing decided yet: the supervisor still has to type the code
 
 
 class Hub:
@@ -88,6 +89,23 @@ class Hub:
 
 class DecisionBody(BaseModel):
     approver: str = Field(min_length=1, max_length=120)
+    note: str = Field(default="", max_length=300)
+    source: str = Field(default="api", max_length=40)
+
+
+class ChallengeBody(BaseModel):
+    """Step one of a typed decision. `message` is the supervisor's own message exactly as the chat platform recorded it."""
+    approver: str = Field(min_length=1, max_length=120)
+    action: Literal["approve", "deny"]
+    message: str = Field(max_length=4000)
+    note: str = Field(default="", max_length=300)
+    source: str = Field(default="api", max_length=40)
+
+
+class TypedConfirmBody(BaseModel):
+    """Step two. `message` is the supervisor's next message exactly as the platform recorded it; it must hold the issued phrase."""
+    approver: str = Field(min_length=1, max_length=120)
+    message: str = Field(max_length=4000)
     note: str = Field(default="", max_length=300)
     source: str = Field(default="api", max_length=40)
 
@@ -411,6 +429,18 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
     @app.post("/api/approvals/{approval_id}/deny", dependencies=[Depends(require_supervisor)])
     async def api_deny(approval_id: str, body: DecisionBody):
         return reply(st.engine.deny(approver=body.approver, approval_id=approval_id, note=body.note, source=body.source))
+
+    @app.post("/api/approvals/{approval_id}/challenge", dependencies=[Depends(require_supervisor)])
+    async def api_challenge(approval_id: str, body: ChallengeBody):
+        """Typed decision, step one: decides nothing, returns a one-time phrase the supervisor must type back."""
+        return reply(st.engine.request_decision(action=body.action, approver=body.approver, message=body.message,
+                                                approval_id=approval_id, note=body.note, source=body.source))
+
+    @app.post("/api/approvals/{approval_id}/confirm", dependencies=[Depends(require_supervisor)])
+    async def api_confirm_typed(approval_id: str, body: TypedConfirmBody):
+        """Typed decision, step two: applies the decision only if the supervisor's message holds the issued phrase."""
+        return reply(st.engine.confirm_decision(approver=body.approver, message=body.message, approval_id=approval_id,
+                                                note=body.note, source=body.source))
 
     @app.get("/api/summary", dependencies=[Depends(require_supervisor)])
     async def api_summary() -> dict[str, Any]:

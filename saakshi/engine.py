@@ -16,12 +16,15 @@ from __future__ import annotations
 import logging
 import math
 import re
+import secrets
 import threading
 import time
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Callable, Iterable, Optional
 
+from . import approval_challenge as ac
 from .audit import AuditLog
 from .config import Settings
 from .fmt import dstr, inr, money
@@ -110,6 +113,20 @@ def resolve_weight(total_kg: Any, tonnes: Any, quintals: Any, extra_kg: Any) -> 
 
 
 # --------------------------------------------------------------------------- unit of work
+@dataclass
+class _Challenge:
+    """An open typed confirmation: one per approval, in memory only (a restart simply asks the supervisor again)."""
+    approval_id: str
+    action: str
+    approver: str
+    version: int
+    code: str
+    expires_at: float
+    tries_left: int
+    note: str
+    source: str
+
+
 class _UnitLock:
     """A re-entrant lock that also marks a unit of work. When the outermost `with` block ends, `on_done` runs once, still holding
     the lock, so everything one operation changed is handed to the store in one piece."""
@@ -155,6 +172,7 @@ class SaleEngine:
         operator_id: str = "operator",
         store: Optional[Store] = None,
         namespace: Optional[str] = None,
+        challenge_ttl_s: float = 120.0,
     ) -> None:
         self.settings = settings or Settings()
         self.protocol = Protocol(protocol)
@@ -169,6 +187,10 @@ class SaleEngine:
         self._sales: dict[str, Sale] = {}
         self._order: list[str] = []
         self._approvals: dict[str, str] = {}  # approval_id -> sale_id
+        self._challenge_ttl_s = float(challenge_ttl_s)
+        self._challenges: dict[str, _Challenge] = {}  # approval_id -> the open typed confirmation, if any
+        self._challenge_refusals: dict[str, int] = {}  # approval_id -> refusals already written to the audit log
+        self._challenge_issued: dict[str, int] = {}  # approval_id -> codes issued so far (capped)
         self._seq = 0
         self._scale_kg: Optional[Decimal] = None
         self._subs: list[Callable[[dict[str, Any]], None]] = []
@@ -700,23 +722,35 @@ class SaleEngine:
              note: str = "", source: str = "api") -> EngineResult:
         return self._decide("deny", approver, sale_id, approval_id, note, source)
 
+    def _decidable(self, approver: str, sale_id: Optional[str], approval_id: Optional[str]
+                   ) -> tuple[Optional[Sale], str, Optional[EngineResult]]:
+        """The checks every supervisor decision shares, whichever way it arrives (one step, or the typed two-step): who is deciding, which
+        approval, whether it is still open, and that it is not the operator who took the sale. Returns the sale, or a refusal."""
+        who = (approver or "").strip()
+        if not who:
+            return None, who, self._res("refused", "An approver identity is required.", next_step="provide_identity")
+        sid = sale_id
+        if approval_id:  # an approval id that names nothing is an error, never "the latest pending sale"
+            aid = str(approval_id).strip().upper()
+            sid = self._approvals.get(aid)
+            if sid is None:
+                return None, who, self._res("not_found", f"No approval has the id {aid}.", next_step="nothing_to_do", extra={"approval_id": aid})
+        sale = self._find(sid, (SaleState.PENDING_APPROVAL,))
+        if sale is None or sale.approval is None:
+            return None, who, self._not_found(sid, "No sale is waiting for approval.")
+        if sale.approval.status == "withdrawn":
+            return None, who, self._res("wrong_state", f"Approval {sale.approval.approval_id} was withdrawn because the sale was cancelled.",
+                                        sale, next_step="nothing_to_do")
+        return sale, who, None
+
     def _decide(self, decision: str, approver: str, sale_id: Optional[str], approval_id: Optional[str],
-                note: str, source: str) -> EngineResult:
+                note: str, source: str, via: str = "") -> EngineResult:
         if (blocked := self._blocked()) is not None:
             return blocked
         with self._lock:
-            who = (approver or "").strip()
-            if not who:
-                return self._res("refused", "An approver identity is required.", next_step="provide_identity")
-            sid = sale_id
-            if approval_id:
-                sid = self._approvals.get(str(approval_id).strip().upper())
-            sale = self._find(sid, (SaleState.PENDING_APPROVAL,)) if sid else self._find(None, (SaleState.PENDING_APPROVAL,))
-            if sale is None or sale.approval is None:
-                return self._not_found(sid, "No sale is waiting for approval.")
-            if sale.approval.status == "withdrawn":
-                return self._res("wrong_state", f"Approval {sale.approval.approval_id} was withdrawn because the sale was cancelled.",
-                                 sale, next_step="nothing_to_do")
+            sale, who, refusal = self._decidable(approver, sale_id, approval_id)
+            if refusal is not None or sale is None or sale.approval is None:
+                return refusal  # type: ignore[return-value]
             if sale.approval.status != "pending":
                 same = (sale.approval.status == "approved") == (decision == "approve")
                 return self._res("already_done" if same else "wrong_state",
@@ -729,10 +763,12 @@ class SaleEngine:
             now = self._clock()
             ap = sale.approval
             ap.decided_by, ap.decided_at, ap.note, ap.source = who, now, (note or "")[:300], source
+            self._challenges.pop(ap.approval_id, None)  # a decision, by any path, closes any open typed confirmation
+            extra = {"via": via} if via else {}
             if decision == "approve":
                 ap.status = "approved"
                 self.audit.append("approval_decided", sale_id=sale.sale_id, actor=who, data={
-                    "approval_id": ap.approval_id, "decision": "approved", "note": ap.note, "source": source})
+                    "approval_id": ap.approval_id, "decision": "approved", "note": ap.note, "source": source, **extra})
                 self._commit(sale, reason="supervisor_approved", approver=who)
                 self._notify(sale)
                 return self._res("ok", f"Approved by {who}. Receipt {sale.receipt.receipt_id if sale.receipt else ''} is committed.",
@@ -742,9 +778,126 @@ class SaleEngine:
             sale.terminal_at = now
             sale.terminal_note = ap.note
             self.audit.append("approval_decided", sale_id=sale.sale_id, actor=who, data={
-                "approval_id": ap.approval_id, "decision": "denied", "note": ap.note, "source": source})
+                "approval_id": ap.approval_id, "decision": "denied", "note": ap.note, "source": source, **extra})
             self._notify(sale)
             return self._res("ok", f"Denied by {who}. The sale was not recorded.", sale, next_step="announce_denied")
+
+    # ------------------------------------------------------------------ typed two-step decisions (for a chat agent)
+    MAX_REQUEST_MESSAGE = 1000  # characters of the supervisor's message read when a decision is started
+    MAX_CONFIRM_MESSAGE = 300  # a typed confirmation is short; a long text may be a copy of the whole conversation, which holds the code
+    CHALLENGE_TRIES = 3
+    MAX_CHALLENGES_PER_APPROVAL = 10  # a looping caller cannot write unlimited audit entries; a person never needs ten
+
+    def _refuse_challenge(self, sale: Sale, who: str, reason: str, message: str, *, next_step: str,
+                          status: str = "refused", log: bool = True) -> EngineResult:
+        """A refused start or confirm. Written to the audit log (up to five per approval, so a looping caller cannot fill it)."""
+        aid = sale.approval.approval_id if sale.approval else sale.sale_id
+        if log and self._challenge_refusals.get(aid, 0) < 5:
+            self._challenge_refusals[aid] = self._challenge_refusals.get(aid, 0) + 1
+            self.audit.append("approval_challenge_refused", sale_id=sale.sale_id, actor=who, data={"approval_id": aid, "reason": reason})
+        return self._res(status, message, sale, next_step=next_step)
+
+    def request_decision(self, *, action: str, approver: str, message: str, sale_id: Optional[str] = None,
+                         approval_id: Optional[str] = None, note: str = "", source: str = "api") -> EngineResult:
+        """Step one of a typed decision. Decides nothing. `message` is the supervisor's own message, as the platform recorded it.
+        If it clearly asks for this action on this sale, a code is issued that only the supervisor can type back."""
+        if (blocked := self._blocked()) is not None:
+            return blocked
+        if action not in ac.ACTIONS:
+            return self._res("invalid_value", "The action must be approve or deny.", next_step="provide_action")
+        with self._lock:
+            sale, who, refusal = self._decidable(approver, sale_id, approval_id)
+            if refusal is not None or sale is None or sale.approval is None:
+                return refusal  # type: ignore[return-value]
+            ap = sale.approval
+            if ap.status != "pending":
+                return self._res("already_done" if (ap.status == "approved") == (action == "approve") else "wrong_state",
+                                 f"Approval {ap.approval_id} was already {ap.status} by {ap.decided_by}.", sale, next_step="nothing_to_do")
+            if who.casefold() == sale.operator_id.casefold():
+                self.audit.append("approval_refused", sale_id=sale.sale_id, actor=who, data={"reason": "self_approval"})
+                return self._res("refused", "The operator who took the sale cannot approve it. A different supervisor must decide.",
+                                 sale, next_step="ask_other_supervisor")
+            text = message or ""
+            if len(text) > self.MAX_REQUEST_MESSAGE:
+                return self._refuse_challenge(sale, who, "message_too_long", "That message is too long for me to check. Please send a short one, "
+                                              f"for example: {action} {sale.sale_id}.", next_step="ask_supervisor_to_restate")
+            why = ac.check_request(text, action, sale.sale_id)
+            if why is not None:
+                return self._refuse_challenge(sale, who, "intent_not_clear", why, next_step="ask_supervisor_to_restate")
+            issued = self._challenge_issued.get(ap.approval_id, 0)
+            if issued >= self.MAX_CHALLENGES_PER_APPROVAL:
+                return self._refuse_challenge(sale, who, "too_many_requests", "A confirmation code has already been asked for this sale too many "
+                                              "times. Please decide it in the Saakshi supervisor panel.", next_step="use_supervisor_panel")
+            self._challenge_issued[ap.approval_id] = issued + 1
+            now = self._clock()
+            self._purge_challenges(now)
+            code = f"{secrets.randbelow(10 ** ac.CODE_DIGITS):0{ac.CODE_DIGITS}d}"
+            self._challenges[ap.approval_id] = _Challenge(  # replaces an earlier one for this approval
+                ap.approval_id, action, who, sale.version, code, now + self._challenge_ttl_s, self.CHALLENGE_TRIES,
+                (note or "")[:300], source)
+            self.audit.append("approval_challenge_issued", sale_id=sale.sale_id, actor=who, data={
+                "approval_id": ap.approval_id, "action": action, "version": sale.version,
+                "expires_in_s": self._challenge_ttl_s, "source": source})
+            typed = ac.phrase(action, sale.sale_id, code)
+            verb = "approve" if action == "approve" else "deny"
+            return self._res(
+                "confirmation_needed",
+                f"Nothing has been decided. To {verb} {sale.sale_id} ({inr(sale.amount)}), {who} must type exactly: {typed} "
+                f"It works once, for {self._challenge_ttl_s / 60:g} minutes, and only for {who}.",
+                sale, next_step="ask_supervisor_to_type_phrase",
+                extra={"challenge": {"action": action, "phrase": typed, "expires_in_s": self._challenge_ttl_s,
+                                     "tries": self.CHALLENGE_TRIES, "approval_id": ap.approval_id}})
+
+    def confirm_decision(self, *, approver: str, message: str, sale_id: Optional[str] = None, approval_id: Optional[str] = None,
+                         note: str = "", source: str = "api") -> EngineResult:
+        """Step two. `message` is the supervisor's own latest message as the platform recorded it. The decision is applied only when it
+        holds the phrase issued in step one, for the same supervisor, the same sale version, within the time limit, and only once."""
+        if (blocked := self._blocked()) is not None:
+            return blocked
+        with self._lock:
+            sale, who, refusal = self._decidable(approver, sale_id, approval_id)
+            if refusal is not None or sale is None or sale.approval is None:
+                return refusal  # type: ignore[return-value]
+            ap = sale.approval
+            if ap.status != "pending":
+                return self._res("already_done", f"Approval {ap.approval_id} was already {ap.status} by {ap.decided_by}.",
+                                 sale, next_step="nothing_to_do")
+            now = self._clock()
+            self._purge_challenges(now)
+            ch = self._challenges.get(ap.approval_id)
+            if ch is None:
+                return self._refuse_challenge(sale, who, "no_open_challenge", "There is no open confirmation for this sale (it may have expired). "
+                                              "Ask to approve or deny it again to get a new code.", next_step="ask_supervisor_to_restate",
+                                              status="wrong_state")
+            if who.casefold() != ch.approver.casefold():
+                return self._refuse_challenge(sale, who, "different_supervisor", "That confirmation was started by someone else. "
+                                              "Only the supervisor who asked can type it.", next_step="ask_supervisor_to_restate")
+            if sale.version != ch.version or ap.version != ch.version:
+                del self._challenges[ap.approval_id]
+                return self._refuse_challenge(sale, who, "sale_changed", "The sale changed after the code was issued, so it no longer applies. "
+                                              "Ask to approve or deny it again.", next_step="ask_supervisor_to_restate", status="stale_version")
+            text = message or ""
+            typed = ac.phrase(ch.action, sale.sale_id, ch.code)
+            if len(text) > self.MAX_CONFIRM_MESSAGE:
+                return self._refuse_challenge(sale, who, "message_too_long", "That message is too long to be a confirmation. "
+                                              f"Send only: {typed}", next_step="ask_supervisor_to_type_phrase")
+            if not ac.phrase_in(text, ch.action, sale.sale_id, ch.code):
+                if not ac.looks_like_an_attempt(text, sale.sale_id):  # nothing like the phrase: not counted against the tries
+                    return self._refuse_challenge(sale, who, "no_phrase", f"I do not see the confirmation in the last message. To {ch.action} "
+                                                  f"{sale.sale_id}, type exactly: {typed}", next_step="ask_supervisor_to_type_phrase")
+                ch.tries_left -= 1
+                if ch.tries_left <= 0:
+                    del self._challenges[ap.approval_id]
+                    return self._refuse_challenge(sale, who, "too_many_tries", "That did not match, and there are no tries left. "
+                                                  "Ask to approve or deny again to get a new code.", next_step="ask_supervisor_to_restate")
+                return self._refuse_challenge(sale, who, "wrong_phrase", f"That did not match. {ch.tries_left} tries left. "
+                                              f"Type exactly: {typed}", next_step="ask_supervisor_to_type_phrase")
+            del self._challenges[ap.approval_id]  # single use
+            return self._decide(ch.action, who, sale.sale_id, ap.approval_id, note or ch.note, source if source != "api" else ch.source, via="typed_confirmation")
+
+    def _purge_challenges(self, now: float) -> None:
+        for aid in [a for a, c in self._challenges.items() if c.expires_at <= now]:
+            del self._challenges[aid]
 
     # ------------------------------------------------------------------ commit / undo / cancel
     def _commit(self, sale: Sale, *, reason: str, approver: Optional[str] = None) -> None:

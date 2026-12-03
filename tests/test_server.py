@@ -143,6 +143,48 @@ def test_the_operator_cannot_approve_their_own_sale_even_with_the_key(client):
     assert client.post(f"/api/approvals/{aid}/approve", headers=H, json={"approver": ""}).status_code == 422
 
 
+def test_typed_decision_endpoints_need_the_key_and_a_valid_action(client):
+    sid = flagged_pending(client)
+    aid = client.get("/api/approvals", headers=H).json()["pending"][0]["approval"]["approval_id"]
+    body = {"approver": "sup@centre", "action": "approve", "message": f"approve {sid}"}
+    assert client.post(f"/api/approvals/{aid}/challenge", json=body).status_code == 401
+    assert client.post(f"/api/approvals/{aid}/confirm", json={"approver": "sup@centre", "message": "x"}).status_code == 401
+    assert client.post(f"/api/approvals/{aid}/challenge", headers=H, json={**body, "action": "cancel"}).status_code == 422
+    assert client.post(f"/api/approvals/{aid}/challenge", headers=H, json={**body, "approver": ""}).status_code == 422
+
+
+def test_typed_decision_over_http_decides_only_after_the_phrase(client):
+    sid = flagged_pending(client)
+    aid = client.get("/api/approvals", headers=H).json()["pending"][0]["approval"]["approval_id"]
+    r = client.post(f"/api/approvals/{aid}/challenge", headers=H,
+                    json={"approver": "sup@centre", "action": "approve", "message": f"approve {sid}", "note": "seller agreed", "source": "gemini_enterprise"})
+    assert r.status_code == 202 and r.json()["status"] == "confirmation_needed" and r.json()["ok"] is False
+    phrase = r.json()["challenge"]["phrase"]
+    assert phrase.startswith(f"APPROVE {sid} ") and client.get("/api/state").json()["sales"][0]["state"] == "pending_approval"
+    wrong = client.post(f"/api/approvals/{aid}/confirm", headers=H, json={"approver": "sup@centre", "message": f"APPROVE {sid} 0000x", "source": "gemini_enterprise"})
+    assert wrong.status_code in (403, 409) and client.get("/api/state").json()["sales"][0]["state"] == "pending_approval"
+    ok = client.post(f"/api/approvals/{aid}/confirm", headers=H, json={"approver": "SUP@centre", "message": f"ok {phrase}", "source": "gemini_enterprise"})
+    assert ok.status_code == 200 and ok.json()["sale"]["state"] == "committed"
+    ev = [e for e in client.get("/api/audit", params={"sale_id": sid}).json()["entries"]]
+    names = [e["event"] for e in ev]
+    assert "approval_challenge_issued" in names and names.index("approval_challenge_issued") < names.index("approval_decided")
+    assert [e for e in ev if e["event"] == "approval_decided"][0]["data"]["via"] == "typed_confirmation"
+    assert phrase.rsplit(" ", 1)[1] not in json.dumps(ev)  # the code itself is never written down
+    assert client.post(f"/api/approvals/{aid}/confirm", headers=H, json={"approver": "sup@centre", "message": phrase}).json()["status"] == "already_done"
+
+
+def test_typed_decision_refuses_the_operator_and_unclear_messages(client):
+    sid = flagged_pending(client)
+    aid = client.get("/api/approvals", headers=H).json()["pending"][0]["approval"]["approval_id"]
+    r = client.post(f"/api/approvals/{aid}/challenge", headers=H, json={"approver": "operator@centre", "action": "approve", "message": f"approve {sid}"})
+    assert r.status_code == 403 and "challenge" not in r.json()
+    r = client.post(f"/api/approvals/{aid}/challenge", headers=H, json={"approver": "sup@centre", "action": "approve", "message": "what is pending?"})
+    assert r.status_code == 403 and "challenge" not in r.json()
+    assert client.post("/api/approvals/APR-9999/challenge", headers=H, json={"approver": "sup@centre", "action": "approve", "message": f"approve {sid}"}).status_code == 404
+    assert client.post("/api/approvals/APR-9999/approve", headers=H, json={"approver": "sup@centre"}).status_code == 404  # never "the latest pending sale"
+    assert client.get("/api/state").json()["sales"][0]["state"] == "pending_approval"
+
+
 def test_demo_open_allows_local_supervisor_use_without_a_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with TestClient(make(demo_open=True)) as c:

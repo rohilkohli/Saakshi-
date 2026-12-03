@@ -2,15 +2,32 @@
 
 A supervisor opens this agent, hears which sales the voice agent flagged and why, and tells it to approve or deny one. The agent relays the decision to the Saakshi server, which enforces the rules and writes the audit entry with the supervisor's identity.
 
+Two confirmation modes, chosen with `SAAKSHI_CONFIRM_MODE`:
+
+**`typed` (the default).** A decision takes two steps and the second cannot be completed by the model.
+
+| Tool | Does |
+|---|---|
+| `list_pending_approvals` | sales waiting for a decision, with flags in plain words and who confirmed |
+| `get_sale` | one sale in full, with version history |
+| `request_approval` / `request_denial` | **decides nothing.** If the supervisor's own message names this sale and says approve (or deny), the server returns a one-time phrase such as `APPROVE SK-0007 4821` |
+| `confirm_decision` | applies the decision, only if the supervisor's **own next message** holds the phrase |
+| `daily_summary` | counts, committed value, corrections, confirmation time |
+
+How the second step is protected: `confirm_decision` has no parameter for the phrase. The agent reads the supervisor's message from ADK's read-only `tool_context.user_content` and sends it to the server, which checks that it holds the exact phrase for this sale and this action, that it is the same supervisor who asked, that the sale has not changed, that two minutes have not passed, and that the phrase has not been used (three wrong tries burn it). The model sees the phrase in the tool result, but it has no way to hand it to the server. The server accepts digits typed in Hindi or Gurmukhi script, ignores case and extra spaces, and refuses a confirmation message longer than 300 characters (a copy of a whole conversation would contain the phrase the assistant showed). The rules for the first step (which words count as approve or deny, one sale per message, "do not approve" is refused as unclear) are in `saakshi/approval_challenge.py`; the Hindi and Punjabi word lists are a starting point that no native speaker has reviewed.
+
+What this does **not** protect against: a supervisor who types a phrase without reading what it approves, and a platform that fills `user_content` with something other than the supervisor's latest message. The second is the open question in `docs/DAY1_CHECKLIST.md` item 14; if the platform gives no text at all, every decision is refused (it fails closed) and you decide in the web panel or switch modes.
+
+**`platform`.** The older one-step design, with ADK's `require_confirmation`.
+
 | Tool | Does | Confirmation |
 |---|---|---|
-| `list_pending_approvals` | sales waiting for a decision, with flags in plain words and who confirmed | no |
-| `get_sale` | one sale in full, with version history | no |
-| `approve_sale` | commits a flagged sale | **yes** (`require_confirmation`, default on) |
+| `approve_sale` | commits a flagged sale | **yes** (`require_confirmation`, `SAAKSHI_REQUIRE_CONFIRMATION`, default on) |
 | `deny_sale` | refuses a flagged sale | **yes** |
-| `daily_summary` | counts, committed value, corrections, confirmation time | no |
 
-Safety, strongest first: the **server** requires the supervisor key, refuses the operator who took the sale, applies a decision once and logs it; the platform's **confirmation prompt** protects against instructions hidden in a sale (a seller's name is untrusted input); and the tools **refuse to act when the platform does not say who the supervisor is**. Details are in the docstring of `agent.py`.
+The two modes cannot be combined on one tool: when ADK resumes a confirmed call, the "user message" it supplies is the confirmation response, not the supervisor's text (from reading the ADK 2.15 runner; not run against Gemini Enterprise). An unknown `SAAKSHI_CONFIRM_MODE` value is treated as `typed`.
+
+Safety, strongest first: the **server** requires the supervisor key, refuses the operator who took the sale (it does not even issue them a phrase), applies a decision once and logs it with the supervisor's identity, the channel and how it was confirmed (`via: typed_confirmation`); the **typed phrase** (or, in platform mode, the platform's confirmation prompt) protects against instructions hidden in a sale, because a seller's name is untrusted input; and the tools **refuse to act when the platform does not say who the supervisor is**. Details are in the docstring of `agent.py`. Refused attempts to start a decision, which are what a prompt injection looks like from the server's side, are written to the audit log as `approval_challenge_refused` (at most five per approval).
 
 ## Run it locally
 
@@ -29,8 +46,8 @@ Locally there is no signed-in user, so the tools will say they cannot tell who y
 2. `cp supervisor_agent/.env.example supervisor_agent/.env` and fill it in. **That file contains the supervisor key** (it is git-ignored); rotate the key after the event.
 3. From the repository root: `adk deploy agent_engine --project=$PROJECT --region=us-central1 --display_name="Saakshi supervisor" supervisor_agent`. (`agents-cli deploy` from the Agents CLI, PyPI `google-agents-cli`, is the other route.)
 4. In the Google Cloud console open **Gemini Enterprise**, choose your app, **Agents**, **Add agent**, **Custom agent via Agent Runtime**, and pick the deployed agent. Needs the Discovery Engine API enabled and the Gemini Enterprise Admin role. Registration consumes the project's daily agent-creation quota, so do not redeploy needlessly.
-5. Open the app as a supervisor and ask: "What needs my attention?" then "Approve SK-0001, the seller agreed to the lower rate."
+5. Open the app as a supervisor and ask: "What needs my attention?" then "Approve SK-0001, the seller agreed to the lower rate." The agent answers with a phrase such as `APPROVE SK-0001 4821`; type it exactly as your next message. (In `platform` mode the platform's confirmation prompt appears instead.)
 
-Registered agents receive the signed-in user's email, which is what `_supervisor_identity` reads (`tool_context.user_id`, then session state). Model Armor, if you want it, must be configured in the agent's own code. Whether the platform shows the confirmation prompt and passes the identity as expected is **unverified**: `docs/DAY1_CHECKLIST.md`, section C. If the prompt does not appear, set `SAAKSHI_REQUIRE_CONFIRMATION=0` and redeploy, knowing the consequence described there.
+Registered agents receive the signed-in user's email, which is what `_supervisor_identity` reads (`tool_context.user_id`, then session state). Model Armor, if you want it, must be configured in the agent's own code. Whether the platform passes the identity as expected, and whether `user_content` holds exactly the supervisor's latest message, are **unverified**: `docs/DAY1_CHECKLIST.md`, section C. Deploy once with `SAAKSHI_PROBE=1`, ask the agent to run its diagnostic (`probe_context`), then redeploy with it off.
 
 Sources for the model id (`gemini-3.8-flash`, generally available): https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash
