@@ -164,7 +164,26 @@
   </form>
 </dialog>
 
-<footer class="metrics" id="metrics" aria-label="Metrics"></footer>
+<footer class="metrics" id="metrics" aria-label="Metrics">
+  <div id="metrics-items" class="metrics-items"></div>
+  <details id="confirmation-speed" class="speed-details">
+    <summary>Confirmation speed</summary>
+    <p>Spread of measured times, not a target. Simulated speakers include a fixed reaction delay; human sessions are reported separately.</p>
+    <div class="speed-table-wrap">
+      <table class="speed-table">
+        <thead><tr><th scope="col">Measure</th><th scope="col">n</th><th scope="col">Median</th><th scope="col">p90</th><th scope="col">Max</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">All sales</th><td id="speed-all-n">n/a</td><td id="speed-all-median">n/a</td><td id="speed-all-p90">n/a</td><td id="speed-all-max">n/a</td></tr>
+          <tr><th scope="row">voice+voice</th><td id="speed-voice-voice-n">n/a</td><td id="speed-voice-voice-median">n/a</td><td id="speed-voice-voice-p90">n/a</td><td id="speed-voice-voice-max">n/a</td></tr>
+          <tr><th scope="row">tap+tap</th><td id="speed-tap-tap-n">n/a</td><td id="speed-tap-tap-median">n/a</td><td id="speed-tap-tap-p90">n/a</td><td id="speed-tap-tap-max">n/a</td></tr>
+          <tr><th scope="row">mixed</th><td id="speed-mixed-n">n/a</td><td id="speed-mixed-median">n/a</td><td id="speed-mixed-p90">n/a</td><td id="speed-mixed-max">n/a</td></tr>
+          <tr><th scope="row">First confirmation after read-back</th><td id="speed-first-confirm-n">n/a</td><td id="speed-first-confirm-median">n/a</td><td id="speed-first-confirm-p90">n/a</td><td id="speed-first-confirm-max">n/a</td></tr>
+          <tr><th scope="row">Gap to second confirmation</th><td id="speed-second-gap-n">n/a</td><td id="speed-second-gap-median">n/a</td><td id="speed-second-gap-p90">n/a</td><td id="speed-second-gap-max">n/a</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</footer>
 <script src="/static/app.js" defer></script>
 </body>
 </html>

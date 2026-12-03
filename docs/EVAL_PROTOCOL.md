@@ -103,6 +103,7 @@ Budget: the meter estimates roughly USD 6 to 14 for 540 runs, but an independent
 - **First pass right** (agent's first proposal, before any read-back): how well it hears. **Final record right** (C): what the system delivers. The gap is the read-back's work; the **catch rate** is the share of first-pass mistakes that ended right.
 - **Read-back number fidelity:** of the figures the record holds (quintals, kilos, moisture, rate, amount in whole rupees), the share the agent said in its read-back, as numerals, as number words in Hindi, Punjabi or English, or digit by digit; spelling variants are not errors. Low means it dropped, garbled or changed a figure, which a real seller would hear. (It was "digit fidelity" while the read-back was digit by digit.)
 - **Confirmation time** is read-back start to second confirmation, per final version; `total` adds earlier rounds. With simulated speakers it includes the simulated reaction delay and the agent's talking time, so it measures the system's turn-taking cost, not how fast real people confirm. For real timing run **5 to 10 volunteer sessions** (synthetic data, spoken script, consent, no recording kept) and report the distribution next to the simulated one.
+- Build separate simulated, human, and typed-entry spreads with `python -m eval.speed_report`; for `--human`, save `GET /api/state` with the `X-Saakshi-Code` header, and use a `seconds` column in the `--typed` CSV. The report keeps the sources separate and marks groups below ten.
 - **Escalation:** seeded violations escalated, and false escalations. A misheard rate can hide a violation (a rate heard as 2585 that was said as 2500 is not flagged), which is exactly what the read-back should catch; the report shows it by violation type.
 
 ## 8. Supervisor approvals in Gemini Enterprise (live trial)
@@ -139,6 +140,8 @@ python -m eval.runner run --split test --n 180 --out results/test.jsonl --max-us
 python -m eval.runner run --split test --n 180 --out results/test_miss20.jsonl --protocols closed_loop --seller-miss 0.2 \
     --noise-weights quiet=1,mandi_10db=1,mandi_5db=2,tv_5db=2
 python -m eval.analyze results/test.jsonl --out results/test.md --json results/test.json
+python -m eval.speed_report --sim results/test.jsonl --human results/human-state.json --typed results/typed.csv \
+    --out results/speed.md --json results/speed.json
 ```
 
 ## Deviations

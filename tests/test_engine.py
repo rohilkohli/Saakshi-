@@ -42,6 +42,7 @@ def test_happy_path_commits_only_after_both_confirm(engine, clock, good):
     assert "₹1,35,454" in rec.text and "Record aid only" in rec.text
     m = b.sale.metrics()
     assert m["confirmation_time_s"] == 7.0
+    assert m["confirmation_methods"] == ["voice", "voice"]
     assert m["first_confirm_after_readback_s"] == 3.0 and m["second_confirm_gap_s"] == 4.0
     events = [x["event"] for x in engine.audit.entries("SK-0001")]
     assert events == ["sale_proposed", "readback_issued", "confirmation_recorded", "confirmation_recorded",

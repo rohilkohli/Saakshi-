@@ -38,6 +38,24 @@ def summarize(sales: list[Sale], now: float) -> dict[str, Any]:
     committed = [s for s in sales if s.state is SaleState.COMMITTED]
     total = sum((s.amount for s in committed), Decimal(0))
     metrics = [s.metrics() for s in sales]
+    confirmation_times_by_method: dict[str, list[float]] = {
+        "voice+voice": [],
+        "tap+tap": [],
+        "mixed": [],
+    }
+    for metric in metrics:
+        methods = metric["confirmation_methods"]
+        duration = metric["confirmation_time_s"]
+        if duration is None or not isinstance(methods, list) or len(methods) != 2:
+            continue
+        pair = tuple(sorted(methods))
+        group = {
+            ("voice", "voice"): "voice+voice",
+            ("tap", "tap"): "tap+tap",
+            ("tap", "voice"): "mixed",
+        }.get(pair)
+        if group is not None:
+            confirmation_times_by_method[group].append(duration)
     return {
         "n_sales": len(sales),
         "by_state": dict(by_state),
@@ -48,6 +66,9 @@ def summarize(sales: list[Sale], now: float) -> dict[str, Any]:
         "rejections": sum(m["rejections"] for m in metrics),
         # Two-party confirmation speed (shortlisting feedback item c)
         "confirmation_time_s": describe(m["confirmation_time_s"] for m in metrics),
+        "confirmation_time_by_method": {
+            group: describe(values) for group, values in confirmation_times_by_method.items()
+        },
         "first_confirm_after_readback_s": describe(m["first_confirm_after_readback_s"] for m in metrics),
         "second_confirm_gap_s": describe(m["second_confirm_gap_s"] for m in metrics),
         "total_confirmation_time_s": describe(m["total_confirmation_time_s"] for m in metrics),

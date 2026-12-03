@@ -31,6 +31,14 @@ let PAGE = null;
   check('transcript has scripted lines', (await page.locator('#transcript .msg').count()) >= 8, await page.locator('#transcript .msg').count());
   check('trace has tool entries', (await page.locator('#trace li.tool').count()) >= 4, await page.locator('#trace li.tool').count());
   check('metrics show confirmation time', /median/.test(await text('#metrics')), await text('#metrics'));
+  await page.locator('#confirmation-speed summary').click();
+  check('confirmation speed table is present', await page.locator('#confirmation-speed table').count() === 1);
+  check('confirmation speed has median, p90 and max columns', /Median/.test(await text('#confirmation-speed thead')) && /p90/.test(await text('#confirmation-speed thead')) && /Max/.test(await text('#confirmation-speed thead')));
+  check('voice demo is grouped as voice+voice', (await text('#speed-voice-voice-n')) === '1');
+  check('empty method groups show n/a', (await text('#speed-tap-tap-n')) === 'n/a');
+  check('confirmation speed caveat is always included',
+    (await text('#confirmation-speed p')) === 'Spread of measured times, not a target. Simulated speakers include a fixed reaction delay; human sessions are reported separately.');
+  await page.locator('#confirmation-speed summary').click();
   check('history lists 2 versions', (await page.locator('#r-history-list li').count()) === 2);
   await page.screenshot({ path: OUT + '/desktop-committed.png', fullPage: false });
   await page.click('#btn-undo');
