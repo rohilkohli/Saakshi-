@@ -71,7 +71,7 @@ gcloud run deploy saakshi --source . --region $REGION --service-account $SA --al
 gcloud secrets versions access latest --secret=saakshi-access-code        # the code people type on the page
 ```
 
-Deployed at https://saakshi-731134638234.us-central1.run.app (project `saakshi-920782`; revision `saakshi-00008-52g` as of 1 Dec 2026; the changes of 2 and 3 Dec are not deployed yet). The secrets live in Secret Manager (`saakshi-access-code`, `saakshi-supervisor-key`), not in any file. To remove everything: `gcloud run services delete saakshi --region us-central1`.
+Deployed at https://saakshi-731134638234.us-central1.run.app (project `saakshi-920782`; revision `saakshi-00009-qlz` as of 3 Dec 2026, which carries the changes of 2 and 3 Dec; `saakshi-00008-52g` of 1 Dec is the rollback, and the supervisor agent is deployed separately and has not been). The secrets live in Secret Manager (`saakshi-access-code`, `saakshi-supervisor-key`), not in any file. To remove everything: `gcloud run services delete saakshi --region us-central1`.
 
 Needs billing linked and these APIs enabled: Vertex AI, Cloud Run, Cloud Build, Artifact Registry, Secret Manager, Firestore. `.gcloudignore` keeps tests, docs and the evaluation code out of the upload.
 

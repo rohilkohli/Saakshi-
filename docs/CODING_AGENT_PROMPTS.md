@@ -20,17 +20,17 @@ Sizes below are rough guesses for an agent working alone: **S** under an hour, *
 
 ## 2. What is already done (do not ask an agent to redo it)
 
-At the time of writing, 542 tests pass in the dev environment and 516 in the deployed-SDK environment. Nothing from 2 and 3 December is deployed yet: the live Cloud Run revision is still `saakshi-00008-52g`.
+At the time of writing, 542 tests pass in the dev environment and 516 in the deployed-SDK environment. The server fixes of 2 and 3 December were deployed on 3 December as revision `saakshi-00009-qlz` (checked with the scripted demos, the typed approval and the audit chain; no live voice session has run on it yet). The supervisor agent is not deployed.
 
 | Area | State | Where |
 |---|---|---|
 | Sale engine, rules, two-party gate, audit chain, tools, 60-second undo | Done, tested | `saakshi/engine.py`, `models.py`, `rules.py`, `tools.py`, `audit.py` |
-| Typed two-step supervisor approval: the server issues a one-time phrase (for example `APPROVE SK-0007 4821`), the supervisor types it back, identity and version are checked, self-approval is refused, refusals are audited | Done and tested offline. **Not deployed. Not run on Gemini Enterprise.** | `saakshi/approval_challenge.py`, `engine.request_decision` and `confirm_decision`, `supervisor_agent/agent.py` |
+| Typed two-step supervisor approval: the server issues a one-time phrase (for example `APPROVE SK-0007 4821`), the supervisor types it back, identity and version are checked, self-approval is refused, refusals are audited | Done and tested offline; the server endpoints are deployed and were checked live on 3 December. **The ADK agent is not deployed. Not run on Gemini Enterprise.** | `saakshi/approval_challenge.py`, `engine.request_decision` and `confirm_decision`, `supervisor_agent/agent.py` |
 | Platform mode (ADK's own confirmation prompt) | Kept as an option, `SAAKSHI_CONFIRM_MODE=platform` | `supervisor_agent/agent.py` |
 | Cluster-aware accuracy verdicts, first-pass verdict, failures-allowed table, accuracy-against-noise curve, dated deviations | Done | `eval/analyze.py`, `docs/EVAL_PROTOCOL.md` section 5a and "Deviations" |
 | Runner refuses a reduced Live config on the test split, records the SDK version, supports a pooled second batch | Done | `eval/runner.py` |
 | SDK pinned to the deployed versions, honest config ladder, a test script for the deployed SDK | Done | `requirements-server.txt`, `scripts/test_deployed_sdk.sh`, `saakshi/live_bridge.py` |
-| Cost caps: idle limit 90 s in the code; optional context compression (`SAAKSHI_COMPRESSION=1`); optional end of session after a sale (`SAAKSHI_END_AFTER_SALE_S`) | In the code, compression and end-after-sale **off by default**, not deployed | `saakshi/live_bridge.py`, `saakshi/server.py` |
+| Cost caps: idle limit 90 s in the code; optional context compression (`SAAKSHI_COMPRESSION=1`); optional end of session after a sale (`SAAKSHI_END_AFTER_SALE_S`) | Idle limit deployed 3 December; compression and end-after-sale in the code, **off by default** | `saakshi/live_bridge.py`, `saakshi/server.py` |
 | Mid-session text switch `SAAKSHI_MIDSESSION_TEXT` (`client_content`, `realtime_text`, `off`) | Built. The default is still the old behaviour until a live check (plan test V6) shows the better setting | `saakshi/live_bridge.py` |
 | Moisture bands (wheat), paddy rule, dated rule rows, `SAAKSHI_RULES_DATE` | Done. **Every row is illustrative and unverified.** | `saakshi/config.py`, `docs/RULES.md` |
 | Consent and voice-AI notice before the microphone opens; microphone flags decoupled | Done | `web/index.html`, `web/app.js` |

@@ -9,7 +9,7 @@
 **What it is.** Saakshi (साक्षी, "witness") is a voice agent for grain purchase centres in North India. The weighbridge operator speaks a sale in Hindi, Punjabi or English (often mixed). The agent reads it back to the seller in the numbers people actually say ("paanch sau"), the seller and the operator each confirm, rules run in code, and any exception (rate below the reference rate, moisture above the limit, weight that disagrees with the scale) waits for a supervisor. Every change goes into a hash-chained audit log. The official form remains the legal record; Saakshi is a record aid.
 
 **Where it stands.**
-- The whole system is built and tested (542 automated tests in the development environment, 516 on the SDK version the server image installs, 59 browser checks). The version from 1 Dec is **running on Google Cloud** (Cloud Run, Vertex AI, Firestore). The fixes made on 2 and 3 Dec (section 7a) are in the repository but **not deployed yet**.
+- The whole system is built and tested (542 automated tests in the development environment, 516 on the SDK version the server image installs, 59 browser checks). The server **runs on Google Cloud** (Cloud Run, Vertex AI, Firestore); the 3 Dec revision `saakshi-00009-qlz` carries the fixes of 2 and 3 Dec (section 7a). The supervisor agent for Gemini Enterprise is **not deployed**.
 - It has had its **first live voice sessions** (1 Dec): the Gemini Live model connected, called the tools correctly, and two sales went through voice confirmation and supervisor approval.
 - The three things the organisers asked us to prove are **not yet proven**. Tooling for them exists; the real measurements have not been run.
 
@@ -23,11 +23,11 @@
 |---|---|---|
 | Idea, submission deck, shortlisting | **Done** | Idea shortlisted; feedback received (section 3) |
 | Deterministic sale engine, rules, audit chain | **Done, tested** | Decimal arithmetic, state machine, idempotent tools. Moisture bands and a paddy rule added 3 Dec; every rule row is illustrative |
-| Gemini Live voice path | **Built, ran live once** | First sessions 1 Dec; SDK now pinned and config fallbacks reported honestly (3 Dec, not deployed); accuracy, latency and cost under the protocol **not measured** |
+| Gemini Live voice path | **Built, ran live once** | First sessions 1 Dec; SDK now pinned and config fallbacks reported honestly (3 Dec, deployed); accuracy, latency and cost under the protocol **not measured** |
 | Natural spoken-number read-back (hi / pa / en) | **Built, deployed** | Fixed after the first live test; **not yet heard by a person again**; wording **not yet checked by a native speaker** |
 | Native-speaker check of the Hindi and Punjabi words | **Tooling done, nobody has checked** | Review sheet, loader and status gate (3 Dec); needs a Hindi and a Punjabi speaker |
-| Web app (voice, receipt, supervisor panel, trace, metrics) | **Done; 1 Dec version deployed** | Access code and supervisor key; browser checks pass. Consent and voice-AI notice added 3 Dec (not deployed) |
-| Spend guards (session, idle, daily caps) | **Done, deployed; tighter limits in the code** | Real limits, not just alerts. Idle limit 90 s, optional compression and optional end-after-sale are in the code, not deployed |
+| Web app (voice, receipt, supervisor panel, trace, metrics) | **Done; 3 Dec version deployed** | Access code and supervisor key; browser checks pass. Consent and voice-AI notice added 3 Dec (deployed) |
+| Spend guards (session, idle, daily caps) | **Done, deployed** | Real limits, not just alerts. Idle limit 90 s (live since 3 Dec); optional compression and optional end-after-sale are in the code and off |
 | Persistence in Firestore + single-writer fencing | **Done, deployed, verified live** | Survives restarts; checked against the real service |
 | Supervisor approval in the web panel | **Done** | Used on 1 Dec by the owner |
 | Supervisor ADK agent for Gemini Enterprise | **Typed two-step approval built, tests pass; NOT deployed, NOT registered, never run on the platform** | Biggest open item for claim (b) |
@@ -36,7 +36,7 @@
 | Live supervisor approvals in Gemini Enterprise | **Not proven** | Plus trial, app, probe agent, registration, 10 + 2 trials |
 | Two-party confirmation speed | **Instrumented, no human data** | Per-sale timing is logged; the spread view (maximum, parts, voice against tap) is not built |
 | Deep research and improvement plan | **Done (2 Dec)** | Report and six note files in `docs/` |
-| Software fixes from the plan | **Done in the repository (3 Dec), not deployed** | Section 7a |
+| Software fixes from the plan | **Done (3 Dec); the server changes are deployed** | Section 7a |
 | Prompts for coding agents | **Done (3 Dec)** | `docs/CODING_AGENT_PROMPTS.md` |
 | Demo video, submission pack, build-log post | **Not started** | After the proofs |
 
@@ -89,7 +89,7 @@ The shortlisting feedback asked the prototype to show:
 ### 4.4 Server and web app (`saakshi/server.py`, `web/`)
 - **FastAPI server.** `/ws` (voice audio and events), `/ws/events` (live state and trace), a REST API, and a scripted demo mode with a stand-in model (no key needed).
 - **Access control.** An access code protects the voice endpoint (which spends credits) and the sale data. A separate supervisor key protects approvals. WebSocket auth is sent as the **first message**, never in the URL (URLs are written to access logs). The server refuses to listen publicly without an access code.
-- **Spend guards.** Maximum session length 15 min, idle limit 90 s in the code (the live revision `saakshi-00008-52g` still runs the old 5 min until it is redeployed), daily cap 120 min, counted per UTC day and kept across restarts. Optional and **off by default**: ending the voice session a set time after a sale (`SAAKSHI_END_AFTER_SALE_S`) and compressing the Live context (`SAAKSHI_COMPRESSION=1`, trigger 6,000 and target 3,000 tokens). A hidden browser tab lets go of its connection (an open WebSocket makes Cloud Run bill the instance as always-on).
+- **Spend guards.** Maximum session length 15 min, idle limit 90 s (live since the 3 Dec revision `saakshi-00009-qlz`; it was 5 min before), daily cap 120 min, counted per UTC day and kept across restarts. Optional and **off by default**: ending the voice session a set time after a sale (`SAAKSHI_END_AFTER_SALE_S`) and compressing the Live context (`SAAKSHI_COMPRESSION=1`, trigger 6,000 and target 3,000 tokens). A hidden browser tab lets go of its connection (an open WebSocket makes Cloud Run bill the instance as always-on).
 - **Browser client** (vanilla JavaScript, no build step). Voice session, receipt panel with the reference-rate line (the moisture band and rupee cut when they apply) and rupee gap, read-back box (figures plus the Hindi and Punjabi scripts), tap-to-confirm fallback, supervisor panel (with help text for the key), workflow trace, metrics footer (confirmation time, turn latency, turns, cost estimate, audit chain, where records are kept), scripted demos. Since 3 Dec: a consent and voice-AI notice in English, Hindi and Punjabi before the microphone opens (draft wording, **not checked by a native speaker**), a one-line disclosure that stays visible, and separate switches for echo cancellation, noise suppression and auto gain.
 - **Browser checks** (Playwright): 44 checks on the main page and 15 on the locked page, including the consent dialog, the access banner, wrong and right codes, the supervisor-key flow, and no horizontal scroll at 390 px.
 
@@ -114,10 +114,10 @@ The shortlisting feedback asked the prototype to show:
 - **Status**: tested end to end against the stand-in model. **No dev or test run against the real model has been made.**
 
 ### 4.8 Google Cloud deployment (project `saakshi-920782`)
-- **Cloud Run service `saakshi`**, region `us-central1`, one instance (min = max = 1), 1 CPU, 512 MiB, 60-minute request timeout, running as a dedicated service account. Live URL: https://saakshi-731134638234.us-central1.run.app (the page asks for the access code). Current revision: `saakshi-00008-52g`.
+- **Cloud Run service `saakshi`**, region `us-central1`, one instance (min = max = 1), 1 CPU, 512 MiB, 60-minute request timeout, running as a dedicated service account. Live URL: https://saakshi-731134638234.us-central1.run.app (the page asks for the access code). Current revision: `saakshi-00009-qlz` (3 Dec); the previous one, `saakshi-00008-52g`, is the rollback.
 - **Vertex AI** for the model (no API key stored anywhere). **Firestore** (`(default)` database, `us-central1`). **Secret Manager** holds `saakshi-access-code` and `saakshi-supervisor-key` (read them in the console: Security, Secret Manager, the secret, Versions, View secret value; **never commit them**).
 - **Billing**: linked, with a budget alert of Rs 5,000 (an alert only; the actual caps are the app's own spend guards).
-- **What is deployed**: revision `saakshi-00008-52g` from 1 Dec. Nothing from 2 and 3 Dec (SDK pin, honest ladder, cost caps, rules, consent notice, typed approval endpoints) has been deployed. Redeploy deliberately, after deciding; it also changes the live idle limit from 5 minutes to 90 seconds.
+- **What is deployed**: revision `saakshi-00009-qlz` from 3 Dec. It carries the SDK pin, the honest config ladder, the cost caps (the live idle limit is now 90 seconds, was 5 minutes), the rules, the consent notice and the typed approval endpoints. Checked after the deploy: the page and its notices; access control (no code and no key both refused); the 1 Dec data restored without mismatches (2 sales, 43 audit entries); a scripted demo; the typed approval (self-approval refused, a confirm without a challenge refused, the issued phrase accepted and the sale committed, a repeat changed nothing); and the audit chain (74 entries, valid). **No live voice session has run on this revision yet.** The supervisor agent is deployed separately and has not been. To go back: `gcloud run services update-traffic saakshi --region us-central1 --to-revisions=saakshi-00008-52g=100`.
 - **Settings**: `SAAKSHI_BACKEND=vertex`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=us-central1`, `SAAKSHI_STORE=firestore`, `SAAKSHI_EXIT_WHEN_REPLACED=1`; the two secrets are mounted from Secret Manager.
 - **Revisions on 1 Dec**: 1 to 4 deployed the first working version (in memory); 5 added Firestore and the spend guards; 6 added fencing, kept session records, supervisor-key help; 7 added session logging and fixed the zero-placeholder tool schema; 8 added the natural spoken-number read-back. Recipe: `docs/RUNBOOK.md`.
 
@@ -195,9 +195,9 @@ The software moves from the plan that could be made in the repository were made 
 |---|---|
 | 1 Start Gemini Enterprise and probe it | **Not started** (needs the owner's console and accounts). The probe tool and the checklist are ready. |
 | 2 Fix the accuracy rule before the test run | **Done in code and protocol** (dated deviations). The tag at the freeze is still to be made. |
-| 3 Match the Live session to Google's guidance | **Mostly done in code**: SDK pinned, honest ladder, runner refusal, cost caps (compression and end-after-sale off by default). Mid-session text still defaults to the old behaviour until the live check. Not deployed. |
+| 3 Match the Live session to Google's guidance | **Mostly done in code**: SDK pinned, honest ladder, runner refusal, cost caps (compression and end-after-sale off by default). Mid-session text still defaults to the old behaviour until the live check. Deployed 3 Dec. |
 | 4 Native speakers check the number words | **Tooling done** (review sheet, loader, status gate). Nobody has reviewed anything yet. |
-| 5 Typed two-step approval | **Done in code and tested offline.** Not deployed, never run on Gemini Enterprise. |
+| 5 Typed two-step approval | **Done in code and tested offline; the server endpoints are deployed and were checked live on 3 Dec.** The ADK agent is not deployed and has never run on Gemini Enterprise. |
 | 6 Dev run, read the failures, freeze | **Not started** (needs a key and money). |
 | 7 Sessions with real people and loudspeaker noise | **Not started.** A kit (cards, scoring sheet, importer) is task A2 in `docs/CODING_AGENT_PROMPTS.md`. |
 | 8 Record the supervisor trials | **Not started.** A trial recorder is task A5. |
@@ -225,7 +225,7 @@ Legend: [x] done in the repository (not necessarily deployed), [~] partly done, 
 - [x] **Pin the SDK**: `requirements-server.txt` has exact pins (google-genai 3.6.1, the versions the first live tests ran on); `scripts/test_deployed_sdk.sh` tests on them.
 - [x] Make the config ladder honest: it reports what was left out and the SDK version, and the runner refuses the test split above level 0. **(owner)** still to test `pa` against `pa-IN` on a live connection (`docs/DAY1_CHECKLIST.md`, item 1).
 - [~] Mid-session `send_client_content` on Vertex (the greeting and state notes): the switch `SAAKSHI_MIDSESSION_TEXT` is built and the default is unchanged. **(owner)** to count polluted transcripts with each setting (`docs/DAY1_CHECKLIST.md`, 3b) and then change the default.
-- [~] Cost caps: **in the code, not deployed.** Idle limit is now 90 s (was 300 s). Compression (`SAAKSHI_COMPRESSION=1`, trigger 6,000 / target 3,000 tokens) and one Live session per sale (`SAAKSHI_END_AFTER_SALE_S`) are built and off by default until they have been tried live.
+- [~] Cost caps: **the idle limit is deployed (3 Dec).** It is now 90 s (was 300 s). Compression (`SAAKSHI_COMPRESSION=1`, trigger 6,000 / target 3,000 tokens) and one Live session per sale (`SAAKSHI_END_AFTER_SALE_S`) are built and off by default until they have been tried live.
 
 ### C. Rules and data corrections
 - [x] Moisture is a band, not a single limit (wheat: 12% base, 12 to 14% accepted at a discount, above 14% rejected, per a Food Corporation of India letter for RMS 2024-25; no 2026 change to moisture was found). Built; the cut percentages are unverified.
