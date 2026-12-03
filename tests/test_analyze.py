@@ -1,4 +1,5 @@
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -11,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from eval.analyze import (DEFF_FLOOR, Run, analyze, cluster_bootstrap, clustered, describe, escalation_report,  # noqa: E402
                           estimate_design_effect, failures_allowed, failures_allowed_table, group_by, load_runs,
-                          mcnemar_exact, nominal_snr_db, paired_bootstrap, paired_comparison, prop, render_markdown,
+                          main, mcnemar_exact, nominal_snr_db, paired_bootstrap, paired_comparison, prop, render_markdown,
                           save_runs, snr_curve, summarize_group, verdict, wilson, wilson_eff)
 from eval.simulate import ErrorModel, simulate, simulated_power  # noqa: E402
 
@@ -169,6 +170,58 @@ def test_the_report_has_every_section_and_renders():
     assert "WARNING" not in md
     flagged = render_markdown(analyze([Run(**{**runs[0].to_dict(), "synthetic_fallback": True})]))
     assert "MUST NOT be reported as accuracy" in flagged
+
+
+def test_human_arm_is_separate_and_has_no_synthetic_verdict(tmp_path, capsys):
+    synthetic = [run("SYN", "closed_loop", "quiet")]
+    human = [
+        run(
+            "H1",
+            "closed_loop",
+            "market_recorded",
+            first={"rate_per_quintal": "2535"},
+            confirmation_time_s=3.0,
+            total_confirmation_time_s=4.0,
+            operator_voice="P1",
+            seller_voice="P2",
+        ),
+        Run(
+            scenario_id="H2",
+            protocol="closed_loop",
+            noise="quiet",
+            language="pa",
+            final_state="draft",
+            truth=TRUTH,
+            operator_voice="P3",
+            seller_voice="P4",
+        ),
+    ]
+    synthetic_path, human_path = tmp_path / "synthetic.jsonl", tmp_path / "human.jsonl"
+    save_runs(synthetic, synthetic_path)
+    save_runs(human, human_path)
+
+    summary = analyze(synthetic, human_runs=human)
+    human_summary = summary["human_arm"]
+    assert summary["n_runs"] == 1 and summary["by_protocol"]["closed_loop"]["n_runs"] == 1
+    assert human_summary["n_sales"] == 2 and human_summary["n_people"] == 4
+    assert human_summary["accuracy"]["first_pass"] == prop(0, 1)
+    assert human_summary["accuracy"]["final_record"] == prop(1, 2)
+    assert human_summary["by_language"]["hi"]["final_record"] == prop(1, 1)
+    assert human_summary["by_language"]["pa"]["final_record"] == prop(0, 1)
+    assert human_summary["confirmation_time_s"]["n"] == 1
+    assert human_summary["confirmation_time_s"]["median"] == 3.0
+    assert human_summary["total_confirmation_time_s"]["median"] == 4.0
+
+    assert main([str(synthetic_path), "--human", str(human_path)]) == 0
+    output = capsys.readouterr().out
+    section = output.split("## Human arm (validity check)", 1)[1]
+    assert "A human arm of this size cannot clear the 90% bar once speaker clustering is allowed for. It checks whether real voices behave like the synthetic ones." in section
+    assert "Sales: 2. People: 4." in section
+    assert "Language: hi" in section and "Language: pa" in section
+    assert "Noise: market_recorded" in section and "Noise: quiet" in section
+    assert "0.0% (0/1; 95% CI" in section
+    assert "50.0% (1/2; 95% CI" in section
+    assert re.search(r"\b(?:PASS|INCONCLUSIVE|BELOW)\b", section) is None
 
 
 def test_h2_uses_only_loud_closed_loop_runs():
