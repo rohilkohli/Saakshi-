@@ -158,6 +158,7 @@ input, select { background: var(--panel); border: 1px solid var(--line); border-
 .source-links { display: flex; flex-wrap: wrap; gap: .35rem .7rem; font-size: .8rem; }
 .facts-claims { display: grid; gap: .6rem; padding-left: 1.25rem; }
 .facts-claims ul { margin: .25rem 0; }
+.facts-status { display: inline-block; margin-right: .25rem; font-size: .78rem; font-weight: 700; }
 .facts-warning { padding: .5rem .7rem; border-radius: 8px; background: var(--warn-bg); color: var(--warn); }
 .facts-footer { padding: 0 1rem 1.5rem; text-align: center; }
 @media (max-width: 560px) { .transcript { height: 12rem; } .fields { grid-template-columns: 1fr; } .grid { padding-inline: .6rem; } .top, .notice { padding-inline: .8rem; } .sup-id { grid-template-columns: 1fr; } }

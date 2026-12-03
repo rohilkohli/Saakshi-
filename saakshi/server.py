@@ -75,6 +75,10 @@ FACTS_MOISTURE_LINKS = {
     ),
 }
 FACTS_CLAIMS = (("accuracy", "Numeric accuracy"), ("approvals", "Supervisor approvals"), ("speed", "Two-party confirmation speed"))
+FACTS_EVIDENCE_LABELS = {
+    "DEMONSTRATED", "NOT DEMONSTRATED (INCONCLUSIVE)", "NOT DEMONSTRATED (BELOW)",
+    "NO RESULT YET", "NOT REPORTABLE",
+}
 
 
 def _facts_source_html(source: str, links: tuple[tuple[str, str], ...]) -> str:
@@ -172,11 +176,17 @@ def _facts_evidence_html(evidence: Optional[dict[str, Any]], evidence_error: Opt
         item = claims.get(key) if isinstance(claims, dict) else None
         if not isinstance(item, dict):
             wording = "not yet demonstrated"
+            status_html = ""
             numbers_html = ""
         else:
             wording = item.get("wording", "not yet demonstrated")
             if not isinstance(wording, str):
                 wording = "not yet demonstrated"
+            claim_label = item.get("label")
+            status_html = (
+                f'<span class="facts-status">{escape(claim_label)}</span> '
+                if isinstance(claim_label, str) and claim_label in FACTS_EVIDENCE_LABELS else ""
+            )
             numbers = item.get("numbers")
             if isinstance(numbers, dict) and numbers:
                 numbers_html = "<ul>" + "".join(
@@ -188,7 +198,7 @@ def _facts_evidence_html(evidence: Optional[dict[str, Any]], evidence_error: Opt
             else:
                 numbers_html = ""
         claim_rows.append(
-            f'<li><strong>{escape(label)}:</strong> {escape(wording)}{numbers_html}</li>'
+            f'<li><strong>{escape(label)}:</strong> {status_html}{escape(wording)}{numbers_html}</li>'
         )
     return f"{warning}<ul class=\"facts-claims\">{''.join(claim_rows)}</ul>"
 

@@ -77,9 +77,9 @@ def test_facts_page_displays_configured_evidence_wording_and_numbers(tmp_path, m
     evidence_path = tmp_path / "evidence.json"
     evidence_path.write_text(json.dumps({
         "claims": {
-            "accuracy": {"wording": "Accuracy wording from fixture.", "numbers": {"n": 120, "result": "92%"}},
-            "approvals": {"wording": "Approvals wording from fixture.", "numbers": {"approved": "9 of 10"}},
-            "speed": {"wording": "Speed wording from fixture.", "numbers": {"median": "8.2 seconds"}},
+            "accuracy": {"label": "DEMONSTRATED", "wording": "Accuracy wording from fixture.", "numbers": {"n": 120, "result": "92%"}},
+            "approvals": {"label": "NOT DEMONSTRATED (BELOW)", "wording": "Approvals wording from fixture.", "numbers": {"approved": "9 of 10"}},
+            "speed": {"label": "NO RESULT YET", "wording": "Speed wording from fixture.", "numbers": {"median": "8.2 seconds"}},
         }
     }), encoding="utf-8")
     monkeypatch.setenv("SAAKSHI_EVIDENCE_FILE", str(evidence_path))
@@ -89,7 +89,7 @@ def test_facts_page_displays_configured_evidence_wording_and_numbers(tmp_path, m
 
     assert response.status_code == 200
     for text in ("Accuracy wording from fixture.", "Approvals wording from fixture.", "Speed wording from fixture.",
-                 "92%", "9 of 10", "8.2 seconds"):
+                 "92%", "9 of 10", "8.2 seconds", "facts-status\">DEMONSTRATED"):
         assert text in response.text
     assert "not yet demonstrated" not in response.text
 
