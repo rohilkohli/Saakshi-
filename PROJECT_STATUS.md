@@ -38,6 +38,7 @@
 | Deep research and improvement plan | **Done (2 Dec)** | Report and six note files in `docs/` |
 | Software fixes from the plan | **Done (3 Dec); the server changes are deployed** | Section 7a |
 | Prompts for coding agents | **Done (3 Dec)** | `docs/CODING_AGENT_PROMPTS.md` |
+| Prompts for the owner-side work (cloud set-up, evidence runs, reviews, submission pack) | **Done (3 Dec)** | `docs/OWNER_SIDE_PROMPTS.md` |
 | Demo video, submission pack, build-log post | **Not started** | After the proofs |
 
 ---
@@ -124,6 +125,7 @@ The shortlisting feedback asked the prototype to show:
 ### 4.9 Review tooling and prompts for coding agents (3 Dec)
 - **Native-speaker review** (`eval/review_sheet.py`, `docs/native_review/`): `export` writes a CSV and a printable page of about 340 rows (every Hindi and Punjabi number word 0 to 99, with the forms the author is least sure of marked; units, labels and flag sentences; six whole read-backs to read aloud; the consent text; the supervisor approve and deny words; and open questions about how people say 1.5, 2.5, three quarters and a rate). `check` shows what a returned sheet says. `apply` loads a finished 0 to 99 table for one language into `saakshi/numwords.py` and records the reviewer in `saakshi/numwords_review.json`, refusing blanks, SKIPs, multi-word or duplicate corrections and stale sheets. Until a reviewer is recorded, every evaluation report warns not to report that language's results. **Nobody has reviewed anything yet.**
 - **Prompts for coding agents** (`docs/CODING_AGENT_PROMPTS.md`): a shared preamble with hard rules and the test commands for both environments, and 14 self-contained tasks (A1 to A5 tools for the three claims, B1 to B3 trust and packaging, C1 to C4 behaviour changes that wait for the dev run, D1 and D2 optional offline checks), a review prompt, a table of what is already done and a table of what only the owner can do.
+- **Prompts for the owner-side work** (`docs/OWNER_SIDE_PROMPTS.md`): a shared preamble (secrets, ask before changing or spending, honest words) and 15 prompts for what an agent can only do with you: the organiser message (P1), Gemini Enterprise set-up, probe and the approval trials (P2, P3), the rules and native-speaker checks (P4, P5), the dev run, the freeze and the single test run (P6, P7), live microphone checks and volunteer sessions (P8, P9), the video, deck, posts and form text (P10 to P12), the deck-versus-build write-up (P13), the pre-submission audit (P14), and keys, cost and trial hygiene after judging (P15). Written against the code as it stands on 3 Dec; the prompts that need coding tasks A2, A3 or A5 say so.
 
 ---
 
@@ -311,7 +313,7 @@ Settings added on 2 and 3 Dec (all environment variables): `SAAKSHI_CONFIRM_MODE
 | `eval/` | scenario generator, noise mixer, TTS synthesiser, runner, analysis, simulator, number-fidelity scorer, native-speaker review sheet tool (`review_sheet.py`) |
 | `supervisor_agent/` | Google ADK agent for Gemini Enterprise (`README.md` inside) |
 | `tests/` | pytest suite (542 tests; 516 without the supervisor agent's) and `tests/ui/` Playwright browser checks (59) |
-| `docs/` | `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `DAY1_CHECKLIST.md`, `RULES.md`, `BUILD_RESEARCH.md`, `IMPROVEMENT_PLAN_2026-12-02.md`, `CODING_AGENT_PROMPTS.md`, `research_notes/`, `native_review/` |
+| `docs/` | `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `DAY1_CHECKLIST.md`, `RULES.md`, `BUILD_RESEARCH.md`, `IMPROVEMENT_PLAN_2026-12-02.md`, `CODING_AGENT_PROMPTS.md`, `OWNER_SIDE_PROMPTS.md`, `research_notes/`, `native_review/` |
 | `scripts/` | `test_deployed_sdk.sh`: runs the tests on the SDK versions the server image installs |
 | `Dockerfile`, `requirements*.txt`, `.gcloudignore`, `NOTICE`, `third_party/` | deployment and attribution |
 

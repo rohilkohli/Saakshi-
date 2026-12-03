@@ -76,7 +76,7 @@ Two protocols come from one engine so the comparison changes only the verificati
 | `eval/` | scenario generator, noise mixer, Gemini TTS synthesiser, runner, analysis, simulator, native-speaker review sheet |
 | `supervisor_agent/` | Google ADK agent for Gemini Enterprise (`README.md` inside) |
 | `tests/` | pytest suite; `tests/ui/` browser checks (Playwright) |
-| `docs/` | `DAY1_CHECKLIST.md`, `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `RULES.md`, `BUILD_RESEARCH.md`, `IMPROVEMENT_PLAN_2026-12-02.md`, `CODING_AGENT_PROMPTS.md`, `research_notes/`, `native_review/` |
+| `docs/` | `DAY1_CHECKLIST.md`, `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `RULES.md`, `BUILD_RESEARCH.md`, `IMPROVEMENT_PLAN_2026-12-02.md`, `CODING_AGENT_PROMPTS.md`, `OWNER_SIDE_PROMPTS.md`, `research_notes/`, `native_review/` |
 | `scripts/` | `test_deployed_sdk.sh`: runs the tests on the SDK versions the server image installs |
 | `Dockerfile`, `requirements*.txt`, `NOTICE`, `third_party/` | deployment and attribution |
 

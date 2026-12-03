@@ -41,7 +41,7 @@ At the time of writing, 542 tests pass in the dev environment and 516 in the dep
 
 ## 3. What only you can do
 
-An agent in a sandbox cannot do these. Each needs your accounts, your money, your microphone or other people.
+An agent in a sandbox cannot do these. Each needs your accounts, your money, your microphone or other people. Ready-to-paste prompts for working through each of them with an agent, with you in the loop, are in `docs/OWNER_SIDE_PROMPTS.md`: items 1 and 2 are P2, item 3 is P3, item 4 is P5, item 5 is P6 and P7, item 6 is P9, item 7 is P8, item 8 is P1, item 9 is P15, item 10 is P4, item 11 is P13, and item 12 is P10 to P12.
 
 | # | Task | Where the instructions are |
 |---|---|---|
@@ -53,7 +53,7 @@ An agent in a sandbox cannot do these. Each needs your accounts, your money, you
 | 6 | Run the volunteer sessions with real people and a loudspeaker (after A2). | `docs/VOLUNTEER_PROTOCOL.md` once A2 is merged |
 | 7 | The live checks that need a microphone: how the model speaks the new read-back, transcript pollution (V6), start sensitivity (V5), latency and real cost per sale. | `docs/DAY1_CHECKLIST.md`; plan section "Twenty-six questions" |
 | 8 | Ask the organisers the nine questions: credits, the exact deadline and format, what "90% numeric accuracy" means, whether an ADK Web recording is acceptable. | `docs/IMPROVEMENT_PLAN_2026-12-02.md`, "Nine questions for the organisers" |
-| 9 | Check the real Google Cloud bill after the sessions; rotate the supervisor key before the demo; set `min_instances` only while recording; end the trial before it bills. | `docs/RUNBOOK.md` |
+| 9 | Check the real Google Cloud bill after the sessions; rotate the supervisor key and the access code after the judging window closes (13 Dec) and before any live demo; set `min_instances` only while recording; end the trial before it bills. | `docs/RUNBOOK.md`; `docs/OWNER_SIDE_PROMPTS.md` P15 |
 | 10 | Check each rule row against the official notification and set `verified` only for what you read. | `docs/RULES.md` |
 | 11 | Decide how the write-up describes where the build differs from the submitted deck (digit-by-digit versus natural numbers, React versus plain JavaScript, Model Armor, LiveKit or Pipecat not built, Gemini Enterprise registration if blocked). | `PROJECT_STATUS.md` section 10 |
 | 12 | Choose a licence for the code. Record the demo video. Write the build-log post. | `NOTICE`; `docs/RUNBOOK.md` |
