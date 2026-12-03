@@ -1,9 +1,19 @@
+from decimal import Decimal
+
+import pytest
 from fastapi.testclient import TestClient
 
+import saakshi.server as server_module
 from saakshi.live_bridge import LiveSettings
+from saakshi.models import SaleValues
 from saakshi.server import create_app
 
 KEY = "test-key"
+
+
+@pytest.fixture(autouse=True)
+def clear_trusted_proxies(monkeypatch):
+    monkeypatch.delenv("SAAKSHI_TRUSTED_PROXIES", raising=False)
 
 
 def _client(public_url=""):
@@ -68,6 +78,26 @@ def test_public_page_proves_chain_without_exposing_private_names():
         assert "signed" not in lowered and "legal receipt" not in lowered and "compliant" not in lowered
 
 
+def test_public_page_renders_committed_values_not_mutable_sale_state():
+    with _client("https://receipts.example.test") as client:
+        sale_id, receipt = _commit(client)
+        client.app_state.engine._sales[sale_id].values = SaleValues(
+            crop="wheat",
+            seller_name="Changed Seller",
+            total_kg=Decimal("5240"),
+            moisture_pct=Decimal("11"),
+            rate_per_quintal=Decimal("1"),
+        )
+        response = client.get(f"/r/{receipt['receipt_id']}", params={"c": receipt["verify_code"]})
+
+        assert response.status_code == 200
+        assert "Status</dt><dd>Valid</dd>" in response.text
+        assert "G****** S****" in response.text
+        assert "Changed Seller" not in response.text
+        assert "₹2,585 per quintal" in response.text
+        assert "₹1 per quintal" not in response.text
+
+
 def test_voided_receipt_and_private_lookup_failures():
     with _client("https://receipts.example.test") as client:
         sale_id, receipt = _commit(client)
@@ -112,19 +142,42 @@ def test_tampered_chain_is_reported_as_unverified():
         assert "Chain verified</dt><dd>no</dd>" in response.text
 
 
-def test_public_routes_limit_requests_by_first_forwarded_address():
+def test_public_routes_ignore_untrusted_forwarded_addresses_for_rate_limit():
     with _client("https://receipts.example.test") as client:
         _, receipt = _commit(client)
         path = f"/r/{receipt['receipt_id']}"
-        headers = {"X-Forwarded-For": "192.0.2.10, 10.0.0.1"}
         responses = [
-            client.get(path, params={"c": receipt["verify_code"]}, headers=headers)
-            for _ in range(31)
+            client.get(path, params={"c": receipt["verify_code"]},
+                       headers={"X-Forwarded-For": f"192.0.2.{index}, 10.0.0.1"})
+            for index in range(1, 32)
         ]
         assert all(response.status_code == 200 for response in responses[:30])
         assert responses[30].status_code == 429
         assert "Too many requests" in responses[30].text
         assert receipt["receipt_id"] not in responses[30].text
+
+
+def test_forwarded_rate_limit_requires_trusted_proxy_and_uses_bounded_buckets(monkeypatch):
+    monkeypatch.setenv("SAAKSHI_TRUSTED_PROXIES", "testclient")
+    monkeypatch.setattr(server_module, "MAX_PUBLIC_RATE_BUCKETS", 1)
+    with _client("https://receipts.example.test") as client:
+        _, receipt = _commit(client)
+        path = f"/r/{receipt['receipt_id']}"
+        distinct_clients = [
+            client.get(path, params={"c": receipt["verify_code"]},
+                       headers={"X-Forwarded-For": f"192.0.2.{index}, 10.0.0.1"})
+            for index in range(1, 32)
+        ]
+        assert all(response.status_code == 200 for response in distinct_clients)
+        same_client = [
+            client.get(path, params={"c": receipt["verify_code"]},
+                       headers={"X-Forwarded-For": f"192.0.2.1, 10.0.0.{index}"})
+            for index in range(30)
+        ]
+        assert all(response.status_code == 200 for response in same_client)
+        limited = client.get(path, params={"c": receipt["verify_code"]},
+                             headers={"X-Forwarded-For": "192.0.2.1, 10.0.0.99"})
+        assert limited.status_code == 429
 
 
 def test_public_url_rejects_non_http_or_credentialed_values():

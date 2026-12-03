@@ -14,10 +14,11 @@ import os
 import secrets
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from html import escape
 from io import BytesIO
 from pathlib import Path
@@ -37,7 +38,7 @@ from .engine import IST, SaleEngine
 from .fmt import dstr
 from .fake_live import OracleModelSession, oracle_factory
 from .live_bridge import ConnectError, LiveAgentSession, LiveSettings
-from .models import EngineResult, Protocol, SaleState
+from .models import EngineResult, Protocol, SaleState, SaleValues
 from .store import Store, make_store
 from .tools import ToolDispatcher
 
@@ -47,6 +48,7 @@ PUBLIC_NOT_FOUND = """<!doctype html><html lang="en"><meta charset="utf-8"><titl
 <meta name="viewport" content="width=device-width, initial-scale=1"><p>Receipt not found.</p></html>"""
 PUBLIC_RATE_LIMITED = """<!doctype html><html lang="en"><meta charset="utf-8"><title>Try again later</title>
 <meta name="viewport" content="width=device-width, initial-scale=1"><p>Too many requests. Try again later.</p></html>"""
+MAX_PUBLIC_RATE_BUCKETS = 4096
 
 
 def _public_base_url(value: Optional[str]) -> Optional[str]:
@@ -64,48 +66,70 @@ def _masked_name(name: str) -> str:
     return " ".join(part[:1] + "*" * max(0, len(part) - 1) for part in name.split())
 
 
-def _ist_time(timestamp: float) -> str:
-    return datetime.fromtimestamp(timestamp, IST).strftime("%Y-%m-%d %H:%M:%S IST")
+def _ist_time(timestamp: Any) -> str:
+    try:
+        return datetime.fromtimestamp(timestamp, IST).strftime("%Y-%m-%d %H:%M:%S IST")
+    except (OverflowError, OSError, TypeError, ValueError):
+        return "Unavailable"
 
 
-def _public_receipt_html(sale: dict[str, Any], receipt: dict[str, Any], commit_entry: Optional[dict[str, Any]],
-                         chain_ok: bool, entry_count: int) -> str:
-    display = sale["display"]
-    values = sale["values"]
-    voided_at = receipt.get("voided_at")
+def _public_receipt_html(receipt_id: str, receipt_code: str, commit_entry: Optional[dict[str, Any]],
+                         undo_entry: Optional[dict[str, Any]], chain_ok: bool, entry_count: int) -> str:
+    entry_data = commit_entry.get("data") if commit_entry else None
+    data = entry_data if isinstance(entry_data, dict) else {}
+    entry_values = data.get("values")
+    committed_values = entry_values if isinstance(entry_values, dict) else {}
+    try:
+        values = SaleValues(
+            crop=committed_values["crop"],
+            seller_name=committed_values["seller_name"],
+            total_kg=Decimal(committed_values["total_kg"]),
+            moisture_pct=Decimal(committed_values["moisture_pct"]),
+            rate_per_quintal=Decimal(committed_values["rate_per_quintal"]),
+        )
+    except (InvalidOperation, KeyError, TypeError, ValueError):
+        values = None
+    valid_values = values is not None and values.to_dict() == committed_values
+    display = values.display() if values is not None else {
+        "crop": "Unavailable", "seller": "Unavailable", "weight": "Unavailable",
+        "moisture": "Unavailable", "rate": "Unavailable", "amount": "Unavailable",
+    }
+    voided_at = undo_entry.get("ts") if undo_entry else None
     if voided_at is not None:
         status = f"Voided at {_ist_time(voided_at)}"
-    elif chain_ok and commit_entry is not None and commit_entry.get("hash", "")[:10] == receipt["verify_code"]:
+    elif chain_ok and valid_values and commit_entry is not None and commit_entry.get("hash", "")[:10] == receipt_code:
         status = "Valid"
     else:
         status = "Not verified"
+    confirmation_data = data.get("confirmations")
+    confirmations = confirmation_data if isinstance(confirmation_data, dict) else {}
     confirmation_methods = sorted({
         item.get("method", "").lower()
-        for item in sale.get("confirmations", {}).values()
-        if item.get("method") in ("voice", "tap")
+        for item in confirmations.values()
+        if isinstance(item, dict) and item.get("method") in ("voice", "tap")
     })
     confirmation_text = ", ".join(confirmation_methods) if confirmation_methods else "Not recorded"
-    approval = sale.get("approval")
-    approved = bool(approval and approval.get("status") == "approved")
+    approved = bool(data.get("approver"))
     fields = [
-        ("Receipt ID", receipt["receipt_id"]),
+        ("Receipt ID", receipt_id),
         ("Status", status),
-        ("Seller", _masked_name(values["seller_name"])),
+        ("Seller", _masked_name(display["seller"]) if values is not None else display["seller"]),
         ("Crop", display["crop"]),
         ("Weight", display["weight"]),
         ("Moisture", display["moisture"]),
         ("Rate", display["rate"]),
         ("Amount", display["amount"]),
-        ("Issued", _ist_time(receipt["issued_at"])),
+        ("Issued", _ist_time(commit_entry.get("ts")) if commit_entry else "Unavailable"),
         ("Confirmed by", confirmation_text),
         ("Approved by a supervisor", "Yes" if approved else "No"),
-        ("Verify code", receipt["verify_code"]),
+        ("Verify code", receipt_code),
     ]
     rows = "".join(
         f"<div><dt>{escape(label)}</dt><dd>{escape(str(value))}</dd></div>"
         for label, value in fields
     )
-    entry_hash = commit_entry.get("hash", "unavailable") if commit_entry else "unavailable"
+    raw_hash = commit_entry.get("hash") if commit_entry else None
+    entry_hash = raw_hash if isinstance(raw_hash, str) else "unavailable"
     chain_status = "yes" if chain_ok and commit_entry is not None else "no"
     return f"""<!doctype html>
 <html lang="en">
@@ -370,15 +394,24 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
 
     app = FastAPI(title="Saakshi", version=__version__, lifespan=lifespan)
     app.state.s = st
-    public_requests: dict[str, deque[float]] = {}
+    public_requests: OrderedDict[str, deque[float]] = OrderedDict()
     public_requests_lock = threading.Lock()
+    trusted_proxy_peers = {peer.strip() for peer in os.environ.get("SAAKSHI_TRUSTED_PROXIES", "").split(",") if peer.strip()}
 
     def allow_public_request(request: Request) -> bool:
+        peer = request.client.host if request.client else "unknown"
         forwarded = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
-        address = (forwarded or (request.client.host if request.client else "unknown"))[:128]
+        address = (forwarded if peer in trusted_proxy_peers and forwarded else peer)[:128]
         now = time.monotonic()
         with public_requests_lock:
-            requests = public_requests.setdefault(address, deque())
+            requests = public_requests.get(address)
+            if requests is None:
+                if len(public_requests) >= MAX_PUBLIC_RATE_BUCKETS:
+                    public_requests.popitem(last=False)
+                requests = deque()
+                public_requests[address] = requests
+            else:
+                public_requests.move_to_end(address)
             while requests and now - requests[0] >= 60:
                 requests.popleft()
             if len(requests) >= 30:
@@ -491,8 +524,14 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
         commit_entry = next((entry for entry in entries
                              if entry.get("event") == "receipt_committed"
                              and entry.get("sale_id") == sale.get("sale_id")
-                             and (entry.get("data") or {}).get("receipt_id") == receipt_id), None)
-        page = _public_receipt_html(sale, receipt, commit_entry, chain_ok, len(entries))
+                             and isinstance(entry.get("data"), dict)
+                             and entry["data"].get("receipt_id") == receipt_id), None)
+        undo_entry = next((entry for entry in reversed(entries)
+                           if entry.get("event") == "receipt_undone"
+                           and entry.get("sale_id") == sale.get("sale_id")
+                           and isinstance(entry.get("data"), dict)
+                           and entry["data"].get("receipt_id") == receipt_id), None)
+        page = _public_receipt_html(receipt_id, receipt["verify_code"], commit_entry, undo_entry, chain_ok, len(entries))
         return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
     @app.get("/r/{receipt_id}/qr.svg")
