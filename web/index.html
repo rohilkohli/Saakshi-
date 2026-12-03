@@ -110,8 +110,14 @@
         <button type="button" id="btn-undo" class="danger">Undo</button>
       </div>
       <figure id="r-sms" class="sms" hidden>
-        <figcaption>Digital receipt sent to the seller's phone (mock)</figcaption>
-        <pre id="r-sms-text"></pre>
+        <figcaption>Receipt text (preview only: not sent to anyone)</figcaption>
+        <div class="receipt-proof">
+          <pre id="r-sms-text"></pre>
+          <div id="r-public-qr" class="receipt-qr" hidden>
+            <img id="r-public-qr-image" alt="QR code for public receipt verification">
+            <span>Scan to check this witness record</span>
+          </div>
+        </div>
       </figure>
       <details id="r-history" class="history"><summary>Version history</summary><ol id="r-history-list"></ol></details>
     </article>

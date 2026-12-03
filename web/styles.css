@@ -108,6 +108,10 @@ input, select { background: var(--panel); border: 1px solid var(--line); border-
 .sms { margin: .8rem 0 0; border: 1px solid var(--line); border-radius: 12px; padding: .6rem .8rem; background: var(--ok-bg); color: var(--ok); }
 .sms figcaption { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .3rem; }
 .sms pre { margin: 0; white-space: pre-wrap; font-size: .82rem; color: var(--ink); }
+.receipt-proof { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; }
+.receipt-proof pre { flex: 1 1 18rem; }
+.receipt-qr { display: grid; justify-items: center; gap: .25rem; max-width: 9rem; color: var(--muted); font-size: .72rem; text-align: center; }
+.receipt-qr img { width: 8rem; height: 8rem; background: #fff; }
 .history { margin-top: .7rem; font-size: .85rem; color: var(--muted); }
 
 .sup-id { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }

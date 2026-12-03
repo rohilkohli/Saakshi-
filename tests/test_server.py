@@ -20,7 +20,8 @@ def make(**kw):
 
 @pytest.fixture
 def client(monkeypatch):
-    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_CLOUD_PROJECT", "SAAKSHI_FAKE_LIVE", "SAAKSHI_AUDIT_PATH"):
+    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_CLOUD_PROJECT", "SAAKSHI_FAKE_LIVE", "SAAKSHI_AUDIT_PATH",
+              "SAAKSHI_PUBLIC_URL"):
         monkeypatch.delenv(k, raising=False)
     app = make()
     with TestClient(app) as c:

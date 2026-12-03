@@ -9,3 +9,4 @@ httpx>=0.27
 numpy>=1.26
 scipy>=1.11
 soundfile>=0.12   # needs the libsndfile system library (apt install libsndfile1)
+segno==1.6.6

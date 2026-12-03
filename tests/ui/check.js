@@ -28,6 +28,14 @@ let PAGE = null;
   check('version 2', (await text('#r-ver')) === 'version 2', await text('#r-ver'));
   check('rate corrected', (await text('#r-rate')).includes('2,585'), await text('#r-rate'));
   check('sms visible with receipt', (await text('#r-sms-text')).includes('SAAKSHI RECEIPT'));
+  const receiptCaption = await page.locator('#r-sms figcaption').evaluate((caption) => caption.textContent.trim());
+  check('receipt caption says preview only and not sent', receiptCaption === 'Receipt text (preview only: not sent to anyone)', receiptCaption);
+  const publicUrl = await page.evaluate(async () => (await (await fetch('/api/config')).json()).public_url);
+  if (publicUrl) {
+    check('public receipt QR is shown when configured', await page.locator('#r-public-qr').isVisible());
+    const qrImage = await page.locator('#r-public-qr-image').evaluate((img) => ({ complete: img.complete, width: img.naturalWidth }));
+    check('public receipt QR image loaded', qrImage.complete && qrImage.width > 0, JSON.stringify(qrImage));
+  }
   check('transcript has scripted lines', (await page.locator('#transcript .msg').count()) >= 8, await page.locator('#transcript .msg').count());
   check('trace has tool entries', (await page.locator('#trace li.tool').count()) >= 4, await page.locator('#trace li.tool').count());
   check('metrics show confirmation time', /median/.test(await text('#metrics')), await text('#metrics'));

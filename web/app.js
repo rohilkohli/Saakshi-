@@ -208,6 +208,16 @@ function renderReceipt() {
   const sms = $('r-sms');
   if (sale.receipt && ['committed', 'undone'].includes(sale.state)) {
     sms.hidden = false; $('r-sms-text').textContent = (sale.state === 'undone' ? 'VOIDED\n' : '') + sale.receipt.text;
+    const qr = $('r-public-qr');
+    const qrImage = $('r-public-qr-image');
+    qr.hidden = !(S.config && S.config.public_url);
+    if (!qr.hidden) {
+      const src = `/r/${encodeURIComponent(sale.receipt.receipt_id)}/qr.svg?c=${encodeURIComponent(sale.receipt.verify_code)}`;
+      if (qrImage.dataset.source !== src) {
+        qrImage.dataset.source = src;
+        qrImage.src = src;
+      }
+    } else qrImage.removeAttribute('src');
   } else sms.hidden = true;
   const hl = $('r-history-list'); hl.replaceChildren();
   (sale.history || []).forEach((h) => hl.appendChild(el('li', null,

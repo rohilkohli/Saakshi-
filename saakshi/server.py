@@ -14,20 +14,26 @@ import os
 import secrets
 import threading
 import time
+from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from datetime import datetime
+from html import escape
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Callable, Literal, Optional
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+import segno
 
 from . import __version__
-from .audit import AuditLog
+from .audit import AuditLog, verify_entries
 from .config import Settings
-from .engine import SaleEngine
+from .engine import IST, SaleEngine
 from .fmt import dstr
 from .fake_live import OracleModelSession, oracle_factory
 from .live_bridge import ConnectError, LiveAgentSession, LiveSettings
@@ -37,6 +43,96 @@ from .tools import ToolDispatcher
 
 log = logging.getLogger("saakshi.server")
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+PUBLIC_NOT_FOUND = """<!doctype html><html lang="en"><meta charset="utf-8"><title>Receipt not found</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><p>Receipt not found.</p></html>"""
+PUBLIC_RATE_LIMITED = """<!doctype html><html lang="en"><meta charset="utf-8"><title>Try again later</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><p>Too many requests. Try again later.</p></html>"""
+
+
+def _public_base_url(value: Optional[str]) -> Optional[str]:
+    if not value:
+        return None
+    base = value.strip()
+    parsed = urlsplit(base)
+    if (parsed.scheme not in ("http", "https") or not parsed.netloc or parsed.username or parsed.password
+            or parsed.query or parsed.fragment or any(ord(char) < 33 for char in base)):
+        raise ValueError("SAAKSHI_PUBLIC_URL must be an http(s) base URL without credentials, query, or fragment.")
+    return base.rstrip("/")
+
+
+def _masked_name(name: str) -> str:
+    return " ".join(part[:1] + "*" * max(0, len(part) - 1) for part in name.split())
+
+
+def _ist_time(timestamp: float) -> str:
+    return datetime.fromtimestamp(timestamp, IST).strftime("%Y-%m-%d %H:%M:%S IST")
+
+
+def _public_receipt_html(sale: dict[str, Any], receipt: dict[str, Any], commit_entry: Optional[dict[str, Any]],
+                         chain_ok: bool, entry_count: int) -> str:
+    display = sale["display"]
+    values = sale["values"]
+    voided_at = receipt.get("voided_at")
+    if voided_at is not None:
+        status = f"Voided at {_ist_time(voided_at)}"
+    elif chain_ok and commit_entry is not None and commit_entry.get("hash", "")[:10] == receipt["verify_code"]:
+        status = "Valid"
+    else:
+        status = "Not verified"
+    confirmation_methods = sorted({
+        item.get("method", "").lower()
+        for item in sale.get("confirmations", {}).values()
+        if item.get("method") in ("voice", "tap")
+    })
+    confirmation_text = ", ".join(confirmation_methods) if confirmation_methods else "Not recorded"
+    approval = sale.get("approval")
+    approved = bool(approval and approval.get("status") == "approved")
+    fields = [
+        ("Receipt ID", receipt["receipt_id"]),
+        ("Status", status),
+        ("Seller", _masked_name(values["seller_name"])),
+        ("Crop", display["crop"]),
+        ("Weight", display["weight"]),
+        ("Moisture", display["moisture"]),
+        ("Rate", display["rate"]),
+        ("Amount", display["amount"]),
+        ("Issued", _ist_time(receipt["issued_at"])),
+        ("Confirmed by", confirmation_text),
+        ("Approved by a supervisor", "Yes" if approved else "No"),
+        ("Verify code", receipt["verify_code"]),
+    ]
+    rows = "".join(
+        f"<div><dt>{escape(label)}</dt><dd>{escape(str(value))}</dd></div>"
+        for label, value in fields
+    )
+    entry_hash = commit_entry.get("hash", "unavailable") if commit_entry else "unavailable"
+    chain_status = "yes" if chain_ok and commit_entry is not None else "no"
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt verification</title>
+<style>
+body{{margin:0;padding:1rem;background:#f4f6f2;color:#1b2420;font:1rem/1.5 system-ui,sans-serif}}
+main{{max-width:42rem;margin:0 auto;background:#fff;border:1px solid #d9ded6;border-radius:12px;padding:1rem}}
+h1,h2{{font-size:1.15rem}}dl{{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.5rem}}
+dl div{{border-bottom:1px solid #d9ded6;padding:.4rem}}dt{{color:#55625b;font-size:.8rem}}dd{{margin:0;overflow-wrap:anywhere}}
+.mono{{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}}
+footer{{margin-top:1rem;border-top:1px solid #d9ded6;padding-top:.7rem}}
+</style>
+</head>
+<body><main>
+<h1>Receipt verification</h1>
+<dl>{rows}</dl>
+<h2>Hash proof</h2>
+<dl>
+<div><dt>Audit entry hash</dt><dd class="mono">{escape(str(entry_hash))}</dd></div>
+<div><dt>Entries in chain</dt><dd>{entry_count}</dd></div>
+<div><dt>Chain verified</dt><dd>{chain_status}</dd></div>
+</dl>
+<footer>This is a witness record made by a record aid. The official form remains the legal record. It is not the J-form.</footer>
+</main></body></html>"""
 
 FAKE_PRESETS: dict[str, dict[str, Any]] = {
     "happy": {"truth": {"seller_name": "Gurmeet Singh", "quintals": 52, "extra_kg": 40, "moisture_pct": 11, "rate_per_quintal": 2585}, "mishear": {}},
@@ -184,11 +280,13 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
                session_factory: Optional[Callable[[ToolDispatcher, LiveSettings], Any]] = None, fake_live: Optional[bool] = None,
                audit_path: Optional[str] = None, supervisor_key: Optional[str] = None, operator_id: Optional[str] = None,
                web_dir: Optional[Path] = None, demo_open: Optional[bool] = None, fake_latency_s: float = 1.0,
-               access_code: Optional[str] = None, ws_auth_timeout_s: float = 5.0, max_voice_session_s: Optional[float] = None,
+               access_code: Optional[str] = None, public_url: Optional[str] = None, ws_auth_timeout_s: float = 5.0,
+               max_voice_session_s: Optional[float] = None,
                voice_inactivity_s: Optional[float] = None, daily_voice_minutes: Optional[float] = None,
                voice_watch_interval_s: float = 1.0, store: Optional[Store] = None, end_after_sale_s: Optional[float] = None,
                on_replaced: Optional[Callable[[], None]] = None) -> FastAPI:
     ls = live_settings or LiveSettings.from_env()
+    public_base_url = _public_base_url(public_url if public_url is not None else os.environ.get("SAAKSHI_PUBLIC_URL"))
     key = supervisor_key or os.environ.get("SAAKSHI_SUPERVISOR_KEY")
     generated = key is None
     key = key or secrets.token_urlsafe(16)
@@ -217,7 +315,7 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
     def make_engine(namespace: Optional[str]) -> tuple[SaleEngine, ToolDispatcher]:
         audit = AuditLog(path=audit_path or env("SAAKSHI_AUDIT_PATH"))
         eng = SaleEngine(settings or Settings.load(), protocol=protocol, audit=audit, store=store, namespace=namespace,
-                         operator_id=operator_id or env("SAAKSHI_OPERATOR_ID", "operator@centre"))
+                         operator_id=operator_id or env("SAAKSHI_OPERATOR_ID", "operator@centre"), public_url=public_base_url)
         disp = ToolDispatcher(eng, on_result=lambda name, args, res, ms: hub.publish({
             "type": "trace", "kind": "tool", "name": name, "args": args, "status": res.status, "state": res.sale.state.value if res.sale else None,
             "sale_id": res.sale.sale_id if res.sale else None, "message": res.message, "ms": round(ms, 3), "ts": time.time()}))
@@ -272,6 +370,34 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
 
     app = FastAPI(title="Saakshi", version=__version__, lifespan=lifespan)
     app.state.s = st
+    public_requests: dict[str, deque[float]] = {}
+    public_requests_lock = threading.Lock()
+
+    def allow_public_request(request: Request) -> bool:
+        forwarded = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
+        address = (forwarded or (request.client.host if request.client else "unknown"))[:128]
+        now = time.monotonic()
+        with public_requests_lock:
+            requests = public_requests.setdefault(address, deque())
+            while requests and now - requests[0] >= 60:
+                requests.popleft()
+            if len(requests) >= 30:
+                return False
+            requests.append(now)
+            return True
+
+    def public_receipt_lookup(request: Request, receipt_id: str, code: Optional[str]
+                              ) -> tuple[Optional[tuple[dict[str, Any], dict[str, Any]]], Optional[HTMLResponse]]:
+        if not allow_public_request(request):
+            return None, HTMLResponse(PUBLIC_RATE_LIMITED, status_code=429, headers={"Cache-Control": "no-store"})
+        sale = next((item for item in st.engine.sales()
+                     if (item.get("receipt") or {}).get("receipt_id") == receipt_id), None)
+        receipt = sale.get("receipt") if sale is not None else None
+        expected = receipt.get("verify_code", "0" * 10) if receipt else "0" * 10
+        code_matches = secrets.compare_digest(code or "", expected)
+        if sale is None or receipt is None or not code_matches:
+            return None, HTMLResponse(PUBLIC_NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
+        return (sale, receipt), None
 
     # ------------------------------------------------------------------ helpers
     def reply(res: EngineResult) -> JSONResponse:
@@ -337,6 +463,7 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
         rule = st.engine.settings.rule_for("wheat")
         return {"version": __version__, "protocol": st.engine.protocol.value, "model": st.live.model, "backend": st.live.backend,
                 "has_api_key": has_api_key(st.live), "fake_live": st.fake_live, "undo_window_s": st.engine.settings.undo_window_s,
+                "public_url": public_base_url,
                 "rules": {k: v.to_dict() for k, v in st.engine.settings.rules.items()},
                 "wheat_reference": None if rule is None else {"rate": str(rule.reference_rate), "moisture_limit": str(rule.moisture_limit),
                                                               "verified": rule.verified, "season": rule.season},
@@ -351,6 +478,36 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
     @app.get("/healthz")
     async def healthz() -> dict[str, Any]:
         return {"ok": True, "version": __version__, "protocol": st.engine.protocol.value, "replaced": st.engine.replaced}
+
+    @app.get("/r/{receipt_id}", response_class=HTMLResponse)
+    async def public_receipt(request: Request, receipt_id: str, c: Optional[str] = None) -> HTMLResponse:
+        result, error = public_receipt_lookup(request, receipt_id, c)
+        if error is not None:
+            return error
+        assert result is not None
+        sale, receipt = result
+        entries = st.engine.audit.entries()
+        chain_ok, _ = verify_entries(entries)
+        commit_entry = next((entry for entry in entries
+                             if entry.get("event") == "receipt_committed"
+                             and entry.get("sale_id") == sale.get("sale_id")
+                             and (entry.get("data") or {}).get("receipt_id") == receipt_id), None)
+        page = _public_receipt_html(sale, receipt, commit_entry, chain_ok, len(entries))
+        return HTMLResponse(page, headers={"Cache-Control": "no-store"})
+
+    @app.get("/r/{receipt_id}/qr.svg")
+    async def public_receipt_qr(request: Request, receipt_id: str, c: Optional[str] = None) -> Response:
+        result, error = public_receipt_lookup(request, receipt_id, c)
+        if error is not None:
+            return error
+        if public_base_url is None:
+            return HTMLResponse(PUBLIC_NOT_FOUND, status_code=404, headers={"Cache-Control": "no-store"})
+        assert result is not None
+        _, receipt = result
+        target = f"{public_base_url}/r/{receipt_id}?c={receipt['verify_code']}"
+        svg = BytesIO()
+        segno.make_qr(target).save(svg, kind="svg", scale=4, border=4)
+        return Response(svg.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
     wd = web_dir or WEB_DIR
     if wd.exists():

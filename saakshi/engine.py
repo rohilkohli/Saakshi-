@@ -173,12 +173,14 @@ class SaleEngine:
         store: Optional[Store] = None,
         namespace: Optional[str] = None,
         challenge_ttl_s: float = 120.0,
+        public_url: Optional[str] = None,
     ) -> None:
         self.settings = settings or Settings()
         self.protocol = Protocol(protocol)
         self._clock = clock or time.time
         self.audit = audit if audit is not None else AuditLog(clock=self._clock)  # an empty log is falsy: never use `or`
         self.operator_id = operator_id
+        self.public_url = public_url.rstrip("/") if public_url else None
         self._store = store
         self._ns = namespace or (store.namespace if store is not None else "")  # fixed now: a reset moves new engines, never this one
         self._unit_audit: list[dict[str, Any]] = []  # audit entries written during the current operation
@@ -935,8 +937,10 @@ class SaleEngine:
         ]
         if approver:
             lines.append(f"Approved by: {approver}")
-        lines += [f"Verify code: {verify}",
-                  "Record aid only. The official form remains the legal record."]
+        lines += [f"Verify code: {verify}"]
+        if self.public_url:
+            lines.append(f"Check: {self.public_url}/r/{rid}?c={verify}")
+        lines.append("Record aid only. The official form remains the legal record.")
         return "\n".join(lines)
 
     def undo(self, sale_id: Optional[str] = None, *, by: str = "operator", reason: str = "",
