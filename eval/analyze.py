@@ -476,6 +476,11 @@ def analyze(runs: Sequence[Run], *, closed: str = "closed_loop", open_: str = "o
         "synthetic_fallback": any(r.synthetic_fallback for r in runs),
         "protocols": sorted({r.protocol for r in runs}),
     }
+    try:  # who has checked the Hindi and Punjabi number words: a Punjabi result is not reportable until someone has
+        from saakshi.numwords import review_line, review_status
+        rep["number_words_review"], rep["number_words_review_line"] = review_status(), review_line()
+    except Exception:  # noqa: BLE001 - the report must still be produced if the app package is not importable
+        pass
     rep["by_protocol"] = {p: summarize_group([r for r in good if r.protocol == p]) for p in rep["protocols"]}
     rep["by_protocol_noise"] = {f"{p}|{n}": summarize_group(g) for (p, n), g in sorted(group_by(good, lambda r: (r.protocol, r.noise)).items())}
     rep["by_protocol_language"] = {f"{p}|{n}": summarize_group(g) for (p, n), g in sorted(group_by(good, lambda r: (r.protocol, r.language)).items())}
@@ -563,6 +568,11 @@ def render_markdown(rep: dict[str, Any]) -> str:
         L += ["> **WARNING: some or all audio came from the offline stand-in, not Gemini TTS. These numbers test the plumbing only "
               "and MUST NOT be reported as accuracy.**", ""]
     L += [f"Runs: {rep['n_runs']} ({rep['n_error_runs']} failed and excluded). Protocols: {', '.join(rep['protocols'])}.", ""]
+    nwr = rep.get("number_words_review")
+    if nwr:
+        unchecked = [n for n, v in (("Hindi", nwr["hi"]), ("Punjabi", nwr["pa"])) if not v]
+        L += [("> " if unchecked else "") + rep["number_words_review_line"]
+              + (f" **Do not report {' or '.join(unchecked)} results until a native speaker has checked the words** (docs/EVAL_PROTOCOL.md)." if unchecked else ""), ""]
     if rep["n_error_runs"]:
         L += ["Failed-run reasons: " + "; ".join(f"{k or '?'} x{v}" for k, v in rep["errors"].items()), ""]
 

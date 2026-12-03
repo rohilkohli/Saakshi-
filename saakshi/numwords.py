@@ -7,11 +7,15 @@ evaluation harness uses the same tables to synthesise test speech.
 CAVEAT: the Hindi and Punjabi tables and the unit words were written from general knowledge and have NOT been checked by a native
 speaker. Before a demo, have a Hindi and a Punjabi speaker read the sample read-backs (`python -m saakshi.readback`) aloud against the
 numbers (docs/EVAL_PROTOCOL.md, "Audition the audio"). The tests only prove the tables are complete and compose as intended.
+`python -m eval.review_sheet export` writes a sheet for the reviewer and `apply` loads the answers; who has checked what is in
+`numwords_review.json` and is printed by `review_status()` (and at the top of every evaluation report).
 """
 from __future__ import annotations
 
+import json
 from decimal import Decimal
-from typing import Union
+from pathlib import Path
+from typing import Optional, Union
 
 HI_0_99 = (
     "शून्य एक दो तीन चार पाँच छह सात आठ नौ "
@@ -52,6 +56,28 @@ UNITS = {
 }
 LANGS = ("hi", "pa", "en")
 MAX_NUMBER = 10 ** 12 - 1
+REVIEW_FILE = Path(__file__).with_name("numwords_review.json")
+
+
+def review_status() -> dict[str, Optional[dict[str, str]]]:
+    """Who has checked the Hindi and Punjabi words: {"hi": None | {"by", "on", "scope"}, "pa": ...}. None means nobody yet."""
+    try:
+        data = json.loads(REVIEW_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    out: dict[str, Optional[dict[str, str]]] = {}
+    for lang in ("hi", "pa"):
+        d = data.get(lang) if isinstance(data, dict) else None
+        out[lang] = {k: str(d.get(k, "")) for k in ("by", "on", "scope")} if isinstance(d, dict) and d.get("by") else None
+    return out
+
+
+def review_line() -> str:
+    """One plain sentence for reports: who checked the words, or that nobody has."""
+    st = review_status()
+    parts = [f"{name}: " + (f"checked by {v['by']} on {v['on']} ({v['scope']})" if v else "not checked by a native speaker")
+             for name, v in (("Hindi", st["hi"]), ("Punjabi", st["pa"]))]
+    return "Number words. " + "; ".join(parts) + "."
 
 for _name, _t in TABLES.items():
     assert len(_t) == 100, f"{_name} table has {len(_t)} entries, expected 100"

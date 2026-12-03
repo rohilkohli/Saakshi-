@@ -87,7 +87,7 @@ Two ways to give the loud bar a fair chance, both to be chosen **before** the te
 
 ## 6. Procedure
 
-1. **Audition** the audio (`python -m eval.synth audition`) with a native Punjabi and Hindi speaker. Fix `eval/numwords.py` if a number is wrong. Until this is done, no Punjabi result is reportable.
+1. **Audition** the audio (`python -m eval.synth audition`) with a native Punjabi and Hindi speaker, and have them check the words with the review sheet in `docs/native_review/` (`python -m eval.review_sheet export`; see its README). Load a returned number table with `python -m eval.review_sheet apply`; the tables are in `saakshi/numwords.py`. Until a Punjabi speaker has checked them, no Punjabi result is reportable: the report's header says whether the words were checked (`saakshi/numwords_review.json`).
 2. **Smoke test:** `--n 3`, check the cost against the billing page, listen to one saved run (`--save-audio dir`).
 3. **Dev:** `--split dev --n 24` (both protocols). Tune prompts, VAD, suppression. Re-run dev as often as needed.
 4. **Freeze:** commit the code and note the system-instruction hash. The runner writes `<out>.manifest.json` with the settings, the hash, TTS details and a `plumbing_only` flag; keep it with the results.

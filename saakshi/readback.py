@@ -175,6 +175,8 @@ def main() -> None:  # pragma: no cover - a tool for the native-speaker check
         for name, text in rb["say"].items():
             print(f"  [{name}] {text}")
         print()
+    from .numwords import review_line
+    print(review_line())
 
 
 if __name__ == "__main__":  # pragma: no cover
