@@ -44,7 +44,7 @@ class LiveSettings:
     vocabulary: list[str] = field(default_factory=lambda: list(CUSTOM_VOCABULARY))
     transcription_mode: str = "VERBATIM"  # SMART could drop repeated digits
     diarization: bool = False  # Day-1 experiment: not known to be honoured by gemini-3.8-live
-    start_sensitivity: str = "LOW"  # fewer noise-triggered barge-ins
+    start_sensitivity: Optional[str] = "LOW"  # None leaves the server's default unchanged
     end_sensitivity: str = "LOW"  # tolerate hesitant, piecemeal number giving
     silence_duration_ms: int = 700
     prefix_padding_ms: int = 100
@@ -131,10 +131,16 @@ def build_live_config(ls: LiveSettings, system_instruction: str, declarations: l
             cfg["context_window_compression"] = types.ContextWindowCompressionConfig(
                 trigger_tokens=ls.compression_trigger_tokens, sliding_window=types.SlidingWindow(target_tokens=ls.compression_target_tokens))
     if level <= 1:
-        cfg["realtime_input_config"] = types.RealtimeInputConfig(automatic_activity_detection=types.AutomaticActivityDetection(
-            start_of_speech_sensitivity=getattr(types.StartSensitivity, f"START_SENSITIVITY_{ls.start_sensitivity}"),
-            end_of_speech_sensitivity=getattr(types.EndSensitivity, f"END_SENSITIVITY_{ls.end_sensitivity}"),
-            prefix_padding_ms=ls.prefix_padding_ms, silence_duration_ms=ls.silence_duration_ms))
+        aad: dict[str, Any] = {
+            "end_of_speech_sensitivity": getattr(types.EndSensitivity, f"END_SENSITIVITY_{ls.end_sensitivity}"),
+            "prefix_padding_ms": ls.prefix_padding_ms,
+            "silence_duration_ms": ls.silence_duration_ms,
+        }
+        if ls.start_sensitivity is not None:
+            aad["start_of_speech_sensitivity"] = getattr(
+                types.StartSensitivity, f"START_SENSITIVITY_{ls.start_sensitivity}")
+        cfg["realtime_input_config"] = types.RealtimeInputConfig(
+            automatic_activity_detection=types.AutomaticActivityDetection(**aad))
     if ls.voice and level <= 1:
         cfg["speech_config"] = types.SpeechConfig(voice_config=types.VoiceConfig(
             prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=ls.voice)))

@@ -291,6 +291,17 @@ def test_level_zero_config_carries_every_feature():
     assert cfg.system_instruction.parts[0].text == "sys"
 
 
+def test_unset_start_sensitivity_omits_the_field_and_default_stays_low():
+    default_cfg = build_live_config(LiveSettings(), "s", DECLS("BLOCKING"), 0)
+    assert default_cfg.realtime_input_config.automatic_activity_detection.start_of_speech_sensitivity is (
+        types.StartSensitivity.START_SENSITIVITY_LOW)
+
+    unset_cfg = build_live_config(LiveSettings(start_sensitivity=None), "s", DECLS("BLOCKING"), 0)
+    vad = unset_cfg.realtime_input_config.automatic_activity_detection
+    assert vad.start_of_speech_sensitivity is None
+    assert "start_of_speech_sensitivity" not in vad.model_dump(exclude_none=True)
+
+
 def test_lower_levels_remove_risky_options_progressively():
     ls = LiveSettings(voice="Despina", diarization=True)
     l0 = build_live_config(ls, "s", DECLS("BLOCKING"), 0)

@@ -144,7 +144,10 @@ python -m eval.analyze results/test.jsonl --out results/test.md --json results/t
 python -m eval.analyze results/test.jsonl --human results/human.jsonl --out results/test-with-human.md
 python -m eval.speed_report --sim results/test.jsonl --human results/human-state.json --typed results/typed.csv \
     --out results/speed.md --json results/speed.json
+python -m eval.sensitivity --clips 20 --snr 5 10 --settings low high unset --out results/sensitivity.md
 ```
+
+The optional D2 sensitivity check is a screening check only. It uses synthetic Hindi/Punjabi voices and procedural babble, with matched noise-only controls; it is not field validation. `--max-usd` caps the upper Live-session estimate, not the separate TTS synthesis cost. `--fake-model` is for plumbing tests only and must not be reported as a sensitivity measurement.
 
 ## Deviations
 
