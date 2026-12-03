@@ -21,6 +21,8 @@ Open http://127.0.0.1:8080. Open "Scripted demos" and press **Rate misheard, sel
 
 The receipt text is a preview; it is not sent to a seller. To enable public receipt checks, set `SAAKSHI_PUBLIC_URL` to the server's public `https://` base URL before starting the server. Receipts then include a verification link, the receipt panel shows a QR code, and the public page masks the seller name and verifies the audit chain. The witness record is not the official form. The public-page rate limit uses the direct peer address by default; only set `SAAKSHI_TRUSTED_PROXIES` to comma-separated proxy peer addresses when those proxies replace untrusted `X-Forwarded-For` headers.
 
+The public `/facts` page shows the active rule settings, data handling, review status for number words, and evidence status.
+
 ## With a Gemini key (Day 1)
 
 ```bash

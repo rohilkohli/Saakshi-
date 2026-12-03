@@ -11,6 +11,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import secrets
 import threading
 import time
@@ -33,12 +34,13 @@ import segno
 
 from . import __version__
 from .audit import AuditLog, verify_entries
-from .config import Settings
+from .config import DEFAULT_RULES, RULE_ROWS, Settings
 from .engine import IST, SaleEngine
-from .fmt import dstr
+from .fmt import dstr, format_indian
 from .fake_live import OracleModelSession, oracle_factory
 from .live_bridge import ConnectError, LiveAgentSession, LiveSettings
 from .models import EngineResult, Protocol, SaleState, SaleValues
+from .numwords import review_status
 from .store import Store, make_store
 from .tools import ToolDispatcher
 
@@ -49,6 +51,211 @@ PUBLIC_NOT_FOUND = """<!doctype html><html lang="en"><meta charset="utf-8"><titl
 PUBLIC_RATE_LIMITED = """<!doctype html><html lang="en"><meta charset="utf-8"><title>Try again later</title>
 <meta name="viewport" content="width=device-width, initial-scale=1"><p>Too many requests. Try again later.</p></html>"""
 MAX_PUBLIC_RATE_BUCKETS = 4096
+FACTS_RATE_LINKS = {
+    ("wheat", "RMS 2026-27"): (
+        ("The Week / PTI report", "https://www.theweek.in/wire-updates/business/2025/10/01/del79-cab-wheat-msp.html"),
+        ("Tribune report", "https://www.tribuneindia.com/news/india/govt-raises-wheat-msp-by-6-59-to-rs-2585-per-quintal-for-2026-27"),
+    ),
+    ("wheat", "RMS 2027-28"): (
+        ("DD News report", "https://ddnews.gov.in/en/cabinet-approves-msp-hike-for-all-rabi-crops-for-2027-28-marketing-season/"),
+    ),
+    ("paddy", "KMS 2026-27 (common)"): (
+        ("Akashvani News report", "https://www.newsonair.gov.in/cabinet-approves-msp-for-kharif-crops-for-2026-27-season/"),
+        ("Daily Pioneer report", "https://dailypioneer.com/business/govt-hikes-paddy-msp-by-rs-72-to-rs-2441-qtl-sunflower-seed-sees-steepest-rise-at-rs-622"),
+    ),
+}
+FACTS_MOISTURE_LINKS = {
+    "wheat": (
+        ("FCI wheat specification, RMS 2024-25", "https://fci.gov.in/admin/storage/ckeditor/RMS_Wheat_2024-25_1708341857.pdf"),
+        ("DFPD quality-control handbook", "https://dfpd.gov.in/WriteReadData/CircularManagement/5ae5f7d7-2863-478e-ac84-3186b799b0c3_Handbook%20SR%20Division%20DFPD%20V24.01%20dt%2027.06.2024.pdf"),
+    ),
+    "paddy": (
+        ("Devdiscourse report", "https://www.devdiscourse.com/article/headlines/3801064-centre-rejects-tamil-nadus-plea-on-paddy-moisture-norms"),
+        ("Tribune report", "https://www.tribuneindia.com/news/punjab/dont-bring-paddy-with-high-moisture-arhtiyas-warn-farmers"),
+    ),
+}
+FACTS_CLAIMS = (("accuracy", "Numeric accuracy"), ("approvals", "Supervisor approvals"), ("speed", "Two-party confirmation speed"))
+
+
+def _facts_source_html(source: str, links: tuple[tuple[str, str], ...]) -> str:
+    source_text = escape(source) if source else "No source recorded."
+    if source and links:
+        source_text = f'<a href="{escape(links[0][1], quote=True)}" target="_blank" rel="noopener noreferrer">{source_text}</a>'
+    source_links = "".join(
+        f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(label)}</a>'
+        for label, url in links
+    )
+    embedded_urls = re.findall(r"https?://[^\s)]+", source)
+    if embedded_urls:
+        extra_links = []
+        for url in embedded_urls:
+            clean_url = url.rstrip(".,;")
+            if clean_url.startswith(("https://", "http://")):
+                extra_links.append(
+                    f'<a href="{escape(clean_url, quote=True)}" target="_blank" rel="noopener noreferrer">'
+                    f'{escape(clean_url)}</a>'
+                )
+        source_links += "".join(extra_links)
+    links_html = f'<span class="source-links">Sources: {source_links}</span>' if source_links else ""
+    return f"<p>{source_text}</p>{links_html}"
+
+
+def _facts_decimal(value: Any) -> str:
+    text = dstr(value) if isinstance(value, Decimal) else str(value)
+    return escape(text or "")
+
+
+def _facts_rule_tables(settings: Settings) -> tuple[str, str]:
+    rate_rows: list[str] = []
+    moisture_rows: list[str] = []
+    for _, rule in sorted(settings.rules.items()):
+        built_in = next((row for row in RULE_ROWS
+                         if row.crop == rule.crop and row.season == rule.season), None)
+        rate_status = "Verified" if rule.verified else "Illustrative, not verified"
+        moisture_status = "Verified" if rule.moisture_verified else "Illustrative, not verified"
+        rate_links = (
+            FACTS_RATE_LINKS.get((rule.crop, rule.season), ())
+            if built_in is not None and rule.rate_source == built_in.rate_source else ()
+        )
+        moisture_links = (
+            FACTS_MOISTURE_LINKS.get(rule.crop, ())
+            if built_in is not None and rule.moisture_source == built_in.moisture_source else ()
+        )
+        rate_rows.append(
+            "<tr>"
+            f"<td>{escape(rule.crop)}</td><td>{escape(rule.season)}</td>"
+            f"<td>₹{escape(format_indian(rule.reference_rate))} per quintal</td>"
+            f"<td>{escape(rule.notified_on or 'Not recorded')}</td>"
+            f"<td>{escape(rule.effective_from or 'Not recorded')}</td>"
+            f"<td>{rate_status}</td><td>{_facts_source_html(rule.rate_source, rate_links)}</td>"
+            "</tr>"
+        )
+        cuts = ", ".join(
+            f"over {_facts_decimal(previous)}% to {_facts_decimal(up_to)}%: "
+            f"{_facts_decimal(cut)}% of the reference rate"
+            for previous, (up_to, cut) in zip(
+                (rule.moisture_limit,) + tuple(band[0] for band in rule.moisture_cut_bands[:-1]),
+                rule.moisture_cut_bands,
+            )
+        ) or "No value-cut table configured"
+        reject = f"over {_facts_decimal(rule.moisture_reject)}%" if rule.moisture_reject is not None else "Not configured"
+        moisture_rows.append(
+            "<tr>"
+            f"<td>{escape(rule.crop)}</td><td>Up to {_facts_decimal(rule.moisture_limit)}%: full rate</td>"
+            f"<td>{escape(cuts)}</td><td>{reject}</td><td>{moisture_status}</td>"
+            f"<td>{_facts_source_html(rule.moisture_source, moisture_links)}</td>"
+            "</tr>"
+        )
+    return "".join(rate_rows), "".join(moisture_rows)
+
+
+def _facts_evidence() -> tuple[Optional[dict[str, Any]], Optional[str]]:
+    filename = os.environ.get("SAAKSHI_EVIDENCE_FILE")
+    if not filename:
+        return None, None
+    try:
+        data = json.loads(Path(filename).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        log.warning("SAAKSHI_EVIDENCE_FILE is set but its evidence JSON could not be read.")
+        return None, "The configured evidence file could not be read."
+    if not isinstance(data, dict) or not isinstance(data.get("claims"), dict):
+        log.warning("SAAKSHI_EVIDENCE_FILE does not contain a claims object.")
+        return None, "The configured evidence file has an unsupported format."
+    return data, None
+
+
+def _facts_evidence_html(evidence: Optional[dict[str, Any]], evidence_error: Optional[str]) -> str:
+    warning = f'<p class="facts-warning" role="status">{escape(evidence_error)}</p>' if evidence_error else ""
+    claim_rows = []
+    claims = evidence.get("claims", {}) if evidence else {}
+    for key, label in FACTS_CLAIMS:
+        item = claims.get(key) if isinstance(claims, dict) else None
+        if not isinstance(item, dict):
+            wording = "not yet demonstrated"
+            numbers_html = ""
+        else:
+            wording = item.get("wording", "not yet demonstrated")
+            if not isinstance(wording, str):
+                wording = "not yet demonstrated"
+            numbers = item.get("numbers")
+            if isinstance(numbers, dict) and numbers:
+                numbers_html = "<ul>" + "".join(
+                    f"<li>{escape(str(name))}: {escape(json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value))}</li>"
+                    for name, value in numbers.items()
+                ) + "</ul>"
+            elif isinstance(numbers, list) and numbers:
+                numbers_html = "<ul>" + "".join(f"<li>{escape(str(value))}</li>" for value in numbers) + "</ul>"
+            else:
+                numbers_html = ""
+        claim_rows.append(
+            f'<li><strong>{escape(label)}:</strong> {escape(wording)}{numbers_html}</li>'
+        )
+    return f"{warning}<ul class=\"facts-claims\">{''.join(claim_rows)}</ul>"
+
+
+def _facts_html(settings: Settings, model: str, persistence: str, access_code_required: bool,
+                evidence: Optional[dict[str, Any]], evidence_error: Optional[str]) -> str:
+    rate_rows, moisture_rows = _facts_rule_tables(settings)
+    reviews = review_status()
+    review_lines = []
+    for code, language in (("hi", "Hindi"), ("pa", "Punjabi")):
+        review = reviews[code]
+        status = "not yet checked by a native speaker" if review is None else "checked by a native speaker"
+        if review and review["on"]:
+            status += f" on {escape(review['on'])}"
+        review_lines.append(f"<li>{language}: {status}</li>")
+    grade_a = DEFAULT_RULES.get("paddy")
+    grade_note = ""
+    if grade_a and "grade a" in grade_a.rate_source.lower() and "model" in grade_a.rate_source.lower():
+        grade_note = "<p>Paddy Grade A is not modelled; the configured paddy rate is for common grade.</p>"
+    storage = (
+        "Sales and the audit log are in memory by default and are cleared on restart; with Firestore enabled, "
+        "sales, the audit log, and session measurements are written to Firestore."
+        if persistence == "firestore"
+        else "Sales and the audit log are in memory by default and are cleared on restart. Session measurements are stored in Firestore only when Firestore is enabled."
+    )
+    storage += " The audit log can instead be written to a configured local file."
+    access = ("Operator endpoints require the configured access code." if access_code_required
+              else "No access code is configured for this process.")
+    rate_table = (
+        "<div class=\"facts-table-wrap\"><table><thead><tr><th>Crop</th><th>Season</th><th>Reference rate</th>"
+        "<th>Date decided</th><th>Effective from</th><th>Status</th><th>Source</th></tr></thead>"
+        f"<tbody>{rate_rows}</tbody></table></div>"
+    )
+    moisture_table = (
+        "<div class=\"facts-table-wrap\"><table><thead><tr><th>Crop</th><th>Full rate</th><th>Value cut bands</th>"
+        "<th>Rejected</th><th>Status</th><th>Source</th></tr></thead>"
+        f"<tbody>{moisture_rows}</tbody></table></div>"
+    )
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facts and sources · Saakshi</title><link rel="stylesheet" href="/static/styles.css"></head>
+<body class="facts-page"><header class="top"><div class="brand"><a class="name" href="/">Saakshi</a>
+<span class="tag">Facts and sources</span></div></header>
+<main class="facts-main">
+<h1>Facts and sources</h1>
+<section class="panel"><h2>What this is</h2>
+<p>Saakshi is a record aid and witness record for grain sales. The official form remains the legal record. The prototype uses synthetic data only and talks to the voice AI model <code>{escape(model)}</code>.</p>
+</section>
+<section class="panel"><h2>Reference rules</h2>
+<p>Rates and moisture rules below come from the server's current settings. A rule is labelled illustrative unless its settings mark it verified.</p>
+{rate_table}{grade_note}
+<h3>Moisture bands</h3>{moisture_table}
+</section>
+<section class="panel"><h2>Data and access</h2>
+<p>Saakshi does not store audio. During a live session, the server keeps input and output transcript text in an in-memory list and streams it to the browser; that transcript list is not written to Firestore.</p>
+<p>{storage}</p><p>{access} Supervisor decisions use a separate supervisor key. Public receipt checks use a receipt id and verification code and show a masked seller name.</p>
+</section>
+<section class="panel"><h2>Number-word checks</h2><p>Review status comes from the current native-speaker review record.</p>
+<ul>{''.join(review_lines)}</ul>
+</section>
+<section class="panel"><h2>Evidence status</h2>
+<p>Evidence is shown only from the JSON file configured by <code>SAAKSHI_EVIDENCE_FILE</code>. Without that file, no accuracy, approval, or speed claim is stated as achieved.</p>
+{_facts_evidence_html(evidence, evidence_error)}
+</section>
+</main>
+<footer class="facts-footer"><a href="/">Back to Saakshi</a></footer>
+</body></html>"""
 
 
 def _public_base_url(value: Optional[str]) -> Optional[str]:
@@ -511,6 +718,13 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
     @app.get("/healthz")
     async def healthz() -> dict[str, Any]:
         return {"ok": True, "version": __version__, "protocol": st.engine.protocol.value, "replaced": st.engine.replaced}
+
+    @app.get("/facts", response_class=HTMLResponse)
+    async def facts() -> HTMLResponse:
+        evidence, evidence_error = _facts_evidence()
+        page = _facts_html(st.engine.settings, st.live.model, st.store.kind if st.store else "none",
+                           bool(st.access_code), evidence, evidence_error)
+        return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
     @app.get("/r/{receipt_id}", response_class=HTMLResponse)
     async def public_receipt(request: Request, receipt_id: str, c: Optional[str] = None) -> HTMLResponse:

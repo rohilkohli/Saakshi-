@@ -18,6 +18,13 @@ let PAGE = null;
   check('connected badge', true);
   check('mode badge says stand-in', /stand-in/.test(await text('#badge-mode')), await text('#badge-mode'));
   check('empty state shown', await page.locator('#receipt-empty').isVisible());
+  check('footer links to facts and sources', await page.locator('.facts-link').getAttribute('href') === '/facts');
+  const factsPage = await ctx.newPage();
+  await factsPage.setViewportSize({ width: 390, height: 844 });
+  await factsPage.goto((process.env.SAAKSHI_URL || 'http://127.0.0.1:8099') + '/facts');
+  check('facts page is public and server-rendered', (await factsPage.locator('h1').innerText()) === 'Facts and sources' && await factsPage.locator('script').count() === 0);
+  check('facts page fits a phone width', await factsPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  await factsPage.close();
 
   // --- scripted demo: rate misheard, seller corrects
   await page.locator('summary', { hasText: 'Scripted demos' }).click();
@@ -118,6 +125,7 @@ let PAGE = null;
   const notice = await text('#consent');
   check('consent notice names the AI in English, Hindi and Punjabi', /AI voice agent/.test(notice) && /एआई/.test(notice) && /ਏਆਈ/.test(notice), notice.slice(0, 120));
   check('it says the audio is not saved and that this is a prototype', /does not save the audio/.test(notice) && /made-up names/.test(notice) && /Google/.test(notice));
+  check('consent dialog links to facts and sources', await page.locator('#consent a[href="/facts"]').count() === 1);
   await page.screenshot({ path: OUT + '/desktop-consent.png', fullPage: false });
   await page.click('#consent-cancel');
   check('cancelling the notice starts nothing', (await text('#btn-mic')) === 'Start voice session' && !(await page.locator('#consent').isVisible()), await text('#btn-mic'));
