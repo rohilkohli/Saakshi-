@@ -579,7 +579,7 @@ def write_manifest(out: Path, args: dict[str, Any], cfg: RunnerConfig, synth: Sy
         "tts": {"offline_stand_in": synth.is_fake, "model": synth.model, "style": synth.style, "calls": synth.calls, "cache_hits": synth.cache_hits},
         "plumbing_only": bool(synth.is_fake or cfg.fake_model), "summary": summary,
     }
-    path = out.with_suffix(".manifest.json")
+    path = Path(f"{out}.manifest.json")
     path.write_text(json.dumps(m, indent=2, ensure_ascii=False), encoding="utf-8")
     return path
 

@@ -234,12 +234,17 @@ class Sale:
             return None if a is None or b is None else round(b - a, 3)
 
         confirm_ats = sorted(c.at for c in self.confirmations.values() if c.decision == "confirm")
+        confirmation_methods = (
+            sorted(c.method for c in self.confirmations.values())
+            if len(self.confirmations) >= 2 else None
+        )
         return {
             "versions": self.version,
             "corrections": self.version - 1,
             "rejections": self.rejections,
             # Two-party confirmation speed (feedback item c):
             "confirmation_time_s": span(self.readback_started_at, self.both_confirmed_at),
+            "confirmation_methods": confirmation_methods,
             "first_confirm_after_readback_s": span(self.readback_started_at, confirm_ats[0] if confirm_ats else None),
             "second_confirm_gap_s": span(confirm_ats[0], confirm_ats[1]) if len(confirm_ats) > 1 else None,
             "total_confirmation_time_s": span(self.first_readback_at, self.both_confirmed_at),

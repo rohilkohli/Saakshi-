@@ -380,6 +380,38 @@ def summarize_group(runs: Sequence[Run]) -> dict[str, Any]:
     return out
 
 
+def summarize_human_arm(runs: Sequence[Run]) -> dict[str, Any]:
+    def accuracy(group: Sequence[Run]) -> dict[str, Any]:
+        first = [run for run in group if run.first_pass_correct is not None]
+        return {
+            "first_pass": prop(sum(bool(run.first_pass_correct) for run in first), len(first)),
+            "final_record": prop(sum(run.is_correct_and_complete for run in group), len(group)),
+        }
+
+    return {
+        "n_sales": len(runs),
+        "n_people": len(
+            {
+                person
+                for run in runs
+                for person in (run.operator_voice, run.seller_voice)
+                if person
+            }
+        ),
+        "accuracy": accuracy(runs),
+        "by_language": {
+            group: accuracy(items)
+            for group, items in sorted(group_by(runs, lambda run: run.language).items())
+        },
+        "by_noise": {
+            group: accuracy(items)
+            for group, items in sorted(group_by(runs, lambda run: run.noise).items())
+        },
+        "confirmation_time_s": describe(run.confirmation_time_s for run in runs),
+        "total_confirmation_time_s": describe(run.total_confirmation_time_s for run in runs),
+    }
+
+
 def _count(xs: Iterable[str]) -> dict[str, int]:
     d: dict[str, int] = defaultdict(int)
     for x in xs:
@@ -467,7 +499,7 @@ def h2_block(runs: Sequence[Run], population: str, bar: float) -> dict[str, Any]
 
 
 def analyze(runs: Sequence[Run], *, closed: str = "closed_loop", open_: str = "open_loop",
-            control: str = "open_loop_extra_turn") -> dict[str, Any]:
+            control: str = "open_loop_extra_turn", human_runs: Sequence[Run] | None = None) -> dict[str, Any]:
     good = [r for r in runs if r.error is None]
     errors = [r for r in runs if r.error is not None]
     rep: dict[str, Any] = {
@@ -530,6 +562,8 @@ def analyze(runs: Sequence[Run], *, closed: str = "closed_loop", open_: str = "o
         "closed_loop_total_confirmation_time_s": rep["by_protocol"].get(closed, {}).get("total_confirmation_time_s"),
         "caveat": "With simulated speakers this includes the simulated reaction delay; real timing needs human sessions.",
     }
+    if human_runs is not None:
+        rep["human_arm"] = summarize_human_arm(human_runs)
     return rep
 
 
@@ -560,6 +594,53 @@ def _cluster_line(blk: dict[str, Any]) -> str:
     if c["few_speakers"]:
         txt += f" Only {c['n_speakers']} speaker voice(s): treat the interval as a rough guide and add voices or people."
     return txt
+
+
+def _render_human_arm(human: dict[str, Any]) -> list[str]:
+    lines = [
+        "",
+        "## Human arm (validity check)",
+        "",
+        f"Sales: {human['n_sales']}. People: {human['n_people']}.",
+        "",
+        "| Group | Sales | First-pass accuracy | Final-record accuracy |",
+        "|---|---:|---|---|",
+    ]
+
+    def append_row(label: str, values: dict[str, Any]) -> None:
+        first, final = values["first_pass"], values["final_record"]
+        lines.append(f"| {label} | {final['n']} | {_pp(first)} | {_pp(final)} |")
+
+    append_row("All", human["accuracy"])
+    for language, values in human["by_language"].items():
+        append_row(f"Language: {language}", values)
+    for noise, values in human["by_noise"].items():
+        append_row(f"Noise: {noise}", values)
+
+    lines.extend(
+        [
+            "",
+            "| Confirmation-time measure | n | Median (s) | p90 (s) | Maximum (s) |",
+            "|---|---:|---:|---:|---:|",
+        ]
+    )
+    for label, key in (
+        ("Current version", "confirmation_time_s"),
+        ("Including earlier rounds", "total_confirmation_time_s"),
+    ):
+        spread = human[key]
+        lines.append(
+            f"| {label} | {spread['n']} | {_t(spread['median'])} | "
+            f"{_t(spread['p90'])} | {_t(spread['max'])} |"
+        )
+    lines.extend(
+        [
+            "",
+            "A human arm of this size cannot clear the 90% bar once speaker clustering is allowed for. "
+            "It checks whether real voices behave like the synthetic ones.",
+        ]
+    )
+    return lines
 
 
 def render_markdown(rep: dict[str, Any]) -> str:
@@ -666,16 +747,19 @@ def render_markdown(rep: dict[str, Any]) -> str:
           "- The simulated seller notices every wrong read-back unless a miss rate is set; real people miss errors. See the miss-rate sensitivity runs.",
           "- Confirmation time with simulated speakers includes the simulated reaction delay.",
           "- Numeric accuracy is measured on the recorded numeric fields of the final record, not on transcripts.", ""]
+    if "human_arm" in rep:
+        L.extend(_render_human_arm(rep["human_arm"]))
     return "\n".join(L)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Analyse Saakshi evaluation runs (JSONL).")
     ap.add_argument("runs", help="results .jsonl")
+    ap.add_argument("--human", help="optional human-arm runs .jsonl")
     ap.add_argument("--out", help="write the markdown report here")
     ap.add_argument("--json", help="write the full report as JSON here")
     ns = ap.parse_args(argv)
-    rep = analyze(load_runs(ns.runs))
+    rep = analyze(load_runs(ns.runs), human_runs=load_runs(ns.human) if ns.human else None)
     md = render_markdown(rep)
     if ns.out:
         Path(ns.out).write_text(md, encoding="utf-8")

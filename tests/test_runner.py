@@ -269,7 +269,7 @@ def test_the_cli_writes_a_manifest_and_marks_plumbing_runs(monkeypatch, tmp_path
     rc = R.main(["run", "--n", "3", "--split", "dev", "--protocols", "closed_loop", "--out", str(out), "--cache", str(tmp_path / "c"),
                  "--fake-model", "--virtual-time", "--noise-weights", "quiet=1,mandi_5db=3"])
     assert rc == 0
-    m = json.loads((tmp_path / "r.manifest.json").read_text())
+    m = json.loads((tmp_path / "r.jsonl.manifest.json").read_text())
     assert m["plumbing_only"] is True and m["tts"]["offline_stand_in"] is True and len(m["system_instruction_sha256"]["closed_loop"]) == 64
     assert m["live_settings"]["model"] == "gemini-3.8-live" and m["summary"]["done"] == 3 and m["args"]["n"] == 3
     runs = load_runs(out)

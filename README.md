@@ -19,6 +19,10 @@ SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server
 
 Open http://127.0.0.1:8080. Open "Scripted demos" and press **Rate misheard, seller corrects**: you watch the receipt, the read-back, the confirmations, the tool trace and the audit chain update live. **Below reference rate** shows the supervisor queue (approve it in the panel). "Start voice session" in this mode uses a scripted stand-in model that follows the real tool protocol (buttons play each speaker). Neither the demos nor the stand-in involve an AI model, and the page says so.
 
+The receipt text is a preview; it is not sent to a seller. To enable public receipt checks, set `SAAKSHI_PUBLIC_URL` to the server's public `https://` base URL before starting the server. Receipts then include a verification link, the receipt panel shows a QR code, and the public page masks the seller name and verifies the audit chain. The witness record is not the official form. The public-page rate limit uses the direct peer address by default; only set `SAAKSHI_TRUSTED_PROXIES` to comma-separated proxy peer addresses when those proxies replace untrusted `X-Forwarded-For` headers.
+
+The public `/facts` page shows the active rule settings, data handling, review status for number words, and evidence status.
+
 ## With a Gemini key (Day 1)
 
 ```bash
@@ -101,7 +105,7 @@ Rehearse the whole pipeline without a key using `--fake-model --virtual-time` (a
 `tests/ui/` drives the real page in Chromium (59 checks). Run `npm i playwright`, `mkdir -p /tmp/out`, then:
 
 ```bash
-PORT=8099 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server &
+PORT=8099 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 SAAKSHI_PUBLIC_URL=http://127.0.0.1:8099 python -m saakshi.server &
 SAAKSHI_URL=http://127.0.0.1:8099 node tests/ui/check.js /tmp/out                 # the main page (44 checks)
 PORT=8098 SAAKSHI_FAKE_LIVE=1 SAAKSHI_ACCESS_CODE=letmein SAAKSHI_SUPERVISOR_KEY=devkey python -m saakshi.server &
 PORT=8097 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server &

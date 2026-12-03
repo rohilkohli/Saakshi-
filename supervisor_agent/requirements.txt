@@ -1,2 +1,3 @@
-google-adk>=2.15
+# Keep aligned with requirements.lock.txt; the supervisor-agent tests use this version.
+google-adk==2.15.1
 httpx>=0.27

@@ -43,11 +43,40 @@ Locally there is no signed-in user, so the tools will say they cannot tell who y
 ## Deploy and register in Gemini Enterprise
 
 1. Deploy the Saakshi server to a public HTTPS URL first (`docs/RUNBOOK.md`, section 3).
-2. `cp supervisor_agent/.env.example supervisor_agent/.env` and fill it in. **That file contains the supervisor key** (it is git-ignored); rotate the key after the event.
-3. From the repository root: `adk deploy agent_engine --project=$PROJECT --region=us-central1 --display_name="Saakshi supervisor" supervisor_agent`. (`agents-cli deploy` from the Agents CLI, PyPI `google-agents-cli`, is the other route.)
-4. In the Google Cloud console open **Gemini Enterprise**, choose your app, **Agents**, **Add agent**, **Custom agent via Agent Runtime**, and pick the deployed agent. Needs the Discovery Engine API enabled and the Gemini Enterprise Admin role. Registration consumes the project's daily agent-creation quota, so do not redeploy needlessly.
-5. Open the app as a supervisor and ask: "What needs my attention?" then "Approve SK-0001, the seller agreed to the lower rate." The agent answers with a phrase such as `APPROVE SK-0001 4821`; type it exactly as your next message. (In `platform` mode the platform's confirmation prompt appears instead.)
+2. Copy `supervisor_agent/.env.example` to `supervisor_agent/.env` and fill it in. **That file contains the supervisor key** (it is git-ignored); rotate the key after the event. The server URL must be HTTPS.
+3. From the repository root, deploy with the probe on:
 
-Registered agents receive the signed-in user's email, which is what `_supervisor_identity` reads (`tool_context.user_id`, then session state). Model Armor, if you want it, must be configured in the agent's own code. Whether the platform passes the identity as expected, and whether `user_content` holds exactly the supervisor's latest message, are **unverified**: `docs/DAY1_CHECKLIST.md`, section C. Deploy once with `SAAKSHI_PROBE=1`, ask the agent to run its diagnostic (`probe_context`), then redeploy with it off.
+   ```bash
+   bash scripts/deploy_supervisor_agent.sh --probe on --yes-new
+   ```
+
+   On later deployments, pass the existing Agent Runtime engine id to update it in place:
+
+   ```bash
+   bash scripts/deploy_supervisor_agent.sh --probe on --engine-id "$AGENT_ENGINE_ID"
+   ```
+
+   The script checks the required settings, shows a redacted command, and runs `adk deploy agent_engine`; `--dry-run` checks the command without deploying. Creating a new resource uses the daily creation quota, so the script requires `--yes-new` when no engine id is supplied. The script does not call `gcloud`.
+4. In the Google Cloud console open **Gemini Enterprise**, choose your app, **Agents**, **Add agent**, **Custom agent via Agent Runtime**, and pick the deployed agent. This needs the Discovery Engine API and the Gemini Enterprise Admin role. Registration consumes the project's daily agent-creation quota, so do not register needlessly.
+5. Before testing a decision, run the preflight against a pending flagged sale:
+
+   ```bash
+   set -a
+   . supervisor_agent/.env
+   set +a
+   python scripts/preflight_supervisor.py
+   ```
+
+   It checks the approval endpoint, issues a challenge, deliberately submits one wrong code, and verifies that the sale remains pending. It never completes a decision. Keep the access code and supervisor key in environment variables; the script does not print either.
+6. Open the app as a supervisor and ask: "What needs my attention?" then "Approve SK-0001, the seller agreed to the lower rate." The agent answers with a phrase such as `APPROVE SK-0001 4821`; type it exactly as your next message. (In `platform` mode the platform's confirmation prompt appears instead.)
+7. After the probe, redeploy with `--probe off` and the same engine id:
+
+   ```bash
+   bash scripts/deploy_supervisor_agent.sh --probe off --engine-id "$AGENT_ENGINE_ID"
+   ```
+
+   Record the live observations in [`docs/GE_PROBE_SHEET.md`](../docs/GE_PROBE_SHEET.md). See `docs/DAY1_CHECKLIST.md`, item 14, for what each answer means.
+
+Registered agents receive the signed-in user's email, which is what `_supervisor_identity` reads (`tool_context.user_id`, then session state). Model Armor, if you want it, must be configured in the agent's own code. Whether the platform passes the identity as expected, and whether `user_content` holds exactly the supervisor's latest message, are **unverified**: `docs/DAY1_CHECKLIST.md`, section C. Deploy once with `--probe on`, ask the agent to run its diagnostic (`probe_context`), then redeploy with `--probe off`.
 
 Sources for the model id (`gemini-3.8-flash`, generally available): https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash

@@ -13,3 +13,6 @@ injectable session factory, and everything specific to grain sales.
 
 All other code in this repository was written for this project. Choose a licence for it before you publish; the adapted portions
 stay under Apache-2.0.
+
+The public receipt QR code uses Segno 1.6.6, distributed under the BSD-3-Clause licence:
+https://github.com/heuer/segno

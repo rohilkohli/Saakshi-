@@ -8,6 +8,8 @@ __pycache__/
 !.env.example
 eval_cache/
 results/
+human_kit/
+scores*.csv
 audit*.jsonl
 node_modules/
 .venv-deployed/

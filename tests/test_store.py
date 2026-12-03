@@ -62,7 +62,8 @@ def clock():
 
 @pytest.fixture(autouse=True)
 def no_store_settings_from_the_shell(monkeypatch):
-    for k in ("SAAKSHI_STORE", "SAAKSHI_STORE_NAMESPACE", "SAAKSHI_FIRESTORE_DATABASE", "SAAKSHI_AUDIT_PATH", "SAAKSHI_ACCESS_CODE"):
+    for k in ("SAAKSHI_STORE", "SAAKSHI_STORE_NAMESPACE", "SAAKSHI_FIRESTORE_DATABASE", "SAAKSHI_AUDIT_PATH",
+              "SAAKSHI_ACCESS_CODE", "SAAKSHI_PUBLIC_URL", "SAAKSHI_TRUSTED_PROXIES"):
         monkeypatch.delenv(k, raising=False)
 
 

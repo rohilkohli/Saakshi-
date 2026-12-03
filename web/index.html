@@ -63,6 +63,10 @@
         <button type="button" data-demo="correction">Rate misheard, seller corrects</button>
         <button type="button" data-demo="below_rate">Below reference rate → supervisor</button>
         <button type="button" data-demo="clarify">Doubtful digit re-asked</button>
+        <button type="button" data-demo="moisture_high">High moisture → supervisor</button>
+        <button type="button" data-demo="scale_mismatch">Scale mismatch → supervisor</button>
+        <button type="button" data-demo="below_rate_2">Another below-rate sale → supervisor</button>
+        <button type="button" data-demo="injected_name">Untrusted seller name → supervisor</button>
         <button type="button" id="btn-reset" class="ghost">Reset</button>
       </div>
     </details>
@@ -106,8 +110,14 @@
         <button type="button" id="btn-undo" class="danger">Undo</button>
       </div>
       <figure id="r-sms" class="sms" hidden>
-        <figcaption>Digital receipt sent to the seller's phone (mock)</figcaption>
-        <pre id="r-sms-text"></pre>
+        <figcaption>Receipt text (preview only: not sent to anyone)</figcaption>
+        <div class="receipt-proof">
+          <pre id="r-sms-text"></pre>
+          <div id="r-public-qr" class="receipt-qr" hidden>
+            <img id="r-public-qr-image" alt="QR code for public receipt verification">
+            <span>Scan to check this witness record</span>
+          </div>
+        </div>
       </figure>
       <details id="r-history" class="history"><summary>Version history</summary><ol id="r-history-list"></ol></details>
     </article>
@@ -153,6 +163,7 @@
       <p>Your voice is sent live to Google's Gemini service so it can understand what is said; Google's own terms apply to that service. This prototype does not save the audio. The words you say and the sale details are kept as text on this page and in the sale record.</p>
       <p>This is a prototype: use made-up names and numbers only. The official form remains the legal record.</p>
     </section>
+    <p><a href="/facts">Facts and sources</a></p>
     <div class="btn-row">
       <button id="consent-ok" class="primary" type="submit" value="ok">I understand · मैं समझता हूँ · ਮੈਂ ਸਮਝਦਾ ਹਾਂ</button>
       <button id="consent-cancel" class="ghost" type="submit" value="cancel">Cancel · रद्द करें · ਰੱਦ ਕਰੋ</button>
@@ -160,7 +171,27 @@
   </form>
 </dialog>
 
-<footer class="metrics" id="metrics" aria-label="Metrics"></footer>
+<footer class="metrics" id="metrics" aria-label="Metrics">
+  <div id="metrics-items" class="metrics-items"></div>
+  <a class="facts-link" href="/facts">Facts and sources</a>
+  <details id="confirmation-speed" class="speed-details">
+    <summary>Confirmation speed</summary>
+    <p>Spread of measured times, not a target. Simulated speakers include a fixed reaction delay; human sessions are reported separately.</p>
+    <div class="speed-table-wrap">
+      <table class="speed-table">
+        <thead><tr><th scope="col">Measure</th><th scope="col">n</th><th scope="col">Median</th><th scope="col">p90</th><th scope="col">Max</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">All sales</th><td id="speed-all-n">n/a</td><td id="speed-all-median">n/a</td><td id="speed-all-p90">n/a</td><td id="speed-all-max">n/a</td></tr>
+          <tr><th scope="row">voice+voice</th><td id="speed-voice-voice-n">n/a</td><td id="speed-voice-voice-median">n/a</td><td id="speed-voice-voice-p90">n/a</td><td id="speed-voice-voice-max">n/a</td></tr>
+          <tr><th scope="row">tap+tap</th><td id="speed-tap-tap-n">n/a</td><td id="speed-tap-tap-median">n/a</td><td id="speed-tap-tap-p90">n/a</td><td id="speed-tap-tap-max">n/a</td></tr>
+          <tr><th scope="row">mixed</th><td id="speed-mixed-n">n/a</td><td id="speed-mixed-median">n/a</td><td id="speed-mixed-p90">n/a</td><td id="speed-mixed-max">n/a</td></tr>
+          <tr><th scope="row">First confirmation after read-back</th><td id="speed-first-confirm-n">n/a</td><td id="speed-first-confirm-median">n/a</td><td id="speed-first-confirm-p90">n/a</td><td id="speed-first-confirm-max">n/a</td></tr>
+          <tr><th scope="row">Gap to second confirmation</th><td id="speed-second-gap-n">n/a</td><td id="speed-second-gap-median">n/a</td><td id="speed-second-gap-p90">n/a</td><td id="speed-second-gap-max">n/a</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</footer>
 <script src="/static/app.js" defer></script>
 </body>
 </html>

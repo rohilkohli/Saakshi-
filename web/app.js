@@ -208,6 +208,16 @@ function renderReceipt() {
   const sms = $('r-sms');
   if (sale.receipt && ['committed', 'undone'].includes(sale.state)) {
     sms.hidden = false; $('r-sms-text').textContent = (sale.state === 'undone' ? 'VOIDED\n' : '') + sale.receipt.text;
+    const qr = $('r-public-qr');
+    const qrImage = $('r-public-qr-image');
+    qr.hidden = !(S.config && S.config.public_url);
+    if (!qr.hidden) {
+      const src = `/r/${encodeURIComponent(sale.receipt.receipt_id)}/qr.svg?c=${encodeURIComponent(sale.receipt.verify_code)}`;
+      if (qrImage.dataset.source !== src) {
+        qrImage.dataset.source = src;
+        qrImage.src = src;
+      }
+    } else qrImage.removeAttribute('src');
   } else sms.hidden = true;
   const hl = $('r-history-list'); hl.replaceChildren();
   (sale.history || []).forEach((h) => hl.appendChild(el('li', null,
@@ -232,10 +242,26 @@ function renderPending() {
 }
 
 function renderMetrics() {
-  const f = $('metrics'); f.replaceChildren();
+  const f = $('metrics-items'); f.replaceChildren();
   const add = (k, v) => { const s = el('span', null, k + ' '); s.appendChild(el('b', null, v)); f.appendChild(s); };
   const sum = S.summary, ct = sum && sum.confirmation_time_s;
   add('Confirmation time', ct && ct.n ? `median ${sec(ct.median)} · p90 ${sec(ct.p90)} · n=${ct.n}` : 'n/a');
+  const byMethod = sum && sum.confirmation_time_by_method || {};
+  const speedRows = [
+    ['speed-all', ct],
+    ['speed-voice-voice', byMethod['voice+voice']],
+    ['speed-tap-tap', byMethod['tap+tap']],
+    ['speed-mixed', byMethod.mixed],
+    ['speed-first-confirm', sum && sum.first_confirm_after_readback_s],
+    ['speed-second-gap', sum && sum.second_confirm_gap_s],
+  ];
+  speedRows.forEach(([id, stats]) => {
+    const hasValues = stats && stats.n > 0;
+    $(`${id}-n`).textContent = hasValues ? String(stats.n) : 'n/a';
+    $(`${id}-median`).textContent = hasValues ? sec(stats.median) : 'n/a';
+    $(`${id}-p90`).textContent = hasValues ? sec(stats.p90) : 'n/a';
+    $(`${id}-max`).textContent = hasValues ? sec(stats.max) : 'n/a';
+  });
   const ses = S.session;
   add('Turn latency', ses && ses.median_turn_latency_s != null ? `median ${sec(ses.median_turn_latency_s)} (${ses.turn_latencies_s.length} turns)` : 'n/a');
   add('Turns', ses && ses.turns != null ? String(ses.turns) : 'n/a');
