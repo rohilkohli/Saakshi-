@@ -279,3 +279,11 @@ def test_the_cli_writes_a_manifest_and_marks_plumbing_runs(monkeypatch, tmp_path
 def test_unknown_noise_weights_are_rejected(capsys):
     with pytest.raises(SystemExit, match="unknown noise condition"):
         R.main(["plan", "--noise-weights", "storm=1"])
+
+
+@pytest.mark.asyncio
+async def test_a_reduced_live_config_fails_the_run_instead_of_quietly_measuring_something_else(synth):
+    run = await one(synth, scenario(), max_config_level=-1)  # the stand-in connects at level 0, which is above -1
+    assert run.final_state == "no_sale" and run.error.startswith("ConfigLevelError") and "reduced config level 0" in run.error
+    ok = await one(synth, scenario(), max_config_level=0)  # the default for the test split: level 0 passes
+    assert ok.error is None and ok.final_state == "committed"

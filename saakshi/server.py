@@ -110,7 +110,8 @@ class ReasonBody(BaseModel):
 class VoiceLimits:
     """Hard stops on what a voice session can cost. A budget alert only warns; these actually end sessions."""
     max_session_s: float = 900.0  # one session never runs longer than this (15 min)
-    inactivity_s: float = 300.0  # no tool call, typed text or end-of-speech marker for this long: the mic is idle, so stop paying for it
+    inactivity_s: float = 90.0  # no tool call, typed text or end-of-speech marker for this long: the mic is idle, so stop paying for it
+    after_sale_s: float = 0.0  # 0 = off. Otherwise end the session this long after a sale is finished (one session per sale keeps the re-billed context small)
     daily_s: float = 7200.0  # total voice seconds per UTC day across sessions (120 min); kept across restarts only with a store
     watch_interval_s: float = 1.0
 
@@ -167,7 +168,7 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
                web_dir: Optional[Path] = None, demo_open: Optional[bool] = None, fake_latency_s: float = 1.0,
                access_code: Optional[str] = None, ws_auth_timeout_s: float = 5.0, max_voice_session_s: Optional[float] = None,
                voice_inactivity_s: Optional[float] = None, daily_voice_minutes: Optional[float] = None,
-               voice_watch_interval_s: float = 1.0, store: Optional[Store] = None,
+               voice_watch_interval_s: float = 1.0, store: Optional[Store] = None, end_after_sale_s: Optional[float] = None,
                on_replaced: Optional[Callable[[], None]] = None) -> FastAPI:
     ls = live_settings or LiveSettings.from_env()
     key = supervisor_key or os.environ.get("SAAKSHI_SUPERVISOR_KEY")
@@ -233,7 +234,8 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
     st.store, st.restore = store, restore_report
     st.limits = VoiceLimits(
         max_session_s=float(max_voice_session_s if max_voice_session_s is not None else env("SAAKSHI_MAX_SESSION_S", 900)),
-        inactivity_s=float(voice_inactivity_s if voice_inactivity_s is not None else env("SAAKSHI_INACTIVITY_S", 300)),
+        inactivity_s=float(voice_inactivity_s if voice_inactivity_s is not None else env("SAAKSHI_INACTIVITY_S", 90)),
+        after_sale_s=float(end_after_sale_s if end_after_sale_s is not None else env("SAAKSHI_END_AFTER_SALE_S", 0)),
         daily_s=60.0 * float(daily_voice_minutes if daily_voice_minutes is not None else env("SAAKSHI_DAILY_VOICE_MINUTES", 120)),
         watch_interval_s=voice_watch_interval_s)
     state_holder["s"] = st
@@ -323,7 +325,8 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
                 "note": "Prototype: synthetic data only. Reference rates are illustrative and unverified. The official form remains the legal record.",
                 "demo_open": st.demo_open, "fake_presets": sorted(FAKE_PRESETS), "access_code_required": bool(st.access_code),
                 "persistence": st.store.kind if st.store else "none",
-                "voice_limits": {"max_session_s": st.limits.max_session_s, "inactivity_s": st.limits.inactivity_s, "daily_s": st.limits.daily_s}}
+                "voice_limits": {"max_session_s": st.limits.max_session_s, "inactivity_s": st.limits.inactivity_s, "daily_s": st.limits.daily_s,
+                                 "after_sale_s": st.limits.after_sale_s}}
 
     # ------------------------------------------------------------------ pages and health
     @app.get("/health")  # Cloud Run reserves some paths ending in "z" (its known-issues page); /healthz 404s there, /health works everywhere
@@ -520,16 +523,29 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
         async def watchdog() -> None:
             """Ends the session when it runs too long, sits idle, or the day's voice allowance is used up."""
             lim = st.limits
+            finished: dict[str, Any] = {"id": None, "at": 0.0}  # the sale this session finished, and when it was first seen finished
             while True:
                 await asyncio.sleep(lim.watch_interval_s)
                 now = time.time()
                 reason = msg = ""
+                if lim.after_sale_s > 0:
+                    sales = st.engine.sale_objects()
+                    last = sales[-1] if sales else None
+                    done = last is not None and last.created_at >= started_at and last.state in (
+                        SaleState.COMMITTED, SaleState.PENDING_APPROVAL, SaleState.DENIED, SaleState.CANCELLED, SaleState.UNDONE)
+                    if not done:
+                        finished.update(id=None, at=0.0)  # a new sale is open: the clock starts again
+                    elif finished["id"] != last.sale_id:
+                        finished.update(id=last.sale_id, at=now)
                 if now - started_at >= lim.max_session_s:
                     reason, msg = "max_session", f"The voice session reached its maximum length ({_mins(lim.max_session_s)}). Start a new one if you need to continue."
                 elif now - last_activity[0] >= lim.inactivity_s:
                     reason, msg = "inactivity", f"The voice session ended after {_mins(lim.inactivity_s)} without sale activity, so an idle microphone does not keep costing money."
                 elif voice_left_today() - (now - started_at) <= 0:
                     reason, msg = "daily_limit", f"The daily voice limit ({_mins(lim.daily_s)}) was reached. It resets at midnight UTC."
+                elif lim.after_sale_s > 0 and finished["id"] is not None and now - finished["at"] >= lim.after_sale_s:
+                    reason, msg = "sale_complete", (f"The sale is finished, so the voice session ended {_mins(lim.after_sale_s)} later to save cost "
+                                                    "(one session per sale). Start a new session for the next sale.")
                 if reason:
                     try:
                         async with send_lock:
@@ -569,7 +585,8 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
                 return
             st.voice_active = True
             started_at = time.time()
-            log.info("voice session started: model=%s backend=%s config_level=%s fake=%s", st.live.model, st.live.backend, session.level, st.fake_live)
+            log.info("voice session started: model=%s backend=%s config_level=%s sdk=%s left_out=%s fake=%s", st.live.model, st.live.backend,
+                     session.level, session.sdk_version, session.dropped or "nothing", st.fake_live)
             touch()
             pump = asyncio.create_task(pump_events(session))
             watch = asyncio.create_task(watchdog())

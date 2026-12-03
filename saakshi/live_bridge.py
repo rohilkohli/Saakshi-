@@ -49,10 +49,16 @@ class LiveSettings:
     silence_duration_ms: int = 700
     prefix_padding_ms: int = 100
     resumption: bool = True
-    compression: bool = False  # sessions are short; avoids an unneeded moving part
+    compression: bool = False  # off by default: a one-sale session rarely reaches the trigger, and a rejected field would drop a whole level
+    compression_trigger_tokens: int = 6000  # Vertex needs a trigger of at least 5,000
+    compression_target_tokens: int = 3000
     tool_behavior: Optional[str] = "BLOCKING"
     greet: bool = True
     max_reconnects: int = 2
+    # How the greeting and the state notes reach a running session. Google's Vertex guidance limits send_client_content to the initial
+    # history and a confirmed bug there pollutes transcripts, so the route is a setting until a live test settles it:
+    #   client_content (as first built) | realtime_text (greeting only; state notes are not sent, the model can call get_receipt_status) | off
+    midsession_text: str = "client_content"
 
     @staticmethod
     def from_env() -> "LiveSettings":
@@ -64,10 +70,33 @@ class LiveSettings:
             diarization=e("SAAKSHI_DIARIZATION", "0") in ("1", "true", "True"),
             silence_duration_ms=int(e("SAAKSHI_SILENCE_MS", "700")),
             tool_behavior=(e("SAAKSHI_TOOL_BEHAVIOR", "BLOCKING") or None),
+            compression=e("SAAKSHI_COMPRESSION", "0") in ("1", "true", "True"),
+            compression_trigger_tokens=int(e("SAAKSHI_COMPRESSION_TRIGGER", "6000")),
+            compression_target_tokens=int(e("SAAKSHI_COMPRESSION_TARGET", "3000")),
+            midsession_text=midsession_mode(e("SAAKSHI_MIDSESSION_TEXT", "client_content")),
         )
         if "SAAKSHI_LANGUAGE_HINTS" in os.environ:
             ls.language_hints = [x for x in e("SAAKSHI_LANGUAGE_HINTS", "").split(",") if x] or None
         return ls
+
+
+MIDSESSION_MODES = ("client_content", "realtime_text", "off")
+
+
+def midsession_mode(value: str) -> str:
+    v = (value or "").strip().lower()
+    if v not in MIDSESSION_MODES:
+        raise ValueError(f"SAAKSHI_MIDSESSION_TEXT must be one of {', '.join(MIDSESSION_MODES)}, not {value!r}")
+    return v
+
+
+def sdk_version() -> str:
+    """The google-genai version actually installed (the deployed image once differed from the one the tests ran on)."""
+    try:
+        from importlib import metadata
+        return metadata.version("google-genai")
+    except Exception:  # noqa: BLE001
+        return "unknown"
 
 
 def make_client(ls: LiveSettings) -> genai.Client:
@@ -100,7 +129,7 @@ def build_live_config(ls: LiveSettings, system_instruction: str, declarations: l
             cfg["session_resumption"] = types.SessionResumptionConfig()
         if ls.compression:
             cfg["context_window_compression"] = types.ContextWindowCompressionConfig(
-                trigger_tokens=100_000, sliding_window=types.SlidingWindow(target_tokens=4_000))
+                trigger_tokens=ls.compression_trigger_tokens, sliding_window=types.SlidingWindow(target_tokens=ls.compression_target_tokens))
     if level <= 1:
         cfg["realtime_input_config"] = types.RealtimeInputConfig(automatic_activity_detection=types.AutomaticActivityDetection(
             start_of_speech_sensitivity=getattr(types.StartSensitivity, f"START_SENSITIVITY_{ls.start_sensitivity}"),
@@ -110,6 +139,28 @@ def build_live_config(ls: LiveSettings, system_instruction: str, declarations: l
         cfg["speech_config"] = types.SpeechConfig(voice_config=types.VoiceConfig(
             prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=ls.voice)))
     return types.LiveConnectConfig(**cfg)
+
+
+def dropped_fields(level: int, ls: LiveSettings) -> list[str]:
+    """What a lower config level took away compared with level 0, in words, so a quiet downgrade is never silent."""
+    out: list[str] = []
+    if level >= 1:
+        if ls.vocabulary:
+            out.append("custom vocabulary")
+        if ls.language_hints:
+            out.append("language hints " + ",".join(ls.language_hints))
+        out.append("transcription mode" + (" and diarization" if ls.diarization else ""))
+        if ls.resumption:
+            out.append("session resumption")
+        if ls.compression:
+            out.append("context window compression")
+        if ls.tool_behavior:
+            out.append(f"tool behaviour {ls.tool_behavior}")
+    if level >= 2:
+        out.append("voice activity settings (sensitivity, silence duration, padding)")
+        if ls.voice:
+            out.append(f"voice {ls.voice}")
+    return out
 
 
 SessionFactory = Callable[[int, Optional[str]], AbstractAsyncContextManager]
@@ -167,6 +218,8 @@ class LiveAgentSession:
         self._tools_this_turn = False
         self._speech_end_ts: Optional[float] = None
         self.level = -1
+        self.dropped: list[str] = []  # what the connected config level left out (empty at level 0)
+        self.sdk_version = sdk_version()
         self.connect_errors: list[str] = []
         self.turn_latencies_s: list[float] = []
         self.tool_ms: list[float] = []
@@ -219,8 +272,11 @@ class LiveAgentSession:
     async def start(self) -> "LiveAgentSession":
         self.started_at = self._clock()
         self.level = await self._open(None)
-        self._emit("setup", config_level=self.level, errors=list(self.connect_errors), model=self.settings.model,
-                   protocol=self.engine.protocol.value)
+        self.dropped = dropped_fields(self.level, self.settings)
+        if self.level > 0:
+            log.warning("Live session connected at REDUCED config level %d; left out: %s", self.level, "; ".join(self.dropped))
+        self._emit("setup", config_level=self.level, dropped=list(self.dropped), errors=list(self.connect_errors), model=self.settings.model,
+                   protocol=self.engine.protocol.value, sdk_version=self.sdk_version)
         self._task = asyncio.create_task(self._receive_loop(), name="saakshi-live-receive")
         if self._greet:
             await self._greeting(OPENING_LINE[self.engine.protocol])
@@ -229,11 +285,15 @@ class LiveAgentSession:
     async def _greeting(self, prompt: str) -> None:
         """Ask the model to speak first. Non-fatal: a text turn sent before any audio might be refused (the docs ask for
         `history_config.initial_history_in_client_content` when seeding history), so fall back to realtime text, then give up quietly."""
-        try:
-            await self.send_text(prompt, interrupt=True)
+        mode = self.settings.midsession_text
+        if mode == "off":
             return
-        except Exception as exc:  # noqa: BLE001
-            self._emit("error", message=f"greeting via client content failed ({type(exc).__name__}); trying realtime text")
+        if mode != "realtime_text":
+            try:
+                await self.send_text(prompt, interrupt=True)
+                return
+            except Exception as exc:  # noqa: BLE001
+                self._emit("error", message=f"greeting via client content failed ({type(exc).__name__}); trying realtime text")
         try:
             if self._session is not None:
                 await self._session.send_realtime_input(text=prompt)
@@ -419,8 +479,9 @@ class LiveAgentSession:
     async def _push_state_note(self, why: str) -> None:
         """Tell the model the authoritative sale state, appended as context without interrupting it."""
         note = self.engine.status_note()
-        self._emit("state_note", why=why, note=note)
-        if self._session is not None:
+        send = self.settings.midsession_text == "client_content"  # realtime text cannot be silent: it would make the model answer
+        self._emit("state_note", why=why, note=note, sent=send)
+        if self._session is not None and send:
             try:
                 await self._session.send_client_content(
                     turns=types.Content(role="user", parts=[types.Part(text=note)]), turn_complete=False)
@@ -431,7 +492,8 @@ class LiveAgentSession:
     def summary(self) -> dict[str, Any]:
         lat = sorted(self.turn_latencies_s)
         return {
-            "config_level": self.level, "connect_errors": self.connect_errors, "turn_latencies_s": [round(x, 3) for x in self.turn_latencies_s],
+            "config_level": self.level, "dropped": self.dropped, "sdk_version": self.sdk_version, "midsession_text": self.settings.midsession_text,
+            "connect_errors": self.connect_errors, "turn_latencies_s": [round(x, 3) for x in self.turn_latencies_s],
             "median_turn_latency_s": round(lat[len(lat) // 2], 3) if lat else None, "tool_ms_max": round(max(self.tool_ms), 3) if self.tool_ms else None,
             "turns": self.turns, "interruptions": self.interruptions, "cancelled_calls": self.cancelled_calls, "reconnects": self._reconnects,
             "cost": self.cost.estimate(), "usage_messages": len(self.usage_log),

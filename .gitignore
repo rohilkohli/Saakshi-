@@ -10,3 +10,4 @@ eval_cache/
 results/
 audit*.jsonl
 node_modules/
+.venv-deployed/

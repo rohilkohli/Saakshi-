@@ -1,9 +1,12 @@
-# What the Cloud Run image needs: the server only, no evaluation code
-google-genai>=2.34
-fastapi>=0.115
-uvicorn[standard]>=0.30
-websockets>=13
-pydantic>=2.7
-httpx>=0.27
-numpy>=1.26
-google-cloud-firestore>=2.20   # optional durable storage (SAAKSHI_STORE=firestore); only imported when it is switched on
+# What the Cloud Run image needs: the server only, no evaluation code.
+# EXACT pins. These are the versions the 1 Dec 2026 image resolved to, and the first live voice tests ran on them (google-genai 3.6.1).
+# The usual dev environment runs google-genai 2.34 because the ADK (supervisor agent) needs <3, so test on these pins too:
+#   scripts/test_deployed_sdk.sh
+google-genai==3.6.1
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+websockets==17.4
+pydantic==2.14.4
+httpx==0.29.0
+numpy==2.5.5
+google-cloud-firestore==2.34.1   # optional durable storage (SAAKSHI_STORE=firestore); only imported when it is switched on

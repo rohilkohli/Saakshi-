@@ -8,7 +8,7 @@ from conftest import FakeClock
 from fake_live import (ApiError, FakeFactory, FakeLiveSession, audio_msg, cancel_msg, go_away_msg, input_tx_msg,
                        interrupted_msg, output_tx_msg, resumption_msg, tool_call_msg, turn_complete_msg, usage_msg)
 from saakshi.engine import SaleEngine
-from saakshi.live_bridge import (BridgeEvent, ConnectError, LiveAgentSession, LiveSettings, build_live_config)
+from saakshi.live_bridge import (BridgeEvent, ConnectError, LiveAgentSession, LiveSettings, build_live_config, dropped_fields)
 from saakshi.models import SaleState
 from saakshi.tools import ToolDispatcher
 
@@ -349,3 +349,95 @@ async def test_a_refused_greeting_falls_back_to_realtime_text_and_never_blocks_t
     s2, *_ = make(FakeFactory([Refuses()]), greet=True)
     await s2.start()  # must not raise
     await s2.stop()
+
+
+# ------------------------------------------------------------------ cost caps, honest levels, how text reaches a running session
+def test_compression_numbers_come_from_the_settings():
+    cfg = build_live_config(LiveSettings(compression=True, compression_trigger_tokens=7000, compression_target_tokens=3500), "s", DECLS("BLOCKING"), 0)
+    assert cfg.context_window_compression.trigger_tokens == 7000 and cfg.context_window_compression.sliding_window.target_tokens == 3500
+    assert build_live_config(LiveSettings(), "s", DECLS("BLOCKING"), 0).context_window_compression is None  # off unless asked for
+    assert LiveSettings().compression_trigger_tokens >= 5000  # Vertex needs at least 5,000
+
+
+def test_the_new_settings_come_from_the_environment_and_a_bad_mode_is_refused(monkeypatch):
+    for k, v in {"SAAKSHI_COMPRESSION": "1", "SAAKSHI_COMPRESSION_TRIGGER": "8000", "SAAKSHI_COMPRESSION_TARGET": "4000",
+                 "SAAKSHI_MIDSESSION_TEXT": "realtime_text"}.items():
+        monkeypatch.setenv(k, v)
+    ls = LiveSettings.from_env()
+    assert ls.compression and ls.compression_trigger_tokens == 8000 and ls.compression_target_tokens == 4000 and ls.midsession_text == "realtime_text"
+    monkeypatch.setenv("SAAKSHI_MIDSESSION_TEXT", "sometimes")
+    with pytest.raises(ValueError, match="SAAKSHI_MIDSESSION_TEXT"):
+        LiveSettings.from_env()
+
+
+def test_dropped_fields_say_what_a_lower_level_took_away():
+    ls = LiveSettings(voice="Despina", compression=True, diarization=True)
+    assert dropped_fields(0, ls) == []
+    d1 = dropped_fields(1, ls)
+    assert "custom vocabulary" in d1 and any(x.startswith("language hints") for x in d1) and "session resumption" in d1
+    assert "context window compression" in d1 and "tool behaviour BLOCKING" in d1
+    d2 = dropped_fields(2, ls)
+    assert set(d1) < set(d2) and any("voice activity" in x for x in d2) and "voice Despina" in d2
+
+
+@pytest.mark.asyncio
+async def test_a_reduced_level_is_reported_in_the_event_the_summary_and_the_log(caplog):
+    f = FakeFactory([FakeLiveSession()], reject={0: ApiError(400, "unknown field")})
+    s, f, eng, _ = make(f)
+    with caplog.at_level("WARNING"):
+        await s.start()
+    assert s.level == 1 and "session resumption" in s.dropped and "REDUCED config level 1" in caplog.text
+    await s.stop()
+    setup = next(e for e in await drain(s) if e.type == "setup")
+    assert setup.data["dropped"] == s.dropped and setup.data["sdk_version"] == s.sdk_version and setup.data["sdk_version"] != ""
+    assert s.summary()["dropped"] == s.dropped and s.summary()["sdk_version"] == s.sdk_version
+
+
+class RecordingSession(FakeLiveSession):
+    def __init__(self):
+        super().__init__()
+        self.content, self.realtime_text = [], []
+
+    async def send_client_content(self, *, turns=None, turn_complete=True):
+        self.content.append((turns.parts[0].text, turn_complete))
+
+    async def send_realtime_input(self, *, text=None, **kw):
+        if text is not None:
+            self.realtime_text.append(text)
+            return
+        return await super().send_realtime_input(**kw)
+
+
+@pytest.mark.asyncio
+async def test_by_default_text_still_goes_through_client_content_as_first_built():
+    sess = RecordingSession()
+    s, f, eng, _ = make(FakeFactory([sess]), greet=True)
+    await s.start()
+    await s._push_state_note("test")
+    assert [tc for _, tc in sess.content] == [True, False] and "greeting" in sess.content[0][0].lower() and sess.content[1][0].startswith("[system]")
+    assert sess.realtime_text == []
+    await s.stop()
+
+
+@pytest.mark.asyncio
+async def test_realtime_text_mode_greets_that_way_and_sends_no_state_notes():
+    sess = RecordingSession()
+    s, f, eng, _ = make(FakeFactory([sess]), greet=True, settings=LiveSettings(midsession_text="realtime_text"))
+    await s.start()
+    await s._push_state_note("test")  # realtime text cannot be silent: it would make the model answer, so no note is sent
+    assert sess.content == [] and len(sess.realtime_text) == 1 and "greeting" in sess.realtime_text[0].lower()
+    await s.stop()
+    note = next(e for e in await drain(s) if e.type == "state_note")
+    assert note.data["sent"] is False and note.data["note"].startswith("[system]")
+
+
+@pytest.mark.asyncio
+async def test_off_mode_sends_neither_greeting_nor_notes_but_typed_text_still_works():
+    sess = RecordingSession()
+    s, f, eng, _ = make(FakeFactory([sess]), greet=True, settings=LiveSettings(midsession_text="off"))
+    await s.start()
+    await s._push_state_note("test")
+    assert sess.content == [] and sess.realtime_text == []
+    await s.send_text("Rate is 2585", interrupt=True)  # something the operator typed is not an automatic message
+    assert sess.content == [("Rate is 2585", True)]
+    await s.stop()

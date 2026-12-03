@@ -108,6 +108,10 @@ class VirtualTime:
 
 
 # ---------------------------------------------------------------------- config
+class ConfigLevelError(RuntimeError):
+    """The Live server accepted only a reduced config: numbers measured that way are not the product's numbers."""
+
+
 @dataclass
 class RunnerConfig:
     virtual_time: bool = False
@@ -125,6 +129,7 @@ class RunnerConfig:
     approver_delay_s: float = 5.0
     save_audio_dir: Optional[str] = None
     seed: int = 1
+    max_config_level: int = 2  # a run whose Live session connected above this level fails (the test split uses 0: no silent downgrade)
     live: LiveSettings = field(default_factory=lambda: LiveSettings(greet=False))
 
 
@@ -378,6 +383,10 @@ class Runner:
             session_factory = oracle_factory(oracle)
         session = LiveAgentSession(dispatcher, cfg.live, session_factory=session_factory, clock=timer, greet=False)
         await session.start()
+        if session.level > cfg.max_config_level:
+            await session.stop()
+            raise ConfigLevelError(f"the Live session connected at reduced config level {session.level} (allowed: {cfg.max_config_level}); "
+                                   f"left out: {'; '.join(session.dropped)}; server said: {'; '.join(session.connect_errors)}")
         lg = EventLog()
         consumer = asyncio.create_task(consume(session, lg, cfg.save_audio_dir is not None))
         noise, snr_target = None, None
@@ -593,6 +602,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--seller-miss", type=float, default=0.0)
     r.add_argument("--reaction-s", type=float, default=1.0)
     r.add_argument("--auto-approve", action="store_true")
+    r.add_argument("--max-config-level", type=int, default=None,
+                   help="fail any run whose Live session connected above this config level (default: 0 for the test split, 2 for dev)")
     r.add_argument("--save-audio", help="directory for the mixed input and the model's spoken output (for listening)")
     r.add_argument("--tts-style", help='optional TTS style prefix, e.g. "Speak quickly like a busy market worker"')
     r.add_argument("--offline-tts", action="store_true", help="use the speech-LIKE stand-in instead of Gemini TTS (plumbing only)")
@@ -620,6 +631,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         noise_file = resample(data.mean(axis=1), int(sr), SR)
     synth = Synthesizer(ns.cache, offline=ns.offline_tts or ns.fake_model and not os.environ.get("GEMINI_API_KEY"), style=ns.tts_style)
     cfg = RunnerConfig(virtual_time=ns.virtual_time, fake_model=ns.fake_model, seller_miss_rate=ns.seller_miss,
+                       max_config_level=ns.max_config_level if ns.max_config_level is not None else (0 if ns.split == "test" else 2),
                        reaction_s=ns.reaction_s, auto_approve=ns.auto_approve, save_audio_dir=ns.save_audio)
     print(plan_text(len(scenarios), ns.protocols))
     summary = asyncio.run(run_batch(scenarios, ns.protocols, synth=synth, cfg=cfg, out_path=Path(ns.out), concurrency=ns.concurrency,

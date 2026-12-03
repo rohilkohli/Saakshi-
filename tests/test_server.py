@@ -431,11 +431,42 @@ def test_limits_come_from_the_environment_and_are_shown_in_config(monkeypatch):
     monkeypatch.setenv("SAAKSHI_INACTIVITY_S", "45")
     monkeypatch.setenv("SAAKSHI_DAILY_VOICE_MINUTES", "30")
     with TestClient(make()) as c:
-        assert c.get("/api/config").json()["voice_limits"] == {"max_session_s": 120.0, "inactivity_s": 45.0, "daily_s": 1800.0}
+        assert c.get("/api/config").json()["voice_limits"] == {"max_session_s": 120.0, "inactivity_s": 45.0, "daily_s": 1800.0, "after_sale_s": 0.0}
         assert c.get("/api/metrics").json()["voice"]["daily_cap_s"] == 1800.0
 
 
 def test_the_defaults_are_conservative():
     from saakshi.server import VoiceLimits
     d = VoiceLimits()
-    assert d.max_session_s == 900 and d.inactivity_s == 300 and d.daily_s == 7200
+    assert d.max_session_s == 900 and d.inactivity_s == 90 and d.daily_s == 7200 and d.after_sale_s == 0
+
+
+def test_a_session_can_end_itself_after_the_sale_is_finished():
+    with fake_app(max_voice_session_s=60, voice_inactivity_s=60, end_after_sale_s=0.6) as c, c.websocket_connect("/ws") as ws:
+        assert start_fake(ws)["type"] == "started"
+        for label in ("statement", "seller_yes", "operator_yes"):
+            ws.send_text(json.dumps({"type": "fake_clip", "label": label}))
+            recv_until(ws, lambda d: d["type"] == "turn_complete")
+        msgs, _ = recv_until(ws, lambda d: d["type"] == "session_limit")
+        assert msgs[-1]["reason"] == "sale_complete" and "one session per sale" in msgs[-1]["message"]
+        assert c.get("/api/state").json()["sales"][0]["state"] == "committed"
+        assert c.get("/api/config").json()["voice_limits"]["after_sale_s"] == 0.6
+
+
+def test_it_does_not_end_the_session_while_a_sale_is_still_open():
+    with fake_app(max_voice_session_s=60, voice_inactivity_s=60, end_after_sale_s=0.4) as c, c.websocket_connect("/ws") as ws:
+        start_fake(ws)
+        ws.send_text(json.dumps({"type": "fake_clip", "label": "statement"}))
+        recv_until(ws, lambda d: d["type"] == "turn_complete")
+        time.sleep(1.2)  # three times the allowance, but the sale is still waiting for the seller
+        ws.send_text(json.dumps({"type": "fake_clip", "label": "seller_yes"}))
+        msgs, _ = recv_until(ws, lambda d: d["type"] in ("turn_complete", "session_limit"))
+        assert msgs[-1]["type"] == "turn_complete"
+
+
+def test_end_after_sale_comes_from_the_environment_and_is_off_by_default(monkeypatch):
+    with TestClient(make()) as c:
+        assert c.get("/api/config").json()["voice_limits"]["after_sale_s"] == 0
+    monkeypatch.setenv("SAAKSHI_END_AFTER_SALE_S", "30")
+    with TestClient(make()) as c:
+        assert c.get("/api/config").json()["voice_limits"]["after_sale_s"] == 30
