@@ -4,7 +4,7 @@ Prototype for the Hack2skill x Google Cloud **Build with Gemini** hackathon, PS 
 
 A Gemini Live voice agent takes a grain sale from the weighbridge operator in Hindi, Punjabi or English, reads it back to the seller **in the numbers people actually say** ("paanch sau", "do hazaar paanch sau pachaasi"; digit by digit if asked), checks it against the reference rate **in code**, and issues a digital receipt (mock) only after **both** sides have confirmed. Rule exceptions (rate below the reference, moisture over the limit, weight that disagrees with the scale) go to a supervisor, who can decide in the web panel or in a Gemini Enterprise agent. Everything lands in a hash-chained audit log.
 
-> **Status, 1 Dec 2026.** Everything here runs and is tested offline (see "Tests"), and a copy is deployed on Cloud Run with Vertex AI and Firestore (`docs/RUNBOOK.md`). On that deployment the REST API, access control, scripted demos, approvals and the audit chain have been checked. **Live voice has run for the first time** (six Gemini Live sessions on Vertex AI; two sales went through two-party confirmation and supervisor approval by voice and tap, see `docs/DAY1_CHECKLIST.md`), but there is no ground truth yet, so speech accuracy, latency and cost under the protocol are not measured. `docs/DAY1_CHECKLIST.md` lists what to verify first, in order. All data is synthetic. The official form remains the legal record.
+> **Status, 3 Dec 2026.** Everything here runs and is tested offline (see "Tests"). A copy from 1 Dec is deployed on Cloud Run with Vertex AI and Firestore (`docs/RUNBOOK.md`); the fixes made on 2 and 3 Dec (SDK pin, cost caps, moisture bands and a paddy rule, speaker-aware statistics, consent notice, typed two-step supervisor approval, native-speaker review sheet) are in the repository and **not deployed yet**. On the deployment the REST API, access control, scripted demos, approvals and the audit chain have been checked. **Live voice has run for the first time** (six Gemini Live sessions on Vertex AI; two sales went through two-party confirmation and supervisor approval by voice and tap, see `docs/DAY1_CHECKLIST.md`), but there is no ground truth yet, so speech accuracy, latency and cost under the protocol are not measured, and nothing has been run on Gemini Enterprise. `docs/DAY1_CHECKLIST.md` lists what to verify first, in order. All data is synthetic. The official form remains the legal record.
 
 > **Project status:** see [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for everything done so far, what is pending and what is not yet proven, and [`docs/IMPROVEMENT_PLAN_2026-12-02.md`](docs/IMPROVEMENT_PLAN_2026-12-02.md) for the ranked plan for the last days before the prototype deadline.
 
@@ -58,6 +58,7 @@ The model **never does arithmetic and never holds state**. It passes the numbers
 | A sale commits only when the seller **and** the operator confirmed the **current version**; a correction voids earlier confirmations; a late "yes" to an old read-back is refused | `engine.record_confirmation` |
 | A doubtful number (a dropped digit) blocks the read-back and forces a re-check | "clarify" flags |
 | A rule exception cannot commit without a supervisor; the operator who took the sale cannot approve it | "approval" flags, `engine.approve` |
+| A decision made through the supervisor chat agent needs a one-time phrase that the server issued and the supervisor types back (the agent has no way to supply it), so text inside a sale cannot approve it | `saakshi/approval_challenge.py`, `engine.request_decision` and `confirm_decision`, `supervisor_agent/` |
 | A barge-in that cancels a tool call cannot create duplicates or false "done": calls are idempotent and the bridge re-sends the authoritative state | `live_bridge._push_state_note` |
 | 60-second undo; every change is a hash-chained, tamper-evident audit entry | `engine.undo`, `saakshi/audit.py` |
 | Sales and the audit chain survive a restart (Firestore, optional). What one operation changed is stored as one unit, never half; only one process at a time can write the record (a newer instance fences the older one). A stored chain that fails verification is never loaded or extended, and a sale left open by a restart is cancelled on the record | `saakshi/store.py`, `engine.restore_from_store` |
@@ -70,12 +71,13 @@ Two protocols come from one engine so the comparison changes only the verificati
 
 | Path | What |
 |---|---|
-| `saakshi/` | engine, rules, tools, prompts, audit, Live bridge, server, stand-in model |
+| `saakshi/` | engine, rules, tools, prompts, read-back, number words, audit, typed-approval text rules, Live bridge, server, stand-in model |
 | `web/` | browser client (vanilla JS, no build step) |
-| `eval/` | scenario generator, noise mixer, Gemini TTS synthesiser, runner, analysis, simulator |
+| `eval/` | scenario generator, noise mixer, Gemini TTS synthesiser, runner, analysis, simulator, native-speaker review sheet |
 | `supervisor_agent/` | Google ADK agent for Gemini Enterprise (`README.md` inside) |
 | `tests/` | pytest suite; `tests/ui/` browser checks (Playwright) |
-| `docs/` | `DAY1_CHECKLIST.md`, `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `BUILD_RESEARCH.md` |
+| `docs/` | `DAY1_CHECKLIST.md`, `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `RULES.md`, `BUILD_RESEARCH.md`, `IMPROVEMENT_PLAN_2026-12-02.md`, `CODING_AGENT_PROMPTS.md`, `research_notes/`, `native_review/` |
+| `scripts/` | `test_deployed_sdk.sh`: runs the tests on the SDK versions the server image installs |
 | `Dockerfile`, `requirements*.txt`, `NOTICE`, `third_party/` | deployment and attribution |
 
 ## Evaluation (what the shortlisting asked for)
@@ -85,6 +87,7 @@ Prove numeric accuracy in loud Punjabi/Hindi market noise (bar: 90%), test live 
 ```bash
 python -m eval.runner plan --n 180 --protocols closed_loop open_loop open_loop_extra_turn   # counts and a cost estimate, calls nothing
 python -m eval.synth audition --n 20                         # clips for a native speaker to check before you trust any Punjabi number
+python -m eval.review_sheet export --out docs/native_review  # the word sheet a Hindi and a Punjabi speaker fill in (see docs/native_review/README.md)
 python -m eval.runner run --split dev --n 24 --out results/dev.jsonl --max-usd 5            # needs a key
 python -m eval.analyze results/dev.jsonl --out results/dev.md
 ```
@@ -93,11 +96,21 @@ Rehearse the whole pipeline without a key using `--fake-model --virtual-time` (a
 
 ## Tests
 
-`pytest -q` runs the whole suite offline (about a minute). It covers the engine and rules, the statistics (cross-checked against scipy and statsmodels), the Live bridge (against a fake session built from the SDK's own message types), the runner (deterministic virtual time), the server (REST, websockets, access control) and the supervisor agent (against the real app in memory). `tests/ui/` drives the real page in Chromium: `npm i playwright`, then `PORT=8099 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server` in one terminal and `node tests/ui/check.js /tmp/out` in another.
+`pytest -q` runs the whole suite offline (about a minute; 542 tests on 3 Dec). It covers the engine and rules, the statistics (cross-checked against scipy and statsmodels), the Live bridge (against a fake session built from the SDK's own message types), the runner (deterministic virtual time), the server (REST, websockets, access control), the typed supervisor approval, the review sheet and the supervisor agent (against the real app in memory). The ADK holds this environment to `google-genai` 2.34, but the server image installs 3.6.1, so also run `scripts/test_deployed_sdk.sh` (516 tests on those versions; it skips the supervisor-agent file, which needs the ADK).
+
+`tests/ui/` drives the real page in Chromium (59 checks). Run `npm i playwright`, `mkdir -p /tmp/out`, then:
+
+```bash
+PORT=8099 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server &
+SAAKSHI_URL=http://127.0.0.1:8099 node tests/ui/check.js /tmp/out                 # the main page (44 checks)
+PORT=8098 SAAKSHI_FAKE_LIVE=1 SAAKSHI_ACCESS_CODE=letmein SAAKSHI_SUPERVISOR_KEY=devkey python -m saakshi.server &
+PORT=8097 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server &
+SAAKSHI_LOCKED_URL=http://127.0.0.1:8098 SAAKSHI_OPEN_URL=http://127.0.0.1:8097 node tests/ui/check_locked.js   # access code and supervisor key (15 checks)
+```
 
 ## What is and is not verified
 
-Verified here: all logic above, the SDK message and config shapes (built from the installed `google-genai` 2.34 types), the ADK agent loads with ADK's own loader, the browser UI in Chromium, and the Firestore store against the real service (write, restore, chain check, voice-use counter). **Not verified, needs a key or a console:** that `gemini-3.8-live` accepts every optional config field (the bridge steps down through three config levels if not), diarization, Hindi and Punjabi number accuracy in noise, real latency and cost, free-tier limits, Gemini Enterprise registration and whether it shows ADK's confirmation prompt, and real-microphone behaviour. See `docs/DAY1_CHECKLIST.md`.
+Verified here: all logic above, the SDK message and config shapes (built from the installed `google-genai` 2.34 types; the suite also passes on 3.6.1, the version the server image installs), the ADK agent loads with ADK's own loader and its typed two-step approval works against the real app in memory, the browser UI in Chromium, and the Firestore store against the real service (write, restore, chain check, voice-use counter). **Not verified, needs a key or a console:** that `gemini-3.8-live` accepts every optional config field (the bridge steps down through three config levels if not, and says what it dropped), diarization, Hindi and Punjabi number accuracy in noise, real latency and cost, free-tier limits, Gemini Enterprise registration, whether it passes the supervisor's identity and only the supervisor's latest message to the agent (the typed approval depends on both) and whether it shows ADK's confirmation prompt, whether the Hindi and Punjabi words are right (nobody has checked them), and real-microphone behaviour. See `docs/DAY1_CHECKLIST.md`.
 
 ## Licence and attribution
 

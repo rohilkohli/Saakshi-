@@ -18,7 +18,33 @@ export SAAKSHI_SUPERVISOR_KEY=$(openssl rand -hex 16)    # printed once at start
 python -m saakshi.server                  # http://127.0.0.1:8080
 ```
 
-Useful settings (all environment variables): `SAAKSHI_MODEL` (default `gemini-3.8-live`), `SAAKSHI_SILENCE_MS` (700), `SAAKSHI_READBACK_STYLE` (`natural`, or `digits` for every digit on its own), `SAAKSHI_LANGUAGE_HINTS` (`hi-IN,pa-IN,en-IN`, empty to disable), `SAAKSHI_DIARIZATION`, `SAAKSHI_TOOL_BEHAVIOR` (`BLOCKING`, empty to omit), `SAAKSHI_AUDIT_PATH` (write the audit chain to a file), `SAAKSHI_CONFIG` (JSON rule overrides, see `saakshi/config.py`), `SAAKSHI_OPERATOR_ID`. For a key-free walkthrough: `SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1`.
+Settings (all environment variables; the defaults are what runs if you set nothing). For a key-free walkthrough: `SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `SAAKSHI_MODEL` | `gemini-3.8-live` | the Live model id |
+| `SAAKSHI_BACKEND` | AI Studio | `vertex` uses Vertex AI (with `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, default `us-central1`) |
+| `SAAKSHI_VOICE` | model default | the model's voice |
+| `SAAKSHI_SILENCE_MS` | 700 | end-of-speech wait |
+| `SAAKSHI_LANGUAGE_HINTS` | `hi-IN,pa-IN,en-IN` | language hints; an empty value disables them |
+| `SAAKSHI_DIARIZATION` | 0 | ask for speaker labels (not honoured as far as is known) |
+| `SAAKSHI_TOOL_BEHAVIOR` | `BLOCKING` | tool behaviour; empty omits the field |
+| `SAAKSHI_READBACK_STYLE` | `natural` | `digits` reads every digit on its own |
+| `SAAKSHI_MIDSESSION_TEXT` | `client_content` | how the greeting and state notes are sent: `client_content` (old behaviour), `realtime_text` (greeting only) or `off` (none). See `DAY1_CHECKLIST.md`, 3b |
+| `SAAKSHI_COMPRESSION`, `_TRIGGER`, `_TARGET` | 0, 6000, 3000 | context-window compression (Vertex minimum trigger is 5,000 tokens) |
+| `SAAKSHI_MAX_SESSION_S` | 900 | longest voice session |
+| `SAAKSHI_INACTIVITY_S` | 90 | end a voice session after this long without speech |
+| `SAAKSHI_END_AFTER_SALE_S` | 0 (off) | end the voice session this many seconds after a sale finishes (one session per sale) |
+| `SAAKSHI_DAILY_VOICE_MINUTES` | 120 | daily cap, counted per UTC day |
+| `SAAKSHI_CONFIG` | none | JSON rule overrides (see `saakshi/config.py`, `docs/RULES.md`) |
+| `SAAKSHI_RULES_DATE` | pinned to 1 Dec 2026 | pick the rule rows in force on this date, for example `2027-04-01` |
+| `SAAKSHI_OPERATOR_ID` | `operator@centre` | the operator identity on new sales |
+| `SAAKSHI_STORE`, `SAAKSHI_STORE_NAMESPACE`, `SAAKSHI_FIRESTORE_DATABASE`, `SAAKSHI_EXIT_WHEN_REPLACED` | memory | Firestore storage and fencing (section 3) |
+| `SAAKSHI_AUDIT_PATH` | none | write the audit chain to a file (cannot be combined with `SAAKSHI_STORE`) |
+| `SAAKSHI_ACCESS_CODE`, `SAAKSHI_SUPERVISOR_KEY` | none, generated | the access code and the supervisor key |
+| `SAAKSHI_DEMO_OPEN`, `SAAKSHI_ALLOW_OPEN`, `SAAKSHI_FAKE_LIVE`, `SAAKSHI_LOG_LEVEL` | off, off, off, `INFO` | local demo switches and logging |
+
+The supervisor agent has its own settings in `supervisor_agent/.env.example`: `SAAKSHI_SERVER_URL`, `SAAKSHI_SUPERVISOR_KEY`, `SAAKSHI_SUPERVISOR_MODEL`, `SAAKSHI_CONFIRM_MODE` (`typed` by default, or `platform`), `SAAKSHI_REQUIRE_CONFIRMATION` (platform mode only) and `SAAKSHI_PROBE`.
 
 `SAAKSHI_DEMO_OPEN=1` lets a browser on the same machine approve without the supervisor key. It is for local demos only.
 
@@ -45,7 +71,7 @@ gcloud run deploy saakshi --source . --region $REGION --service-account $SA --al
 gcloud secrets versions access latest --secret=saakshi-access-code        # the code people type on the page
 ```
 
-Deployed at https://saakshi-731134638234.us-central1.run.app (project `saakshi-920782`; revision `saakshi-00008-52g` as of 1 Dec 2026). The secrets live in Secret Manager (`saakshi-access-code`, `saakshi-supervisor-key`), not in any file. To remove everything: `gcloud run services delete saakshi --region us-central1`.
+Deployed at https://saakshi-731134638234.us-central1.run.app (project `saakshi-920782`; revision `saakshi-00008-52g` as of 1 Dec 2026; the changes of 2 and 3 Dec are not deployed yet). The secrets live in Secret Manager (`saakshi-access-code`, `saakshi-supervisor-key`), not in any file. To remove everything: `gcloud run services delete saakshi --region us-central1`.
 
 Needs billing linked and these APIs enabled: Vertex AI, Cloud Run, Cloud Build, Artifact Registry, Secret Manager, Firestore. `.gcloudignore` keeps tests, docs and the evaluation code out of the upload.
 
@@ -66,7 +92,7 @@ Needs billing linked and these APIs enabled: Vertex AI, Cloud Run, Cloud Build, 
 
 ## 4. The supervisor agent
 
-See `supervisor_agent/README.md` for deploy and registration in a Gemini Enterprise app. In short: deploy the agent with `adk deploy agent_engine`, with `SAAKSHI_SERVER_URL` and `SAAKSHI_SUPERVISOR_KEY` in its `.env`; register it in the app; try "What needs my attention?".
+See `supervisor_agent/README.md` for deploy and registration in a Gemini Enterprise app. In short: deploy the agent with `adk deploy agent_engine`, with `SAAKSHI_SERVER_URL` and `SAAKSHI_SUPERVISOR_KEY` in its `.env`; register it in the app; try "What needs my attention?". A decision takes two typed steps by default (`SAAKSHI_CONFIRM_MODE=typed`): the agent shows a one-time phrase such as `APPROVE SK-0007 4821` and the supervisor types it back as the next message. Deploy once with `SAAKSHI_PROBE=1`, run the diagnostic, then redeploy with it off; `DAY1_CHECKLIST.md` item 14 says what each answer means.
 
 ## 5. Demo video outline (about 100 s)
 
@@ -79,6 +105,8 @@ See `supervisor_agent/README.md` for deploy and registration in a Gemini Enterpr
 Record with a headset, capture the screen and both voices, and keep the notice visible.
 
 ## 6. Plan for the week (solo, about 35 to 40 hours)
+
+**This is the original week plan (30 Nov to 6 Dec).** The current plan, written after the 2 Dec research, is in `IMPROVEMENT_PLAN_2026-12-02.md`, and the remaining work, with ready-made prompts for coding agents, is in `CODING_AGENT_PROMPTS.md`.
 
 | Day | Do | Done when |
 |---|---|---|
@@ -108,3 +136,5 @@ If time runs short, cut in this order: volunteer sessions, sensitivity runs, the
 | New revision will not start; log shows `PermissionDenied`, `NotFound` or `FailedPrecondition` from Firestore | The API is not enabled, the database was not created, or the service account lacks `roles/datastore.user`. The previous revision keeps serving. |
 | Page badge says **replaced: reload**, tools answer "unavailable" | A newer instance took over the stored record (see "One writer at a time"). Reload; if it persists, `gcloud run services describe saakshi` and check only one revision has traffic. |
 | `/api/metrics` shows `storage.restore.status` `chain_broken` or `inconsistent` | The stored chain failed verification (see the runbook note on storage). The server started on a new namespace; the old records are untouched. Do not "fix" them: they are the evidence |
+| The supervisor agent says it cannot tell who you are | The platform did not pass your identity, so the agent refuses every decision on purpose. Use the web panel, and see `DAY1_CHECKLIST.md` item 14 |
+| Typed approval answers "does not name SK-0007" or "cannot tell whether you want to approve or deny" | Put one sale and one verb in the message: `approve SK-0007`. Then type the phrase it shows, exactly, as your next message (two minutes, three tries) |

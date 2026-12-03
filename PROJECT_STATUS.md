@@ -1,6 +1,6 @@
 # Saakshi: project status
 
-**As of 2 December 2026.** The hackathon prototype is due about **6 December 2026** (the event microsite says the prototype window is 30 Nov to 6 Dec; the real deadline will be on the prototype submission form, so check it). This file records everything done so far, what is still open, and what is **not** proven. It is written to be read cold: someone who has seen nothing else should understand the state of the project from this file alone.
+**As of 3 December 2026.** The hackathon prototype is due about **6 December 2026** (the event microsite says the prototype window is 30 Nov to 6 Dec; the real deadline will be on the prototype submission form, so check it). This file records everything done so far, what is still open, and what is **not** proven. It is written to be read cold: someone who has seen nothing else should understand the state of the project from this file alone. Sections 1 to 4 and 6 to 13 were brought up to date on 3 December, after the software fixes that came out of the 2 December research.
 
 ---
 
@@ -9,11 +9,11 @@
 **What it is.** Saakshi (साक्षी, "witness") is a voice agent for grain purchase centres in North India. The weighbridge operator speaks a sale in Hindi, Punjabi or English (often mixed). The agent reads it back to the seller in the numbers people actually say ("paanch sau"), the seller and the operator each confirm, rules run in code, and any exception (rate below the reference rate, moisture above the limit, weight that disagrees with the scale) waits for a supervisor. Every change goes into a hash-chained audit log. The official form remains the legal record; Saakshi is a record aid.
 
 **Where it stands.**
-- The whole system is built, tested (391 automated tests, browser checks) and **running on Google Cloud** (Cloud Run, Vertex AI, Firestore).
+- The whole system is built and tested (542 automated tests in the development environment, 516 on the SDK version the server image installs, 59 browser checks). The version from 1 Dec is **running on Google Cloud** (Cloud Run, Vertex AI, Firestore). The fixes made on 2 and 3 Dec (section 7a) are in the repository but **not deployed yet**.
 - It has had its **first live voice sessions** (1 Dec): the Gemini Live model connected, called the tools correctly, and two sales went through voice confirmation and supervisor approval.
 - The three things the organisers asked us to prove are **not yet proven**. Tooling for them exists; the real measurements have not been run.
 
-**What comes next.** Prove (a) numeric accuracy in loud Hindi and Punjabi noise, (b) live supervisor approvals inside Gemini Enterprise, (c) two-party confirmation speed. A deep-research pass on 2 Dec produced a ranked, hour-by-hour plan for the four days left (section 7 and `docs/IMPROVEMENT_PLAN_2026-12-02.md`).
+**What comes next.** Prove (a) numeric accuracy in loud Hindi and Punjabi noise, (b) live supervisor approvals inside Gemini Enterprise, (c) two-party confirmation speed. A deep-research pass on 2 Dec produced a ranked, hour-by-hour plan for the four days left (section 7 and `docs/IMPROVEMENT_PLAN_2026-12-02.md`). What is left is mostly live work that only the owner can do (section 8, and the table in `docs/CODING_AGENT_PROMPTS.md`), plus optional tools that a coding agent can build from the ready-made prompts in that file.
 
 ---
 
@@ -22,19 +22,22 @@
 | Area | Status | Notes |
 |---|---|---|
 | Idea, submission deck, shortlisting | **Done** | Idea shortlisted; feedback received (section 3) |
-| Deterministic sale engine, rules, audit chain | **Done, tested** | Decimal arithmetic, state machine, idempotent tools |
-| Gemini Live voice path | **Built, ran live once** | First sessions 1 Dec; accuracy, latency and cost under the protocol **not measured** |
+| Deterministic sale engine, rules, audit chain | **Done, tested** | Decimal arithmetic, state machine, idempotent tools. Moisture bands and a paddy rule added 3 Dec; every rule row is illustrative |
+| Gemini Live voice path | **Built, ran live once** | First sessions 1 Dec; SDK now pinned and config fallbacks reported honestly (3 Dec, not deployed); accuracy, latency and cost under the protocol **not measured** |
 | Natural spoken-number read-back (hi / pa / en) | **Built, deployed** | Fixed after the first live test; **not yet heard by a person again**; wording **not yet checked by a native speaker** |
-| Web app (voice, receipt, supervisor panel, trace, metrics) | **Done, deployed** | Access code and supervisor key; browser checks pass |
-| Spend guards (session, idle, daily caps) | **Done, deployed** | Real limits, not just alerts |
+| Native-speaker check of the Hindi and Punjabi words | **Tooling done, nobody has checked** | Review sheet, loader and status gate (3 Dec); needs a Hindi and a Punjabi speaker |
+| Web app (voice, receipt, supervisor panel, trace, metrics) | **Done; 1 Dec version deployed** | Access code and supervisor key; browser checks pass. Consent and voice-AI notice added 3 Dec (not deployed) |
+| Spend guards (session, idle, daily caps) | **Done, deployed; tighter limits in the code** | Real limits, not just alerts. Idle limit 90 s, optional compression and optional end-after-sale are in the code, not deployed |
 | Persistence in Firestore + single-writer fencing | **Done, deployed, verified live** | Survives restarts; checked against the real service |
 | Supervisor approval in the web panel | **Done** | Used on 1 Dec by the owner |
-| Supervisor ADK agent for Gemini Enterprise | **Built, tests pass, NOT deployed, NOT registered** | Biggest open item for claim (b) |
-| Evaluation harness and protocol | **Built, plumbing-tested** | **No real model runs yet** (dev or test split) |
+| Supervisor ADK agent for Gemini Enterprise | **Typed two-step approval built, tests pass; NOT deployed, NOT registered, never run on the platform** | Biggest open item for claim (b) |
+| Evaluation harness and protocol | **Built, plumbing-tested** | Speaker-aware verdicts added 3 Dec. **No real model runs yet** (dev or test split) |
 | 90% numeric accuracy in loud noise | **Not proven** | Needs dev run, freeze, test run, real volunteers |
 | Live supervisor approvals in Gemini Enterprise | **Not proven** | Plus trial, app, probe agent, registration, 10 + 2 trials |
-| Two-party confirmation speed | **Instrumented, no human data** | Per-sale timing is logged; needs real sessions |
+| Two-party confirmation speed | **Instrumented, no human data** | Per-sale timing is logged; the spread view (maximum, parts, voice against tap) is not built |
 | Deep research and improvement plan | **Done (2 Dec)** | Report and six note files in `docs/` |
+| Software fixes from the plan | **Done in the repository (3 Dec), not deployed** | Section 7a |
+| Prompts for coding agents | **Done (3 Dec)** | `docs/CODING_AGENT_PROMPTS.md` |
 | Demo video, submission pack, build-log post | **Not started** | After the proofs |
 
 ---
@@ -44,13 +47,13 @@
 The shortlisting feedback asked the prototype to show:
 
 1. **At least 90% numeric accuracy in loud Punjabi and Hindi mandi noise.**
-   - *Have:* a scenario generator, a noise mixer, a synthetic-speaker pipeline, a runner that measures first-pass and final accuracy, Wilson intervals, and a protocol with the bars declared in advance (`docs/EVAL_PROTOCOL.md`).
-   - *Missing:* every real run. Also real volunteers (including speech raised in noise, the Lombard effect), a native-speaker check of the Punjabi number words, and a cluster-aware pass rule (the research found that a plain interval falsely clears 90% in 5 to 12% of runs with 10 speakers).
+   - *Have:* a scenario generator, a noise mixer, a synthetic-speaker pipeline, a runner that measures first-pass and final accuracy (and refuses a test run at a reduced Live config), and a protocol with the bars declared in advance (`docs/EVAL_PROTOCOL.md`). Since 3 Dec the pass rule allows for speakers: the verdict uses an interval on N divided by a design effect (never below 1.5, estimated from the operator voices), because a plain interval falsely clears 90% in 5 to 12% of runs with 10 speakers. The first-pass result gets its own verdict, and every report has a failures-allowed table and an accuracy-against-noise curve. All declared as dated deviations before any real result.
+   - *Missing:* every real run. Also real volunteers (including speech raised in noise, the Lombard effect) and a native-speaker check of the Hindi and Punjabi number words (the review sheet and its loader exist in `docs/native_review/`, but nobody has used them).
    - *Honest status:* **not demonstrated**. No source gives a published figure for this model on Hindi or Punjabi numbers in noise, so only our own test can carry the claim. The honest result may be "not demonstrated": with about 120 loud synthetic sales, a system that truly scores 95% would pass the bar only about 44% of the time.
 
 2. **Live supervisor approvals in Gemini Enterprise.**
-   - *Have:* an ADK agent (`supervisor_agent/`) with `list_pending_approvals`, `get_sale`, `approve_sale`, `deny_sale` (with ADK's `require_confirmation`) and `daily_summary`; a REST API on the server with a separate supervisor key; self-approval is refused by the server; a ten-trial protocol (`docs/EVAL_PROTOCOL.md`, section 8).
-   - *Missing:* the Gemini Enterprise app, deploying the agent to Agent Runtime, registering it, and recording the trials. Two facts that decide the demo are in no document: whether Gemini Enterprise passes the supervisor's identity to the agent, and whether it shows ADK's approval prompt. The plan tests both on day 1 and builds approval as two typed steps in chat that code checks.
+   - *Have:* an ADK agent (`supervisor_agent/`) whose approvals take two typed steps that code checks (built 3 Dec). `request_approval` or `request_denial` decides nothing and returns a one-time phrase from the server (for example `APPROVE SK-0007 4821`); `confirm_decision` applies the decision only if the supervisor's own next message holds that phrase (same supervisor, same sale version, within two minutes, once). The agent has no parameter for the phrase, so text inside a sale cannot approve it. Also `list_pending_approvals`, `get_sale`, `daily_summary`, a diagnostic tool for the live probe (`SAAKSHI_PROBE=1`), and the older one-step tools with ADK's `require_confirmation` as `SAAKSHI_CONFIRM_MODE=platform`. A REST API on the server with a separate supervisor key; self-approval refused by the server; a ten-trial protocol (`docs/EVAL_PROTOCOL.md`, section 8). Tested offline only.
+   - *Missing:* the Gemini Enterprise app, deploying the agent to Agent Runtime, registering it, and recording the trials. Two facts that decide the demo are in no document and are **still unknown**: whether Gemini Enterprise passes the supervisor's identity to the agent, and whether the agent's `user_content` holds only the supervisor's latest message (the typed check is safe only if it does). The probe tool answers both on day 1; platform mode is the fallback.
    - *Honest status:* **not demonstrated**.
 
 3. **Two-party confirmation speed.**
@@ -76,18 +79,19 @@ The shortlisting feedback asked the prototype to show:
 - **Idempotent tools.** `propose_receipt`, `correct_receipt`, `record_confirmation`, `cancel_receipt`, `undo_receipt`, `get_receipt_status`. A barge-in that cancels a tool call cannot create duplicates or a false "done".
 - **60-second undo.** Every change is a hash-chained audit entry (tamper-evident; verified on request).
 - **Three protocols from one engine** so the evaluation changes only the verification step: `closed_loop` (read-back and two-party confirmation), `open_loop` (single-pass), `open_loop_extra_turn` (a control).
+- **Dated rule rows** (3 Dec; `RULE_ROWS` in `saakshi/config.py`, explained in `docs/RULES.md`): wheat RMS 2026-27 Rs 2,585, wheat RMS 2027-28 Rs 2,610 (from 1 Apr 2027, picked with `SAAKSHI_RULES_DATE`), paddy KMS 2026-27 common grade Rs 2,441. Moisture is a band: for wheat, up to 12% full rate, over 12 to 14% a value cut (about 1% up to 13% and 2% up to 14%, both from a search summary and unverified), over 14% rejected; paddy limit 17%, no cut table found. Anything over the moisture limit still goes to a supervisor, and the flag shows the band and the rupee cut. **Every row is illustrative and none is marked verified.** Paddy Grade A (Rs 2,461) is not modelled.
 
 ### 4.3 The voice path (`saakshi/live_bridge.py`, `prompts.py`, `readback.py`, `numwords.py`)
-- **Live bridge** to Gemini Live (`gemini-3.8-live` on Vertex AI). A three-level config ladder steps down to fewer optional fields if the server rejects one. After a cancelled tool call the bridge re-sends the authoritative state. The greeting failure is non-fatal. It records turn latencies, turn counts and a cost estimate per session.
+- **Live bridge** to Gemini Live (`gemini-3.8-live` on Vertex AI). A three-level config ladder steps down to fewer optional fields if the server rejects one; since 3 Dec it says what was left out (warning log, setup event, session summary) and records the SDK version, and the evaluation runner refuses a test-split run that connected at a reduced level. After a cancelled tool call the bridge re-sends the authoritative state. The greeting failure is non-fatal. It records turn latencies, turn counts and a cost estimate per session. `SAAKSHI_MIDSESSION_TEXT` (`client_content`, the default and the old behaviour; `realtime_text`; `off`) controls the greeting and state notes that Google's Vertex guidance limits to starting history; the default stays until a live check (`docs/DAY1_CHECKLIST.md`, 3b) shows which setting leaves fewer polluted transcripts. The server image pins `google-genai==3.6.1` and the other server packages exactly (`requirements-server.txt`), and `scripts/test_deployed_sdk.sh` runs the suite on those versions.
 - **Prompts** keep the model to its role: pass numbers as heard, never calculate, speak only what tools return, never claim "saved" unless the latest tool result says so, and never fill a field it has not heard.
 - **Natural spoken-number read-back** (changed on 1 Dec after the first live test, see section 5). The read-back is a ready-made script in Hindi (Devanagari), Punjabi (Gurmukhi) and English, built by code from word tables. Example for the standard sale: "बावन क्विंटल चालीस किलो … दो हज़ार पाँच सौ पचासी रुपये प्रति क्विंटल". The model speaks the script word for word, so it cannot form a number word itself or change a figure. Digit-by-digit is read only when someone asks ("ek ek karke"). `SAAKSHI_READBACK_STYLE=digits` restores the first design. Print samples with `python -m saakshi.readback`.
 
 ### 4.4 Server and web app (`saakshi/server.py`, `web/`)
 - **FastAPI server.** `/ws` (voice audio and events), `/ws/events` (live state and trace), a REST API, and a scripted demo mode with a stand-in model (no key needed).
 - **Access control.** An access code protects the voice endpoint (which spends credits) and the sale data. A separate supervisor key protects approvals. WebSocket auth is sent as the **first message**, never in the URL (URLs are written to access logs). The server refuses to listen publicly without an access code.
-- **Spend guards.** Maximum session length 15 min, idle limit 90 s in the code (the live revision `saakshi-00008-52g` still runs the old 5 min until it is redeployed), daily cap 120 min, counted per UTC day and kept across restarts. A hidden browser tab lets go of its connection (an open WebSocket makes Cloud Run bill the instance as always-on).
-- **Browser client** (vanilla JavaScript, no build step). Voice session, receipt panel with the reference-rate line and rupee gap, read-back box (figures plus the Hindi and Punjabi scripts), tap-to-confirm fallback, supervisor panel (with help text for the key), workflow trace, metrics footer (confirmation time, turn latency, turns, cost estimate, audit chain, where records are kept), scripted demos.
-- **Browser checks** (Playwright): 38 checks on the main page and 15 on the locked page, including the access banner, wrong and right codes, the supervisor-key flow, and no horizontal scroll at 390 px.
+- **Spend guards.** Maximum session length 15 min, idle limit 90 s in the code (the live revision `saakshi-00008-52g` still runs the old 5 min until it is redeployed), daily cap 120 min, counted per UTC day and kept across restarts. Optional and **off by default**: ending the voice session a set time after a sale (`SAAKSHI_END_AFTER_SALE_S`) and compressing the Live context (`SAAKSHI_COMPRESSION=1`, trigger 6,000 and target 3,000 tokens). A hidden browser tab lets go of its connection (an open WebSocket makes Cloud Run bill the instance as always-on).
+- **Browser client** (vanilla JavaScript, no build step). Voice session, receipt panel with the reference-rate line (the moisture band and rupee cut when they apply) and rupee gap, read-back box (figures plus the Hindi and Punjabi scripts), tap-to-confirm fallback, supervisor panel (with help text for the key), workflow trace, metrics footer (confirmation time, turn latency, turns, cost estimate, audit chain, where records are kept), scripted demos. Since 3 Dec: a consent and voice-AI notice in English, Hindi and Punjabi before the microphone opens (draft wording, **not checked by a native speaker**), a one-line disclosure that stays visible, and separate switches for echo cancellation, noise suppression and auto gain.
+- **Browser checks** (Playwright): 44 checks on the main page and 15 on the locked page, including the consent dialog, the access banner, wrong and right codes, the supervisor-key flow, and no horizontal scroll at 390 px.
 
 ### 4.5 Persistence and integrity (`saakshi/store.py`)
 - **Firestore** keeps sales, the audit chain, each voice session's measurements, and the daily voice-use counter. Writes are queued and written in the background so tool calls never wait.
@@ -96,14 +100,16 @@ The shortlisting feedback asked the prototype to show:
 - **Single writer.** Cloud Run can run two instances side by side (it did, for 17 minutes, on 1 Dec). Each instance claims a lease document, and every batch it writes is conditional on that lease, so Firestore itself refuses the older instance's writes. The refused instance marks itself replaced, stops taking changes, shows "replaced: reload", and exits (with `SAAKSHI_EXIT_WHEN_REPLACED=1`). Tested with a fake client and against the real Firestore.
 
 ### 4.6 Supervisor path
-- **Web panel**: approve or deny with a note, using the supervisor key.
-- **ADK agent** (`supervisor_agent/agent.py`, model default `gemini-3.8-flash`): identity taken from `tool_context.user_id`, calls the server's REST API with the supervisor key. Loads with ADK's own loader and passes its tests. **Not deployed to Agent Runtime and not registered in Gemini Enterprise.**
+- **Web panel**: approve or deny with a note, using the supervisor key (one step; used on 1 Dec).
+- **Typed two-step approval** (built 3 Dec; server side in `saakshi/engine.py` and `saakshi/approval_challenge.py`, endpoints `POST /api/approvals/{id}/challenge` and `/confirm`). Why: the supervisor agent is a language model, and a seller's name is untrusted text that can try to steer it, so a decision must need something the model cannot produce. Step one decides nothing: if the supervisor's own message names the sale and clearly says approve or deny (one sale, no negation), the server returns a one-time phrase with four random digits. Step two applies the decision only if the supervisor's next message holds that exact phrase, from the same supervisor (identity compared case-insensitively), for the same sale version, within 120 seconds, once; three wrong tries burn it. The code is never written to the audit log; issued, refused and decided-by-typed-confirmation entries are, with caps so a looping caller cannot fill the log. The server refuses the operator who took the sale (it does not even issue a phrase), refuses a confirmation message over 300 characters (a copy of a whole conversation would contain the phrase), and accepts digits typed in Devanagari, Gurmukhi or Arabic-Indic script. The Hindi and Punjabi approve and deny words are a starting point with no native review.
+- **ADK agent** (`supervisor_agent/agent.py`, model default `gemini-3.8-flash`): identity taken from `tool_context.user_id` (then session state); the tools refuse to act when the platform does not say who the supervisor is. In `typed` mode (the default) `confirm_decision` has no parameter for the phrase: it forwards ADK's read-only `tool_context.user_content`, and fails closed when that holds no text. `platform` mode keeps the one-step tools with ADK's `require_confirmation` (the two cannot be combined on one tool, because ADK resumes a confirmed call with the confirmation response as the user message; from reading the ADK 2.15 source, not run against Gemini Enterprise). `SAAKSHI_PROBE=1` adds an administrator diagnostic (`probe_context`) for the day-1 checks. Loads with ADK's own loader and passes its tests. **Not deployed to Agent Runtime, not registered in Gemini Enterprise, and never run there.**
+- **A fixed bug**: an approval id that named nothing used to fall back to "the latest pending sale", so a mistyped id could decide a different sale. It is now a not-found error.
 
 ### 4.7 Evaluation harness (`eval/`) and protocol (`docs/EVAL_PROTOCOL.md`)
 - **Scenarios** (seeded): Hindi, Punjabi and Hinglish; rates and weights from realistic ranges; 70% clean, 10% each below-rate, over-moisture and scale-mismatch; 15% with a mid-sentence self-correction; rates spoken as natural numbers, in the "hundreds" style, or digit by digit. A unit test checks that the engine flags exactly the seeded violations.
 - **Audio**: Gemini TTS voices for the speakers; procedural noise (quiet, market 10 dB, market 5 dB, TV 5 dB) mixed at a stated SNR on speech-active frames.
 - **Runner**: real-time audio injection, a simulated seller that answers from the engine's state (with an optional miss rate), paired runs of the same audio under each protocol, a cost cap (`--max-usd`), resumable batches, a stand-in model with virtual time for plumbing tests.
-- **Analysis**: Wilson intervals, exact McNemar test, paired bootstrap; verdicts PASS / INCONCLUSIVE / BELOW. Hypotheses declared before any result: **H1** closed loop reduces wrong committed records by at least 10 points against open loop; **H2** numeric accuracy per sale (all three numbers right) in three populations: quiet at least 95%, noisy at least 90%, loud at least 90%; **H3** median turn latency at most 2.0 s and cost per receipt at most Rs 9; **H4** every seeded violation escalated, at most 10% false escalations.
+- **Analysis**: Wilson intervals, exact McNemar test, paired bootstrap; verdicts PASS / INCONCLUSIVE / BELOW. Hypotheses declared before any result: **H1** closed loop reduces wrong committed records by at least 10 points against open loop; **H2** numeric accuracy per sale (all three numbers right) in three populations: quiet at least 95%, noisy at least 90%, loud at least 90%, judged on an interval that allows for speakers (3 Dec deviation: Wilson on N divided by a design effect estimated from the operator voices and never below 1.5; the plain verdict and a speaker-block bootstrap are printed beside it, with a warning below 8 voices); **H3** median turn latency at most 2.0 s and cost per receipt at most Rs 9; **H4** every seeded violation escalated, at most 10% false escalations. Every report also shows the first-pass verdict beside the final one, a failures-allowed table and an accuracy-against-noise curve, and at the top whether a native speaker has checked the Hindi and Punjabi words (with a warning not to report those results if not).
 - **Read-back number fidelity** (replaced the earlier digit-only score): of the figures the record holds, the share the agent actually said, as numerals, number words or digits.
 - **Status**: tested end to end against the stand-in model. **No dev or test run against the real model has been made.**
 
@@ -111,8 +117,13 @@ The shortlisting feedback asked the prototype to show:
 - **Cloud Run service `saakshi`**, region `us-central1`, one instance (min = max = 1), 1 CPU, 512 MiB, 60-minute request timeout, running as a dedicated service account. Live URL: https://saakshi-731134638234.us-central1.run.app (the page asks for the access code). Current revision: `saakshi-00008-52g`.
 - **Vertex AI** for the model (no API key stored anywhere). **Firestore** (`(default)` database, `us-central1`). **Secret Manager** holds `saakshi-access-code` and `saakshi-supervisor-key` (read them in the console: Security, Secret Manager, the secret, Versions, View secret value; **never commit them**).
 - **Billing**: linked, with a budget alert of Rs 5,000 (an alert only; the actual caps are the app's own spend guards).
+- **What is deployed**: revision `saakshi-00008-52g` from 1 Dec. Nothing from 2 and 3 Dec (SDK pin, honest ladder, cost caps, rules, consent notice, typed approval endpoints) has been deployed. Redeploy deliberately, after deciding; it also changes the live idle limit from 5 minutes to 90 seconds.
 - **Settings**: `SAAKSHI_BACKEND=vertex`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=us-central1`, `SAAKSHI_STORE=firestore`, `SAAKSHI_EXIT_WHEN_REPLACED=1`; the two secrets are mounted from Secret Manager.
 - **Revisions on 1 Dec**: 1 to 4 deployed the first working version (in memory); 5 added Firestore and the spend guards; 6 added fencing, kept session records, supervisor-key help; 7 added session logging and fixed the zero-placeholder tool schema; 8 added the natural spoken-number read-back. Recipe: `docs/RUNBOOK.md`.
+
+### 4.9 Review tooling and prompts for coding agents (3 Dec)
+- **Native-speaker review** (`eval/review_sheet.py`, `docs/native_review/`): `export` writes a CSV and a printable page of about 340 rows (every Hindi and Punjabi number word 0 to 99, with the forms the author is least sure of marked; units, labels and flag sentences; six whole read-backs to read aloud; the consent text; the supervisor approve and deny words; and open questions about how people say 1.5, 2.5, three quarters and a rate). `check` shows what a returned sheet says. `apply` loads a finished 0 to 99 table for one language into `saakshi/numwords.py` and records the reviewer in `saakshi/numwords_review.json`, refusing blanks, SKIPs, multi-word or duplicate corrections and stale sheets. Until a reviewer is recorded, every evaluation report warns not to report that language's results. **Nobody has reviewed anything yet.**
+- **Prompts for coding agents** (`docs/CODING_AGENT_PROMPTS.md`): a shared preamble with hard rules and the test commands for both environments, and 14 self-contained tasks (A1 to A5 tools for the three claims, B1 to B3 trust and packaging, C1 to C4 behaviour changes that wait for the dev run, D1 and D2 optional offline checks), a review prompt, a table of what is already done and a table of what only the owner can do.
 
 ---
 
@@ -138,8 +149,8 @@ Evidence read from Cloud Monitoring and the stored audit trail (not from memory)
 
 ## 6. Quality checks
 
-- **391 automated tests pass** (engine, rules, statistics cross-checked against scipy and statsmodels, Live bridge against a fake session built from the SDK's own types, runner with virtual time, server REST and WebSockets, store with a fake Firestore, read-back, number words, supervisor agent).
-- **Browser checks pass** (38 + 15), see 4.4.
+- **542 automated tests pass in the development environment** (google-genai 2.34 and the ADK) **and 516 on the SDK version the server image installs** (google-genai 3.6.1; the 26 supervisor-agent tests need the ADK, which holds the development environment to google-genai below 3). They cover the engine, the rules (including the moisture bands), the statistics cross-checked against scipy and statsmodels (including the speaker-aware interval), the Live bridge against a fake session built from the SDK's own types, the runner with virtual time, server REST and WebSockets, the store with a fake Firestore, read-back, number words, the review sheet, the typed approval (text rules, engine, HTTP, and agent flows including injection, no text, a pasted transcript and wrong codes) and the supervisor agent.
+- **Browser checks pass** (44 + 15), see 4.4.
 - **Against the real service** (read-only or in throwaway namespaces, cleaned afterwards): Firestore write, restore and chain verification; single-writer fencing (8 of 8 checks); the live service restored the owner's two voice sales across revisions with the chain intact; health, config, spend-guard values, access control, scripted demos, impact and reference lines.
 - **What none of this proves**: how the live model *speaks* the new read-back, speech accuracy in noise, real latency, real cost per receipt, Gemini Enterprise behaviour. The sandbox used to build this cannot open WebSockets, so live voice can only be tested by a person with a microphone.
 
@@ -176,38 +187,60 @@ Six research strands were run and synthesised into one ranked plan: `docs/IMPROV
 
 Day plan: probes on Wednesday 2 Dec, build and dev run Thursday to Friday, tests and recordings Saturday, packing Sunday 6 Dec, with a cut line if time runs short (skip the open-loop arm, record 5 approvals instead of 10, use two volunteer pairs). Details: the report.
 
+### 7a. What was done on 3 December
+
+The software moves from the plan that could be made in the repository were made on 3 Dec. Nothing was deployed and nothing was measured against the real model.
+
+| Move | State on 3 Dec |
+|---|---|
+| 1 Start Gemini Enterprise and probe it | **Not started** (needs the owner's console and accounts). The probe tool and the checklist are ready. |
+| 2 Fix the accuracy rule before the test run | **Done in code and protocol** (dated deviations). The tag at the freeze is still to be made. |
+| 3 Match the Live session to Google's guidance | **Mostly done in code**: SDK pinned, honest ladder, runner refusal, cost caps (compression and end-after-sale off by default). Mid-session text still defaults to the old behaviour until the live check. Not deployed. |
+| 4 Native speakers check the number words | **Tooling done** (review sheet, loader, status gate). Nobody has reviewed anything yet. |
+| 5 Typed two-step approval | **Done in code and tested offline.** Not deployed, never run on Gemini Enterprise. |
+| 6 Dev run, read the failures, freeze | **Not started** (needs a key and money). |
+| 7 Sessions with real people and loudspeaker noise | **Not started.** A kit (cards, scoring sheet, importer) is task A2 in `docs/CODING_AGENT_PROMPTS.md`. |
+| 8 Record the supervisor trials | **Not started.** A trial recorder is task A5. |
+| 9 Confirmation speed as a spread | **Partly**: per-sale timing is logged and the footer shows median and p90. The spread view (maximum, parts, voice against tap, typed baseline) is task A1. |
+| 10 Frozen test run, analysis, submission pack | **Not started.** An evidence-table generator is task B3. |
+
+Also done: dated rule rows with the moisture bands and a paddy rule (`docs/RULES.md`), a consent and voice-AI notice before the microphone opens, the fixed approval-id bug (4.6), and the prompts for coding agents.
+
 ---
 
 ## 8. Pending work
 
+Legend: [x] done in the repository (not necessarily deployed), [~] partly done, [ ] not done. Items marked **(owner)** need the owner's accounts, money, microphone or other people. The rest can be built by a coding agent from `docs/CODING_AGENT_PROMPTS.md`.
+
 ### A. Must do to support the three claims (see the ten moves above)
-- [ ] Gemini Enterprise: billing alert, APIs, 30-day Plus trial, global app, probe agent (who is the user? does the approval prompt show? can it call our server and the model?).
-- [ ] Deploy the supervisor agent to Agent Runtime (update in place with `--agent_engine_id`), register it, and build the typed two-step approval with a server-side single-use challenge.
-- [ ] Record 10 approval trials and 2 refusal trials (operator self-approval refused; an instruction hidden in a seller name ignored).
-- [ ] Dev run (about 24 scenarios, closed and open loop), read the failures, apply the decision rules, **freeze** (tag the code), then run the **test split once**.
-- [ ] Real-people sessions with loudspeaker noise; measure accuracy and confirmation time together.
-- [ ] Native-speaker check of the Hindi and Punjabi number words and read-back wording (an independent library disagreed with our Punjabi table on 34 of 100 words: a list to check, not proof of errors).
-- [ ] Add a dated deviation to `docs/EVAL_PROTOCOL.md` and update `eval/analyze.py` for the cluster-aware interval, failures-allowed table, first-pass verdict and accuracy-versus-noise curve **before** the test run.
+- [ ] **(owner)** Gemini Enterprise: billing alert, APIs, 30-day Plus trial, global app, probe agent (who is the user? does `user_content` hold only the latest message? can the agent call our server and the model?). Ask the organisers the credit and format questions first (section 10).
+- [~] Deploy the supervisor agent to Agent Runtime (update in place with `--agent_engine_id`) and register it. The typed two-step approval with a server-side single-use challenge is **built and tested offline**; a deploy script and a probe sheet are task A3. **(owner)** to run them.
+- [ ] **(owner)** Record 10 approval trials and 2 refusal trials (operator self-approval refused; an instruction hidden in a seller name ignored). A trial recorder is task A5.
+- [ ] **(owner)** Dev run (about 24 scenarios, closed and open loop), read the failures, apply the decision rules, **freeze** (tag the code), then run the **test split once**.
+- [ ] **(owner)** Real-people sessions with loudspeaker noise; measure accuracy and confirmation time together. A kit is task A2.
+- [~] Native-speaker check of the Hindi and Punjabi number words and read-back wording (an independent library disagreed with our Punjabi table on 34 of 100 words: a list to check, not proof of errors). The review sheet and loader are done. **(owner)** to send them to a Hindi speaker and a Punjabi speaker (`docs/native_review/README.md`).
+- [x] A dated deviation in `docs/EVAL_PROTOCOL.md` and the matching change in `eval/analyze.py` for the speaker-aware interval, failures-allowed table, first-pass verdict and accuracy-versus-noise curve. (The tag at the freeze is still to be made.)
 
 ### B. Live-session fixes the research found
-- [ ] **Pin the SDK**: `requirements-server.txt` asks for `google-genai>=2.34` (unpinned) while tests use 2.34.0, so the deployed image may run a newer SDK than the one tested (an inference to verify).
-- [ ] Make the config ladder honest: never silently drop settings (for example tool behaviour), refuse to run the test split above level 0, and test `pa` against `pa-IN`.
-- [ ] Stop mid-session `send_client_content` on Vertex (the greeting and state notes); Google's Vertex guidance restricts it and a confirmed bug pollutes transcripts.
+- [x] **Pin the SDK**: `requirements-server.txt` has exact pins (google-genai 3.6.1, the versions the first live tests ran on); `scripts/test_deployed_sdk.sh` tests on them.
+- [x] Make the config ladder honest: it reports what was left out and the SDK version, and the runner refuses the test split above level 0. **(owner)** still to test `pa` against `pa-IN` on a live connection (`docs/DAY1_CHECKLIST.md`, item 1).
+- [~] Mid-session `send_client_content` on Vertex (the greeting and state notes): the switch `SAAKSHI_MIDSESSION_TEXT` is built and the default is unchanged. **(owner)** to count polluted transcripts with each setting (`docs/DAY1_CHECKLIST.md`, 3b) and then change the default.
 - [~] Cost caps: **in the code, not deployed.** Idle limit is now 90 s (was 300 s). Compression (`SAAKSHI_COMPRESSION=1`, trigger 6,000 / target 3,000 tokens) and one Live session per sale (`SAAKSHI_END_AFTER_SALE_S`) are built and off by default until they have been tried live.
 
 ### C. Rules and data corrections
-- [ ] Moisture is not a single limit. A Food Corporation of India letter for RMS 2024-25 (opened by the researchers) says 12% base, 12 to 14% accepted at a discount, above 14% rejected; no 2026 change to moisture was found. `saakshi/config.py` treats 12% as one limit.
-- [ ] Add paddy (MSP for 2026-27: common Rs 2,441, Grade A Rs 2,461; moisture 17% is news-supported, not read in an official letter) and a dated rules table with sources.
-- [ ] Wheat MSP confirmed from news reports of the Cabinet decisions (the PIB pages could not be opened): Rs 2,585 (RMS 2026-27) and Rs 2,610 (RMS 2027-28). The config is wheat-only and labelled 2026-27; the latest procurement season before the demo was paddy.
+- [x] Moisture is a band, not a single limit (wheat: 12% base, 12 to 14% accepted at a discount, above 14% rejected, per a Food Corporation of India letter for RMS 2024-25; no 2026 change to moisture was found). Built; the cut percentages are unverified.
+- [x] Paddy (MSP for 2026-27: common Rs 2,441; moisture 17% is news-supported, not read in an official letter) and a dated rules table with sources (`docs/RULES.md`). Paddy Grade A (Rs 2,461) is not modelled.
+- [x] Wheat MSP from news reports of the Cabinet decisions (the PIB pages could not be opened): Rs 2,585 (RMS 2026-27) and Rs 2,610 (RMS 2027-28, picked with `SAAKSHI_RULES_DATE`).
+- [ ] **(owner)** Read the official notifications and mark a row `verified` only for what you read. Ask the organisers which crop and season the demo should use (the current season in December is paddy; the default sale is wheat).
 
 ### D. Trust and compliance (lower priority, from the research)
-- [ ] Consent and AI-disclosure screen in English, Hindi and Punjabi (no audio is stored; an in-memory transcript list exists).
-- [ ] Public receipt-verification page with QR and hash proof, labelled "not the J-form"; mock SMS marked "not sent".
-- [ ] Confirmation-speed view (p50, p90, maximum) with a typed-entry baseline.
+- [x] Consent and AI-disclosure notice in English, Hindi and Punjabi before the microphone opens (no audio is stored; an in-memory transcript list exists). The Hindi and Punjabi wording awaits a native check.
+- [ ] Public receipt-verification page with QR and hash proof, labelled "not the J-form"; mock SMS marked "not sent" (task B1). A "Facts and sources" page (task B2).
+- [ ] Confirmation-speed view (median, p90, maximum, parts, voice against tap) with a typed-entry baseline (task A1).
 
 ### E. Packaging
-- [ ] Demo video (outline in `docs/RUNBOOK.md`), submission pack, LinkedIn build log tagged `#BuildwithGemini`.
-- [ ] Rotate the supervisor key before the demo, set `min_instances` only while recording, budget alert on, reminder to end the Gemini Enterprise trial before it bills.
+- [ ] **(owner)** Demo video (outline in `docs/RUNBOOK.md`), submission pack, LinkedIn build log tagged `#BuildwithGemini`. An evidence table with wording that does not overreach is task B3.
+- [ ] **(owner)** Rotate the supervisor key before the demo, set `min_instances` only while recording, budget alert on, reminder to end the Gemini Enterprise trial before it bills.
 
 ### F. Deliberately not built now (and why)
 Second live recogniser (no evidence it helps numbers; false alarms could outnumber catches), push-to-talk (only if the dev run shows false interruptions), speaker diarization (documented as unsupported for this model; weak for attributing a "yes"), real SMS or WhatsApp (needs DLT registration, 1 to 3 weeks), seller-phone confirmation (conflicts with "no smartphone for the farmer"), Workflow Builder approvals, A2A on Cloud Run (contingency only), self-hosted Indic ASR or Bhashini (proof-of-concept access only).
@@ -217,14 +250,15 @@ Second live recogniser (no evidence it helps numbers; false alarms could outnumb
 ## 9. Known gaps, risks and things not verified
 
 - **Live behaviour of the new read-back**: whether the model speaks the right language's script word for word, and whether it avoids turning words back into digits, is untested until someone speaks to it.
-- **Gemini Enterprise specifics** (identity field, approval prompt rendering, trial quota, credit coverage): documented ambiguously; only a real session settles them.
-- **Number words are unaudited**: the same tables write the test script, the read-back and the scorer, so one wrong entry could hide itself. Needs a native-speaker audit and an independent parser.
+- **Gemini Enterprise specifics** (identity field, whether `user_content` holds only the supervisor's latest message, approval prompt rendering, trial quota, credit coverage): documented ambiguously; only a real session settles them. The typed approval has been tested only against a stand-in for the platform's inputs.
+- **Number words are unaudited**: the same tables write the test script, the read-back and the scorer, so one wrong entry could hide itself. The review tooling is built and nobody has used it; every evaluation report says so at the top until a reviewer is recorded. Needs a native-speaker audit and an independent parser.
 - **Numeric accuracy in noise**: no published figure; mandi noise level unmeasured (the nearest data point is a roadside average of 72.9 dB(A) at a Delhi mandi); Lombard-effect direction for this model unknown.
 - **Cost per receipt**: about US$0.17 per two-minute session (upper bound) suggests the Rs 9 bar needs short, one-sale sessions with context compression. Check the real bill in Billing.
 - **Credits**: not confirmed whether the hackathon credit covers Gemini Enterprise; free-trial subscriptions are not eligible for prepaid credits (Google release note, 5 Nov 2026).
-- **Reference rates** come from news reports and are labelled illustrative and unverified; the official form is the legal record.
+- **Reference rates** come from news reports and are labelled illustrative and unverified (`docs/RULES.md`); the official form is the legal record.
 - **Sandbox limits**: this environment cannot open WebSockets, so all live voice testing needs a person.
 - **Usage limits**: the account's 5-hour usage limit was hit twice on 2 Dec during research; plan heavy work around it.
+- **Freeze rule**: after the freeze tag, `live_bridge.py`, `prompts.py`, `rules.py`, `config.py`, `readback.py`, `numwords.py` and `tools.py` must not change, because they decide what the test measures. The optional behaviour changes (group C in `docs/CODING_AGENT_PROMPTS.md`) have to be made before the tag.
 
 ## 10. Questions for the organisers (Hack2skill) and decisions for the owner
 
@@ -232,6 +266,7 @@ Second live recogniser (no evidence it helps numbers; false alarms could outnumb
 - If registration in Gemini Enterprise is blocked, is a clearly labelled ADK Web demo of the same approvals acceptable?
 - What is the exact prototype deadline and submission format (video length, repository link, write-up)?
 - The submitted deck says numbers are read back "digit by digit"; the build now reads natural numbers and gives digits on request. The deck also says the client is a React app (the build is vanilla JavaScript), mentions Model Armor and optional LiveKit or Pipecat (not built), and an ADK agent on Agent Runtime registered in Gemini Enterprise (not yet). **Decide how to describe these in the final write-up.**
+- Which of the optional tasks in `docs/CODING_AGENT_PROMPTS.md` to hand to coding agents, and in what order (its section 4 suggests one).
 - **Repository:** https://github.com/rohilkohli/Saakshi- (public). It contains no secrets: the access code and supervisor key live only in Secret Manager. The live service URL and the Google Cloud project id do appear in the docs; the service itself needs the access code.
 
 ---
@@ -243,6 +278,7 @@ Second live recogniser (no evidence it helps numbers; false alarms could outnumb
 - **30 Nov to 1 Dec**: the whole prototype built offline (engine, bridge, server, client, evaluation harness, supervisor agent, docs) with tests.
 - **1 Dec**: Google Cloud login, new project, billing and budget alert, first Cloud Run deployment on Vertex AI; WebSocket access redesign (code in the first message, not the URL); claims audit against the deck; H2 aligned to the deck's three populations; spend guards; Firestore persistence; single-writer fencing; first live voice sessions; zero-placeholder fix; natural spoken-number read-back (revision 8).
 - **2 Dec**: deep research (six strands) and the improvement plan; this status file; the project pushed to GitHub.
+- **3 Dec**: the software fixes from the plan made in the repository (SDK pin and honest config ladder, cost caps, moisture bands and paddy rule with a dated rules table, speaker-aware H2 statistics, consent notice, typed two-step supervisor approval, native-speaker review sheet); this file refreshed; `docs/CODING_AGENT_PROMPTS.md` written.
 
 ---
 
@@ -251,12 +287,18 @@ Second live recogniser (no evidence it helps numbers; false alarms could outnumb
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt          # soundfile needs libsndfile: apt install libsndfile1
-pytest -q                                    # about a minute, offline
+pytest -q                                    # about a minute, offline; includes the supervisor-agent tests, which need the ADK
+scripts/test_deployed_sdk.sh                 # the same suite on the SDK the server image installs (google-genai 3.6.1); builds .venv-deployed
 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server    # http://127.0.0.1:8080, no key needed
 python -m saakshi.readback                   # print sample read-backs in the three languages
+python -m eval.review_sheet export --out docs/native_review   # regenerate the native-speaker review sheet
 ```
 
+Browser checks (Playwright, in `tests/ui/`; they need `npm i playwright`): start the servers and run the two scripts as in the README "Tests" section.
+
 With a Gemini key: `GEMINI_API_KEY=... python -m saakshi.server`, or on Vertex: `SAAKSHI_BACKEND=vertex GOOGLE_CLOUD_PROJECT=... python -m saakshi.server`. Deploy recipe, secrets, Firestore, fencing, costs and troubleshooting: `docs/RUNBOOK.md`. First-day checks that need a real key or console: `docs/DAY1_CHECKLIST.md` (it now starts with what the first live sessions already showed). Evaluation commands and the declared protocol: `docs/EVAL_PROTOCOL.md`.
+
+Settings added on 2 and 3 Dec (all environment variables): `SAAKSHI_CONFIRM_MODE` (`typed` by default, or `platform`) and `SAAKSHI_PROBE` for the supervisor agent; `SAAKSHI_MIDSESSION_TEXT`, `SAAKSHI_COMPRESSION`, `SAAKSHI_COMPRESSION_TRIGGER`, `SAAKSHI_COMPRESSION_TARGET`, `SAAKSHI_END_AFTER_SALE_S` and `SAAKSHI_INACTIVITY_S` for the Live session and the cost caps; `SAAKSHI_RULES_DATE` to pick the rule rows in force. The full list with defaults is in `docs/RUNBOOK.md`, section 2.
 
 **Running locally against the same Google project takes over the real service's record.** Set `SAAKSHI_STORE_NAMESPACE=dev-yourname` for local runs.
 
@@ -264,15 +306,16 @@ With a Gemini key: `GEMINI_API_KEY=... python -m saakshi.server`, or on Vertex: 
 
 | Path | What |
 |---|---|
-| `saakshi/` | engine, models, rules, tools, prompts, read-back, number words, audit, store, Live bridge, server, stand-in model, costs, config |
+| `saakshi/` | engine, models, rules, tools, prompts, read-back, number words, audit, typed-approval text rules (`approval_challenge.py`), store, Live bridge, server, stand-in model, costs, config |
 | `web/` | browser client (vanilla JavaScript, no build step) |
-| `eval/` | scenario generator, noise mixer, TTS synthesiser, runner, analysis, simulator, number-fidelity scorer |
+| `eval/` | scenario generator, noise mixer, TTS synthesiser, runner, analysis, simulator, number-fidelity scorer, native-speaker review sheet tool (`review_sheet.py`) |
 | `supervisor_agent/` | Google ADK agent for Gemini Enterprise (`README.md` inside) |
-| `tests/` | pytest suite (391 tests) and `tests/ui/` Playwright browser checks |
-| `docs/` | `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `DAY1_CHECKLIST.md`, `BUILD_RESEARCH.md`, `IMPROVEMENT_PLAN_2026-12-02.md`, `research_notes/` |
+| `tests/` | pytest suite (542 tests; 516 without the supervisor agent's) and `tests/ui/` Playwright browser checks (59) |
+| `docs/` | `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `DAY1_CHECKLIST.md`, `RULES.md`, `BUILD_RESEARCH.md`, `IMPROVEMENT_PLAN_2026-12-02.md`, `CODING_AGENT_PROMPTS.md`, `research_notes/`, `native_review/` |
+| `scripts/` | `test_deployed_sdk.sh`: runs the tests on the SDK versions the server image installs |
 | `Dockerfile`, `requirements*.txt`, `.gcloudignore`, `NOTICE`, `third_party/` | deployment and attribution |
 
-Size: about 4,300 lines of server code, 2,300 of evaluation code, 4,200 of tests, 700 of browser code.
+Size: about 5,200 lines of server and supervisor-agent code, 2,900 of evaluation code, 5,300 of tests (plus 200 of browser checks), 770 of browser code.
 
 ## 14. Attribution and licence note
 
