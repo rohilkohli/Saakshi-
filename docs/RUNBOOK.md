@@ -39,6 +39,9 @@ Settings (all environment variables; the defaults are what runs if you set nothi
 | `SAAKSHI_CONFIG` | none | JSON rule overrides (see `saakshi/config.py`, `docs/RULES.md`) |
 | `SAAKSHI_RULES_DATE` | pinned to 1 Dec 2026 | pick the rule rows in force on this date, for example `2027-04-01` |
 | `SAAKSHI_OPERATOR_ID` | `operator@centre` | the operator identity on new sales |
+| `SAAKSHI_PUBLIC_URL` | none | the server's public `https://` base URL. Set, receipts carry a verification link and the receipt panel shows a QR code for the public page `/r/{receipt_id}?c=<code>`; unset (or empty), there is no link and the QR route answers 404. A value that is not an http(s) base URL stops the server at start |
+| `SAAKSHI_TRUSTED_PROXIES` | none | comma-separated peer addresses of proxies you trust to set `X-Forwarded-For`. The public pages allow 30 requests a minute per address and read the forwarded address only from these peers. Behind Cloud Run leave it unset: Google's front end is the peer, so the limit probably counts all visitors together (not checked on a live revision) |
+| `SAAKSHI_EVIDENCE_FILE` | none | path to an evidence JSON file (from `python -m eval.evidence --json`); `/facts` shows its claim lines. Unset, every claim reads "not yet demonstrated" |
 | `SAAKSHI_STORE`, `SAAKSHI_STORE_NAMESPACE`, `SAAKSHI_FIRESTORE_DATABASE`, `SAAKSHI_EXIT_WHEN_REPLACED` | memory | Firestore storage and fencing (section 3) |
 | `SAAKSHI_AUDIT_PATH` | none | write the audit chain to a file (cannot be combined with `SAAKSHI_STORE`) |
 | `SAAKSHI_ACCESS_CODE`, `SAAKSHI_SUPERVISOR_KEY` | none, generated | the access code and the supervisor key |
@@ -64,14 +67,17 @@ gcloud firestore databases create --location=$REGION --type=firestore-native    
 gcloud projects add-iam-policy-binding $PROJECT --member=serviceAccount:$SA --role=roles/datastore.user --condition=None
 for S in saakshi-access-code saakshi-supervisor-key; do
   gcloud secrets add-iam-policy-binding $S --member=serviceAccount:$SA --role=roles/secretmanager.secretAccessor; done
+PUBLIC_URL=https://saakshi-$(gcloud projects describe $PROJECT --format='value(projectNumber)').$REGION.run.app   # the service's own address, for receipt links and QR codes
 gcloud run deploy saakshi --source . --region $REGION --service-account $SA --allow-unauthenticated \
   --min-instances=1 --max-instances=1 --timeout=3600 --cpu=1 --memory=512Mi \
-  --set-env-vars=SAAKSHI_BACKEND=vertex,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=$REGION,SAAKSHI_STORE=firestore,SAAKSHI_EXIT_WHEN_REPLACED=1 \
+  --set-env-vars=SAAKSHI_BACKEND=vertex,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=$REGION,SAAKSHI_STORE=firestore,SAAKSHI_EXIT_WHEN_REPLACED=1,SAAKSHI_PUBLIC_URL=$PUBLIC_URL \
   --set-secrets=SAAKSHI_ACCESS_CODE=saakshi-access-code:latest,SAAKSHI_SUPERVISOR_KEY=saakshi-supervisor-key:latest
 gcloud secrets versions access latest --secret=saakshi-access-code        # the code people type on the page
 ```
 
 Deployed at https://saakshi-731134638234.us-central1.run.app (project `saakshi-920782`; revision `saakshi-00009-qlz` as of 3 Dec 2026, which carries the changes of 2 and 3 Dec; `saakshi-00008-52g` of 1 Dec is the rollback, and the supervisor agent is deployed separately and has not been). The secrets live in Secret Manager (`saakshi-access-code`, `saakshi-supervisor-key`), not in any file. To remove everything: `gcloud run services delete saakshi --region us-central1`.
+
+Merged into `main` after revision `saakshi-00009-qlz` and **not deployed yet**: the public receipt page and QR code (`/r/{receipt_id}`), the public facts page (`/facts`), the confirmation-speed view, and four more scripted demos (`moisture_high`, `scale_mismatch`, `below_rate_2`, `injected_name`). The next deploy uses the recipe above, which now sets `SAAKSHI_PUBLIC_URL`. After it, check `/health`, `/facts`, a scripted demo and `GET /api/audit/verify`, and open one receipt's link and QR code on a phone. `/facts` is open to anyone who has the address and a receipt page to anyone who has its link, so only synthetic sales belong on this service.
 
 Needs billing linked and these APIs enabled: Vertex AI, Cloud Run, Cloud Build, Artifact Registry, Secret Manager, Firestore. `.gcloudignore` keeps tests, docs and the evaluation code out of the upload.
 

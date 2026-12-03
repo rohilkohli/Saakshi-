@@ -4,7 +4,7 @@ Prototype for the Hack2skill x Google Cloud **Build with Gemini** hackathon, PS 
 
 A Gemini Live voice agent takes a grain sale from the weighbridge operator in Hindi, Punjabi or English, reads it back to the seller **in the numbers people actually say** ("paanch sau", "do hazaar paanch sau pachaasi"; digit by digit if asked), checks it against the reference rate **in code**, and issues a digital receipt (mock) only after **both** sides have confirmed. Rule exceptions (rate below the reference, moisture over the limit, weight that disagrees with the scale) go to a supervisor, who can decide in the web panel or in a Gemini Enterprise agent. Everything lands in a hash-chained audit log.
 
-> **Status, 3 Dec 2026.** Everything here runs and is tested offline (see "Tests"). The server runs on Cloud Run with Vertex AI and Firestore (`docs/RUNBOOK.md`). It was redeployed on 3 Dec as revision `saakshi-00009-qlz` with the fixes of 2 and 3 Dec (SDK pin, cost caps, moisture bands and a paddy rule, consent notice, the server side of the typed two-step supervisor approval). The supervisor agent for Gemini Enterprise is **not deployed or registered**, and the evaluation tools (speaker-aware statistics, native-speaker review sheet) run on a laptop, not on the server. On the 3 Dec revision the page, access control, a scripted demo, the typed approval, the stored-data restore and the audit chain were checked; no live voice session has run on it yet. **Live voice has run for the first time** (six Gemini Live sessions on Vertex AI; two sales went through two-party confirmation and supervisor approval by voice and tap, see `docs/DAY1_CHECKLIST.md`), but there is no ground truth yet, so speech accuracy, latency and cost under the protocol are not measured, and nothing has been run on Gemini Enterprise. `docs/DAY1_CHECKLIST.md` lists what to verify first, in order. All data is synthetic. The official form remains the legal record.
+> **Status, 3 Dec 2026.** Everything here runs and is tested offline (see "Tests"). The server runs on Cloud Run with Vertex AI and Firestore (`docs/RUNBOOK.md`). It was redeployed on 3 Dec as revision `saakshi-00009-qlz` with the fixes of 2 and 3 Dec (SDK pin, cost caps, moisture bands and a paddy rule, consent notice, the server side of the typed two-step supervisor approval). The supervisor agent for Gemini Enterprise is **not deployed or registered**, and the evaluation tools (speaker-aware statistics, native-speaker review sheet) run on a laptop, not on the server. On the 3 Dec revision the page, access control, a scripted demo, the typed approval, the stored-data restore and the audit chain were checked; no live voice session has run on it yet. **Live voice has run for the first time** (six Gemini Live sessions on Vertex AI; two sales went through two-party confirmation and supervisor approval by voice and tap, see `docs/DAY1_CHECKLIST.md`), but there is no ground truth yet, so speech accuracy, latency and cost under the protocol are not measured, and nothing has been run on Gemini Enterprise. Code merged later on 3 Dec (a public receipt page with a QR code, a facts page, a confirmation-speed view, four more scripted demos, and the tools for volunteer sessions, approval trials, evidence reports and deploying the supervisor agent) is in `main` but **not deployed**. `docs/DAY1_CHECKLIST.md` lists what to verify first, in order. All data is synthetic. The official form remains the legal record.
 
 > **Project status:** see [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for everything done so far, what is pending and what is not yet proven, and [`docs/IMPROVEMENT_PLAN_2026-12-02.md`](docs/IMPROVEMENT_PLAN_2026-12-02.md) for the ranked plan for the last days before the prototype deadline.
 
@@ -75,13 +75,13 @@ Two protocols come from one engine so the comparison changes only the verificati
 
 | Path | What |
 |---|---|
-| `saakshi/` | engine, rules, tools, prompts, read-back, number words, audit, typed-approval text rules, Live bridge, server, stand-in model |
+| `saakshi/` | engine, rules, tools, prompts, read-back, number words, audit, typed-approval text rules, metrics, Live bridge, server (with the public receipt and facts pages), stand-in model |
 | `web/` | browser client (vanilla JS, no build step) |
-| `eval/` | scenario generator, noise mixer, Gemini TTS synthesiser, runner, analysis, simulator, native-speaker review sheet |
+| `eval/` | scenario generator, noise mixer, Gemini TTS synthesiser, runner, analysis, simulator, native-speaker review sheet, confirmation-speed report, volunteer-session kit, approval-trial recorder, evidence formatter, offline recogniser check, start-sensitivity screen |
 | `supervisor_agent/` | Google ADK agent for Gemini Enterprise (`README.md` inside) |
 | `tests/` | pytest suite; `tests/ui/` browser checks (Playwright) |
-| `docs/` | `DAY1_CHECKLIST.md`, `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `RULES.md`, `BUILD_RESEARCH.md`, `IMPROVEMENT_PLAN_2026-12-02.md`, `CODING_AGENT_PROMPTS.md`, `OWNER_SIDE_PROMPTS.md`, `research_notes/`, `native_review/` |
-| `scripts/` | `test_deployed_sdk.sh`: runs the tests on the SDK versions the server image installs |
+| `docs/` | `DAY1_CHECKLIST.md`, `RUNBOOK.md`, `EVAL_PROTOCOL.md`, `RULES.md`, `BUILD_RESEARCH.md`, `IMPROVEMENT_PLAN_2026-12-02.md`, `CODING_AGENT_PROMPTS.md`, `OWNER_SIDE_PROMPTS.md`, `VOLUNTEER_PROTOCOL.md`, `GE_PROBE_SHEET.md`, `EVIDENCE.md`, `research_notes/`, `native_review/` |
+| `scripts/` | `test_deployed_sdk.sh`: runs the tests on the SDK versions the server image installs; `deploy_supervisor_agent.sh` and `preflight_supervisor.py`: deploy kit and connection check for the supervisor agent |
 | `Dockerfile`, `requirements*.txt`, `NOTICE`, `third_party/` | deployment and attribution |
 
 ## Evaluation (what the shortlisting asked for)
@@ -100,13 +100,13 @@ Rehearse the whole pipeline without a key using `--fake-model --virtual-time` (a
 
 ## Tests
 
-`pytest -q` runs the whole suite offline (about a minute; 542 tests on 3 Dec). It covers the engine and rules, the statistics (cross-checked against scipy and statsmodels), the Live bridge (against a fake session built from the SDK's own message types), the runner (deterministic virtual time), the server (REST, websockets, access control), the typed supervisor approval, the review sheet and the supervisor agent (against the real app in memory). The ADK holds this environment to `google-genai` 2.34, but the server image installs 3.6.1, so also run `scripts/test_deployed_sdk.sh` (516 tests on those versions; it skips the supervisor-agent file, which needs the ADK).
+`pytest -q` runs the whole suite offline (about a minute and a half; 635 tests on 3 Dec). It covers the engine and rules, the statistics (cross-checked against scipy and statsmodels), the Live bridge (against a fake session built from the SDK's own message types), the runner (deterministic virtual time), the server (REST, websockets, access control), the typed supervisor approval, the review sheet and the supervisor agent (against the real app in memory). The ADK holds this environment to `google-genai` 2.34, but the server image installs 3.6.1, so also run `scripts/test_deployed_sdk.sh` (609 tests on those versions; it skips the supervisor-agent file, which needs the ADK).
 
-`tests/ui/` drives the real page in Chromium (59 checks). Run `npm i playwright`, `mkdir -p /tmp/out`, then:
+`tests/ui/` drives the real page in Chromium (80 checks). Run `npm i playwright`, `mkdir -p /tmp/out`, then:
 
 ```bash
 PORT=8099 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 SAAKSHI_PUBLIC_URL=http://127.0.0.1:8099 python -m saakshi.server &
-SAAKSHI_URL=http://127.0.0.1:8099 node tests/ui/check.js /tmp/out                 # the main page (44 checks)
+SAAKSHI_URL=http://127.0.0.1:8099 node tests/ui/check.js /tmp/out                 # the main page (65 checks)
 PORT=8098 SAAKSHI_FAKE_LIVE=1 SAAKSHI_ACCESS_CODE=letmein SAAKSHI_SUPERVISOR_KEY=devkey python -m saakshi.server &
 PORT=8097 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server &
 SAAKSHI_LOCKED_URL=http://127.0.0.1:8098 SAAKSHI_OPEN_URL=http://127.0.0.1:8097 node tests/ui/check_locked.js   # access code and supervisor key (15 checks)

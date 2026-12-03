@@ -1,6 +1,6 @@
 # Prompts for coding agents
 
-Ready-to-paste prompts for a coding agent (Codex, Cursor, Gemini CLI or similar) to finish the remaining **software** work in this repository. Written on 3 December 2026. The prototype is due about 6 December (check the real deadline on the submission form).
+Ready-to-paste prompts for a coding agent to finish the remaining **software** work in this repository. Written on 3 December 2026. The prototype is due about 6 December (check the real deadline on the submission form).
 
 Every prompt is self-contained: the agent needs only the repository and the text you paste. Nothing here asks an agent to deploy, spend money or call a paid service; those steps are listed in section 3 as yours.
 
@@ -20,7 +20,7 @@ Sizes below are rough guesses for an agent working alone: **S** under an hour, *
 
 ## 2. What is already done (do not ask an agent to redo it)
 
-At the time of writing, 542 tests pass in the dev environment and 516 in the deployed-SDK environment. The server fixes of 2 and 3 December were deployed on 3 December as revision `saakshi-00009-qlz` (checked with the scripted demos, the typed approval and the audit chain; no live voice session has run on it yet). The supervisor agent is not deployed.
+At the time of writing, 635 tests pass in the dev environment and 609 in the deployed-SDK environment. Tasks A1, A2, A3, A5, B1, B2, B3, D1 and D2 below were built and merged into `main` on 3 December (none is deployed); A4 and C1 to C4 are still open. The server fixes of 2 and 3 December were deployed on 3 December as revision `saakshi-00009-qlz` (checked with the scripted demos, the typed approval and the audit chain; no live voice session has run on it yet). The supervisor agent is not deployed.
 
 | Area | State | Where |
 |---|---|---|
@@ -38,6 +38,7 @@ At the time of writing, 542 tests pass in the dev environment and 516 in the dep
 | Natural spoken-number read-back in Hindi, Punjabi, English | Done and deployed. Not yet heard again by a person after the fix | `saakshi/readback.py`, `saakshi/numwords.py` |
 | Evaluation harness, protocol, stand-in model for plumbing tests | Done. **No dev or test run against the real model yet.** | `eval/`, `docs/EVAL_PROTOCOL.md` |
 | Firestore persistence and single-writer fencing | Done, deployed, checked against the real service | `saakshi/store.py` |
+| Tasks A1, A2, A3, A5, B1, B2, B3, D1, D2: speed report and footer view, volunteer kit, supervisor deploy kit, approval-trial recorder and four extra demos, public receipt page with QR code, facts page, evidence formatter, offline recogniser check, start-sensitivity screen | Merged 3 December and tested offline. **Not deployed; never run with real people, the real model or Gemini Enterprise.** | `eval/speed_report.py`, `eval/human_cards.py`, `eval/human_import.py`, `scripts/deploy_supervisor_agent.sh`, `scripts/preflight_supervisor.py`, `eval/approval_trials.py`, `/r/{receipt_id}` and `/facts` in `saakshi/server.py`, `eval/evidence.py`, `eval/recheck.py`, `eval/sensitivity.py` |
 
 ## 3. What only you can do
 
@@ -46,11 +47,11 @@ An agent in a sandbox cannot do these. Each needs your accounts, your money, you
 | # | Task | Where the instructions are |
 |---|---|---|
 | 1 | Set a billing alert, start the Gemini Enterprise 30-day trial and create an app (console). If you are blocked for an hour, call the organisers. | `docs/IMPROVEMENT_PLAN_2026-12-02.md` move 1; `docs/DAY1_CHECKLIST.md` item 13 |
-| 2 | Deploy the supervisor agent with the probe on, register it, fill in the probe sheet, then redeploy with the probe off (after A3). | `supervisor_agent/README.md`; `docs/DAY1_CHECKLIST.md` item 14 |
-| 3 | Run the 10 approval trials and 2 refusal trials with a real supervisor account and record the screen (after A5). | `docs/EVAL_PROTOCOL.md` section 8 |
+| 2 | Deploy the supervisor agent with the probe on, register it, fill in the probe sheet, then redeploy with the probe off (A3 is merged: `scripts/deploy_supervisor_agent.sh`, `docs/GE_PROBE_SHEET.md`). | `supervisor_agent/README.md`; `docs/DAY1_CHECKLIST.md` item 14 |
+| 3 | Run the 10 approval trials and 2 refusal trials with a real supervisor account and record the screen (A5 is merged; the server needs a redeploy for its new demos). | `docs/EVAL_PROTOCOL.md` section 8 |
 | 4 | Send the review sheets to a Hindi speaker and a Punjabi speaker, then load their answers. No Punjabi result is reportable before this. | `docs/native_review/README.md` |
 | 5 | Run the dev split, read the failures, tag the freeze, then run the test split **once**. Needs Vertex or a paid key and costs money (keep `--max-usd` set). | `docs/EVAL_PROTOCOL.md` sections 6 and 10 |
-| 6 | Run the volunteer sessions with real people and a loudspeaker (after A2). | `docs/VOLUNTEER_PROTOCOL.md` once A2 is merged |
+| 6 | Run the volunteer sessions with real people and a loudspeaker (A2 is merged). | `docs/VOLUNTEER_PROTOCOL.md` |
 | 7 | The live checks that need a microphone: how the model speaks the new read-back, transcript pollution (V6), start sensitivity (V5), latency and real cost per sale. | `docs/DAY1_CHECKLIST.md`; plan section "Twenty-six questions" |
 | 8 | Ask the organisers the nine questions: credits, the exact deadline and format, what "90% numeric accuracy" means, whether an ADK Web recording is acceptable. | `docs/IMPROVEMENT_PLAN_2026-12-02.md`, "Nine questions for the organisers" |
 | 9 | Check the real Google Cloud bill after the sessions; rotate the supervisor key and the access code after the judging window closes (13 Dec) and before any live demo; set `min_instances` only while recording; end the trial before it bills. | `docs/RUNBOOK.md`; `docs/OWNER_SIDE_PROMPTS.md` P15 |
@@ -64,11 +65,11 @@ Today is Thursday 3 December and the prototype is due about Sunday 6 December.
 
 | When | Run these | Why |
 |---|---|---|
-| Now (Thu) | **A3** (S), **A5** (M), **A1** (M), **A2** (L). They touch mostly different files, so they can run side by side. | They unblock the live steps that only you can do (your items 2, 3 and 6). |
+| Done on 3 Dec (merged into `main`, not deployed) | **A1, A2, A3, A5, B1, B2, B3, D1, D2** | They unblock the live steps that only you can do (your items 2, 3 and 6). Deploy the merged `main` before those steps (`docs/RUNBOOK.md` section 3). |
 | Only if registration in Gemini Enterprise is blocked | **A4** (M) | The plan's fallback is a clearly labelled ADK Web recording. |
 | Fri (Thu night if you can), after the dev run and **before the freeze** | **C1 to C4**, each only if its trigger happened in the dev run | They change what the evaluation measures, so they must come before the tag. |
-| Sat, once the test run and sessions have results | **B3** (M) | It turns the results into the three claims, in words that do not overreach. |
-| Spare time | **B1** (L), **B2** (M), then **D1**, **D2** | Trust and polish. Lower priority than the three claims. |
+| Sat, once the test run and sessions have results | Run the **B3** formatter (`eval/evidence.py`, merged) on the real results | It turns the results into the three claims, in words that do not overreach. |
+| Spare time | Nothing is left in groups A, B and D except A4 | B1, B2, D1 and D2 are merged. |
 
 **Freeze rule.** After you tag the code for the test run, these files must not change, because they decide what is measured: `saakshi/live_bridge.py`, `saakshi/prompts.py`, `saakshi/rules.py`, `saakshi/config.py`, `saakshi/readback.py`, `saakshi/numwords.py`, `saakshi/tools.py`. Groups A and B are written so they never need to touch them. Group C must.
 
@@ -104,7 +105,7 @@ Dev environment (google-genai 2.34 and the ADK; the supervisor-agent tests need 
     pytest -q
 Deployed-SDK environment (google-genai 3.6.1, what the server image installs; it skips tests/test_supervisor_agent.py):
     scripts/test_deployed_sdk.sh
-At the time of writing: 542 tests pass in the dev environment and 516 in the deployed-SDK one. Your count will be higher; none may fail.
+At the time of writing: 635 tests pass in the dev environment and 609 in the deployed-SDK one. Your count will be higher; none may fail.
 
 BROWSER CHECKS (only if you changed web/ or a served page; needs: npm i playwright && npx playwright install chromium)
     mkdir -p /tmp/out
