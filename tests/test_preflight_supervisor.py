@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import subprocess
@@ -183,3 +184,12 @@ def test_deploy_script_requires_explicit_confirmation_for_new_resource(deploy_sc
     assert result.returncode == 0, output
     assert "WARNING: no --engine-id provided" in output
     assert "SAAKSHI_PROBE=off" in output
+
+
+def test_agent_runtime_settings_keep_idle_cost_at_zero():
+    """The platform default keeps one instance running all day; the committed settings must scale to zero and stay small."""
+    cfg = json.loads((ROOT / "supervisor_agent" / ".agent_engine_config.json").read_text(encoding="utf-8"))
+    assert cfg["min_instances"] == 0
+    assert 1 <= cfg["max_instances"] <= 5
+    assert set(cfg["resource_limits"]) == {"cpu", "memory"} and cfg["resource_limits"]["cpu"] in {"1", "2"}
+    assert not any("key" in k.lower() or "secret" in k.lower() or "env" in k.lower() for k in cfg)  # secrets belong in .env only

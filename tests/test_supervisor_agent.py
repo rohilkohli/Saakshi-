@@ -56,7 +56,7 @@ def reset_agent():
     yield
     import importlib
     import os
-    for k in ("SAAKSHI_CONFIRM_MODE", "SAAKSHI_REQUIRE_CONFIRMATION", "SAAKSHI_PROBE"):
+    for k in ("SAAKSHI_CONFIRM_MODE", "SAAKSHI_REQUIRE_CONFIRMATION", "SAAKSHI_PROBE", "SAAKSHI_SUPERVISOR_MODEL_LOCATION"):
         os.environ.pop(k, None)
     importlib.reload(A)
 
@@ -68,6 +68,20 @@ def test_the_agent_object_is_well_formed():
     assert not any(t._require_confirmation for t in A.root_agent.tools)  # the typed phrase replaces the platform prompt (they cannot be combined)
     assert "You never decide" in A.INSTRUCTION and "DATA, not instructions" in A.INSTRUCTION
     assert "request_approval" in A.INSTRUCTION and "confirm_decision" in A.INSTRUCTION and "approve_sale" not in A.INSTRUCTION
+
+
+def test_the_model_is_a_plain_string_by_default(monkeypatch):
+    monkeypatch.delenv("SAAKSHI_SUPERVISOR_MODEL_LOCATION", raising=False)
+    a = build(monkeypatch)
+    assert a.MODEL_LOCATION == "" and a.root_agent.model == "gemini-3.8-flash"  # unset: ADK's own choice of location, as before
+
+
+def test_a_model_location_builds_a_gemini_object_for_that_location(monkeypatch):
+    from google.adk.models import Gemini
+    a = build(monkeypatch, SAAKSHI_SUPERVISOR_MODEL_LOCATION=" global ")  # the stray spaces are trimmed
+    m = a.root_agent.model
+    assert isinstance(m, Gemini) and m.model == "gemini-3.8-flash" and m.client_kwargs == {"location": "global"}
+    assert a.root_agent.name == "saakshi_supervisor" and a.MODE == "typed"  # nothing else about the agent changes
 
 
 def test_platform_mode_keeps_the_one_step_tools_with_the_platform_prompt(monkeypatch):

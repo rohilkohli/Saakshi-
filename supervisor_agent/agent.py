@@ -34,6 +34,10 @@ from google.adk.tools.tool_context import ToolContext
 
 log = logging.getLogger("saakshi.supervisor_agent")
 MODEL = os.environ.get("SAAKSHI_SUPERVISOR_MODEL", "gemini-3.8-flash")
+# Where the agent's OWN model is called. Empty (the default) leaves ADK's choice alone, which is GOOGLE_CLOUD_LOCATION. Newer
+# Gemini models answer only at the "global" location (checked 2026-12-03: gemini-3.8-flash is a 404 at us-central1 and answers at
+# global), while the Agent Runtime deployment itself stays in a region. This setting moves only the model calls.
+MODEL_LOCATION = os.environ.get("SAAKSHI_SUPERVISOR_MODEL_LOCATION", "").strip()
 _http: Optional[httpx.Client] = None  # tests inject a client; production builds one lazily
 
 
@@ -352,9 +356,17 @@ def _tools() -> list:
     return read + decide + [FunctionTool(daily_summary)] + extra
 
 
+def _build_model():
+    """The model id as a plain string, unless a model location is set; then a Gemini object that calls that location."""
+    if not MODEL_LOCATION:
+        return MODEL
+    from google.adk.models import Gemini
+    return Gemini(model=MODEL, client_kwargs={"location": MODEL_LOCATION})
+
+
 root_agent = Agent(
     name="saakshi_supervisor",
-    model=MODEL,
+    model=_build_model(),
     description="Reviews grain sales that Saakshi flagged for a rule exception and relays the supervisor's approve or deny decision.",
     instruction=INSTRUCTION,
     tools=_tools(),

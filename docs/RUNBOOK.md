@@ -47,7 +47,7 @@ Settings (all environment variables; the defaults are what runs if you set nothi
 | `SAAKSHI_ACCESS_CODE`, `SAAKSHI_SUPERVISOR_KEY` | none, generated | the access code and the supervisor key |
 | `SAAKSHI_DEMO_OPEN`, `SAAKSHI_ALLOW_OPEN`, `SAAKSHI_FAKE_LIVE`, `SAAKSHI_LOG_LEVEL` | off, off, off, `INFO` | local demo switches and logging |
 
-The supervisor agent has its own settings in `supervisor_agent/.env.example`: `SAAKSHI_SERVER_URL`, `SAAKSHI_SUPERVISOR_KEY`, `SAAKSHI_SUPERVISOR_MODEL`, `SAAKSHI_CONFIRM_MODE` (`typed` by default, or `platform`), `SAAKSHI_REQUIRE_CONFIRMATION` (platform mode only) and `SAAKSHI_PROBE`.
+The supervisor agent has its own settings in `supervisor_agent/.env.example`: `SAAKSHI_SERVER_URL`, `SAAKSHI_SUPERVISOR_KEY`, `SAAKSHI_SUPERVISOR_MODEL`, `SAAKSHI_SUPERVISOR_MODEL_LOCATION` (`global` for gemini-3.8-flash; empty means GOOGLE_CLOUD_LOCATION), `SAAKSHI_CONFIRM_MODE` (`typed` by default, or `platform`), `SAAKSHI_REQUIRE_CONFIRMATION` (platform mode only) and `SAAKSHI_PROBE`.
 
 `SAAKSHI_DEMO_OPEN=1` lets a browser on the same machine approve without the supervisor key. It is for local demos only.
 
@@ -98,7 +98,7 @@ Needs billing linked and these APIs enabled: Vertex AI, Cloud Run, Cloud Build, 
 
 ## 4. The supervisor agent
 
-See `supervisor_agent/README.md` for deploy and registration in a Gemini Enterprise app. In short: copy `supervisor_agent/.env.example` to `.env`, then use `bash scripts/deploy_supervisor_agent.sh --probe on` (add `--yes-new` only for the first resource, or pass `--engine-id` to redeploy in place). Register the deployed agent in the app and try "What needs my attention?". A decision takes two typed steps by default (`SAAKSHI_CONFIRM_MODE=typed`): the agent shows a one-time phrase such as `APPROVE SK-0007 4821` and the supervisor types it back as the next message. Run `python scripts/preflight_supervisor.py` with a flagged sale pending, record the probe in `docs/GE_PROBE_SHEET.md`, then redeploy with `--probe off`; `DAY1_CHECKLIST.md` item 14 says what each answer means.
+See `supervisor_agent/README.md` for deploy and registration in a Gemini Enterprise app. Deploying needs `pip install -r requirements-deploy.txt` and `gcloud auth application-default login`; `supervisor_agent/.agent_engine_config.json` makes the runtime scale to zero (the platform default keeps an instance running and billing all day). In short: copy `supervisor_agent/.env.example` to `.env`, then use `bash scripts/deploy_supervisor_agent.sh --probe on` (add `--yes-new` only for the first resource, or pass `--engine-id` to redeploy in place). Register the deployed agent in the app and try "What needs my attention?". A decision takes two typed steps by default (`SAAKSHI_CONFIRM_MODE=typed`): the agent shows a one-time phrase such as `APPROVE SK-0007 4821` and the supervisor types it back as the next message. Run `python scripts/preflight_supervisor.py` with a flagged sale pending, record the probe in `docs/GE_PROBE_SHEET.md`, then redeploy with `--probe off`; `DAY1_CHECKLIST.md` item 14 says what each answer means.
 
 ## 5. Demo video outline (about 100 s)
 

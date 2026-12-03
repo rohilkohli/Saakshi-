@@ -43,8 +43,8 @@ Locally there is no signed-in user, so the tools will say they cannot tell who y
 ## Deploy and register in Gemini Enterprise
 
 1. Deploy the Saakshi server to a public HTTPS URL first (`docs/RUNBOOK.md`, section 3).
-2. Copy `supervisor_agent/.env.example` to `supervisor_agent/.env` and fill it in. **That file contains the supervisor key** (it is git-ignored); rotate the key after the event. The server URL must be HTTPS.
-3. From the repository root, deploy with the probe on:
+2. Copy `supervisor_agent/.env.example` to `supervisor_agent/.env` and fill it in. **That file contains the supervisor key** (it is git-ignored); rotate the key after the event. The server URL must be HTTPS. Keep `SAAKSHI_SUPERVISOR_MODEL_LOCATION=global`: `gemini-3.8-flash` is not served at `us-central1` (a 404 when checked on 2026-12-03) but answers at `global`, and the agent itself can stay in the region. With the setting empty the model is called where `GOOGLE_CLOUD_LOCATION` points.
+3. Install the deploy tools once (`pip install -r requirements-deploy.txt`: `adk deploy agent_engine` needs the agent platform SDK, which the test environment does not carry) and sign in for Python with `gcloud auth application-default login`. `supervisor_agent/.agent_engine_config.json` sets the runtime's size: it scales to zero when idle (the platform default keeps one instance running all day, which bills continuously), with 1 vCPU, 2 GiB and at most 2 instances. From the repository root, deploy with the probe on:
 
    ```bash
    bash scripts/deploy_supervisor_agent.sh --probe on --yes-new

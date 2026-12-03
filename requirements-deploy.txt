@@ -1,0 +1,4 @@
+# Only for deploying the supervisor agent from a machine: `adk deploy agent_engine` imports the agent platform SDK, which the
+# test environment (requirements-dev.txt) does not carry. Run: pip install -r requirements-deploy.txt
+google-adk==2.15.1
+google-cloud-agentplatform[agent-engines]>=2.2,<3
