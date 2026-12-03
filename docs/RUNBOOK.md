@@ -92,7 +92,7 @@ Needs billing linked and these APIs enabled: Vertex AI, Cloud Run, Cloud Build, 
 
 ## 4. The supervisor agent
 
-See `supervisor_agent/README.md` for deploy and registration in a Gemini Enterprise app. In short: deploy the agent with `adk deploy agent_engine`, with `SAAKSHI_SERVER_URL` and `SAAKSHI_SUPERVISOR_KEY` in its `.env`; register it in the app; try "What needs my attention?". A decision takes two typed steps by default (`SAAKSHI_CONFIRM_MODE=typed`): the agent shows a one-time phrase such as `APPROVE SK-0007 4821` and the supervisor types it back as the next message. Deploy once with `SAAKSHI_PROBE=1`, run the diagnostic, then redeploy with it off; `DAY1_CHECKLIST.md` item 14 says what each answer means.
+See `supervisor_agent/README.md` for deploy and registration in a Gemini Enterprise app. In short: copy `supervisor_agent/.env.example` to `.env`, then use `bash scripts/deploy_supervisor_agent.sh --probe on` (add `--yes-new` only for the first resource, or pass `--engine-id` to redeploy in place). Register the deployed agent in the app and try "What needs my attention?". A decision takes two typed steps by default (`SAAKSHI_CONFIRM_MODE=typed`): the agent shows a one-time phrase such as `APPROVE SK-0007 4821` and the supervisor types it back as the next message. Run `python scripts/preflight_supervisor.py` with a flagged sale pending, record the probe in `docs/GE_PROBE_SHEET.md`, then redeploy with `--probe off`; `DAY1_CHECKLIST.md` item 14 says what each answer means.
 
 ## 5. Demo video outline (about 100 s)
 

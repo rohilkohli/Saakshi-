@@ -63,7 +63,7 @@ Set up once: `export GEMINI_API_KEY=...` (the AI Studio free tier lists `gemini-
 
 **13. Can your project create a Gemini Enterprise app?** Console, Gemini Enterprise. The 30-day Plus trial is the route found; credits for Gemini Enterprise are separate from AI Studio credits. **Ask Hack2skill** whether the hackathon credit covers Gemini Enterprise usage, and whether the project is allowed to create an app. Do this on Day 1; it is the longest lead time.
 
-**14. Deploy and register the agent** (`supervisor_agent/README.md`). Deploy it once with `SAAKSHI_PROBE=1`, then check these, in this order:
+**14. Deploy and register the agent** (`supervisor_agent/README.md`). Use `scripts/deploy_supervisor_agent.sh --probe on` for the first deployment (add `--yes-new` only when creating a resource); use the existing engine id for later in-place redeploys. Run `python scripts/preflight_supervisor.py` with a flagged sale pending: it deliberately sends one wrong code and never completes a decision. Record the live answers in [`GE_PROBE_SHEET.md`](GE_PROBE_SHEET.md). Deploy again with `--probe off` when the checks are done. Then check these, in this order:
 - The agent can reach the server over the internet (a Cloud Run URL), and `list_pending_approvals` returns the flagged sale.
 - Ask the agent: "Run the diagnostic." (`probe_context`). Copy what it shows into your notes. Three answers matter:
   - `identity_usable: true` and a masked email on your domain: the platform passes who you are. If it says `false`, the agent refuses every decision (that is intended); use the web panel for the demo and report it.
