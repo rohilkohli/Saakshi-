@@ -4,7 +4,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Optional
 
-from .config import Settings
+from .config import CropRule, Settings
 from .fmt import dstr, format_indian, inr, money
 from .models import Flag, FlagCode, SaleValues, Severity
 
@@ -15,6 +15,41 @@ def scale_tolerance_kg(scale_kg: Decimal, settings: Settings) -> Decimal:
 
 def _kg(d: Decimal) -> str:
     return f"{format_indian(d)} kg"
+
+
+def moisture_cut(values: SaleValues, rule: CropRule) -> Optional[tuple[Decimal, Decimal, Decimal]]:
+    """(cut %, rupees per quintal, rupees on this sale) for a moisture in the over-limit band, if the rule has a cut table. One place, so the
+    flag, the receipt and the supervisor see the same figure."""
+    pct = rule.moisture_cut_pct(values.moisture_pct)
+    if pct is None:
+        return None
+    per_quintal = money(rule.reference_rate * pct / Decimal(100))
+    return pct, per_quintal, money(per_quintal * values.total_kg / Decimal(100))
+
+
+def _moisture_flag(values: SaleValues, rule: CropRule) -> Optional[Flag]:
+    band = rule.moisture_band(values.moisture_pct)
+    if band == "within":
+        return None
+    m, limit = dstr(values.moisture_pct), dstr(rule.moisture_limit)
+    if band == "reject":
+        return Flag(
+            FlagCode.ABOVE_MOISTURE_LIMIT, Severity.APPROVAL,
+            f"Moisture {m}% is above {dstr(rule.moisture_reject)}%, the level over which {rule.crop} is normally rejected "
+            f"(base limit {limit}%). A supervisor must decide whether to take this lot at all.",
+        )
+    cut = moisture_cut(values, rule)
+    if cut is None:
+        return Flag(FlagCode.ABOVE_MOISTURE_LIMIT, Severity.APPROVAL, f"Moisture {m}% is above the {limit}% limit.")
+    pct, per_quintal, on_sale = cut
+    upto = f" up to {dstr(rule.moisture_reject)}%" if rule.moisture_reject is not None else ""
+    return Flag(
+        FlagCode.ABOVE_MOISTURE_LIMIT, Severity.APPROVAL,
+        f"Moisture {m}% is above the {limit}% limit, in the band{upto} that is taken with a value cut. The usual cut for this band is "
+        f"{dstr(pct)}% of the reference rate: {inr(per_quintal)} per quintal, {inr(on_sale)} on this sale"
+        f"{'' if rule.moisture_verified else ' (illustrative, not verified)'}.",
+        impact_inr=dstr(on_sale),
+    )
 
 
 def evaluate_flags(values: SaleValues, scale_kg: Optional[Decimal], settings: Settings) -> list[Flag]:
@@ -53,12 +88,10 @@ def evaluate_flags(values: SaleValues, scale_kg: Optional[Decimal], settings: Se
                 f"below the reference rate {inr(rule.reference_rate)} ({rule.season}): {inr(impact)} less than the reference amount on this sale.",
                 impact_inr=dstr(impact),
             ))
-        if (settings.moisture_min_pct <= values.moisture_pct <= settings.moisture_max_pct
-                and values.moisture_pct > rule.moisture_limit):
-            approval.append(Flag(
-                FlagCode.ABOVE_MOISTURE_LIMIT, Severity.APPROVAL,
-                f"Moisture {dstr(values.moisture_pct)}% is above the {dstr(rule.moisture_limit)}% limit.",
-            ))
+        if settings.moisture_min_pct <= values.moisture_pct <= settings.moisture_max_pct:
+            moisture_flag = _moisture_flag(values, rule)
+            if moisture_flag is not None:
+                approval.append(moisture_flag)
 
     # --- cross-check against the scale reading, when a scale feed is connected
     if scale_kg is not None:

@@ -34,8 +34,17 @@
     <h2 id="h-convo">Conversation</h2>
     <div class="voice-controls">
       <button id="btn-mic" class="primary" type="button">Start voice session</button>
-      <label class="chk" title="Turn off to test the agent against raw market noise"><input type="checkbox" id="chk-ns" checked> Browser noise suppression</label>
     </div>
+    <p class="hint disclosure" id="disclosure" role="note">AI voice agent, not a person. Your voice is sent live to Google's Gemini service; this prototype does not save the audio.</p>
+    <details class="mic-opts">
+      <summary>Microphone processing (for noise tests)</summary>
+      <div class="mic-flags">
+        <label class="chk" title="Keeps the agent's own voice out of the microphone. Leave it on unless you wear headphones."><input type="checkbox" id="chk-aec" checked> Echo cancellation</label>
+        <label class="chk" title="Turn off to test the agent against raw market noise"><input type="checkbox" id="chk-ns" checked> Noise suppression</label>
+        <label class="chk" title="The browser levels the volume automatically. Turn off to keep loud and quiet speech as they are."><input type="checkbox" id="chk-agc" checked> Auto gain</label>
+      </div>
+      <p class="hint">Each can be changed on its own. They apply from the next voice session. The setting is written to the server log with the session so a noise test can be traced to it.</p>
+    </details>
     <div class="levels"><span class="lbl">Mic</span><span class="meter" aria-hidden="true"><i id="mic-level"></i></span>
       <span class="lbl" id="vad-state">idle</span></div>
 
@@ -124,6 +133,32 @@
     <ol id="trace" class="trace" aria-label="Workflow trace"></ol>
   </section>
 </main>
+
+<dialog id="consent" class="consent" aria-labelledby="consent-title">
+  <form method="dialog">
+    <h2 id="consent-title">Before you speak</h2>
+    <p class="hint">Draft wording in Hindi and Punjabi: a native speaker has not checked it yet.</p>
+    <section lang="hi">
+      <p><b>आप एक एआई (AI) वॉइस एजेंट से बात कर रहे हैं, किसी इंसान से नहीं।</b></p>
+      <p>आपकी आवाज़ समझने के लिए सीधे Google की Gemini सेवा को भेजी जाती है; उस सेवा पर Google की अपनी शर्तें लागू होती हैं। यह प्रोटोटाइप आवाज़ को सेव नहीं करता। बोले गए शब्द और सौदे की जानकारी इस पेज पर और सौदे के रिकॉर्ड में लिखित रूप में रहती है।</p>
+      <p>यह प्रोटोटाइप है: केवल काल्पनिक नाम और आँकड़े बोलें। आधिकारिक फ़ॉर्म ही कानूनी रिकॉर्ड रहता है।</p>
+    </section>
+    <section lang="pa">
+      <p><b>ਤੁਸੀਂ ਇੱਕ ਏਆਈ (AI) ਵੌਇਸ ਏਜੰਟ ਨਾਲ ਗੱਲ ਕਰ ਰਹੇ ਹੋ, ਕਿਸੇ ਇਨਸਾਨ ਨਾਲ ਨਹੀਂ।</b></p>
+      <p>ਤੁਹਾਡੀ ਆਵਾਜ਼ ਸਮਝਣ ਲਈ ਸਿੱਧੀ Google ਦੀ Gemini ਸੇਵਾ ਨੂੰ ਭੇਜੀ ਜਾਂਦੀ ਹੈ; ਉਸ ਸੇਵਾ ਉੱਤੇ Google ਦੀਆਂ ਆਪਣੀਆਂ ਸ਼ਰਤਾਂ ਲਾਗੂ ਹੁੰਦੀਆਂ ਹਨ। ਇਹ ਪ੍ਰੋਟੋਟਾਈਪ ਆਵਾਜ਼ ਨੂੰ ਸੰਭਾਲ ਕੇ ਨਹੀਂ ਰੱਖਦਾ। ਬੋਲੇ ਸ਼ਬਦ ਅਤੇ ਸੌਦੇ ਦੀ ਜਾਣਕਾਰੀ ਇਸ ਪੰਨੇ ਉੱਤੇ ਅਤੇ ਸੌਦੇ ਦੇ ਰਿਕਾਰਡ ਵਿੱਚ ਲਿਖਤੀ ਰੂਪ ਵਿੱਚ ਰਹਿੰਦੀ ਹੈ।</p>
+      <p>ਇਹ ਪ੍ਰੋਟੋਟਾਈਪ ਹੈ: ਸਿਰਫ਼ ਮਨਘੜਤ ਨਾਮ ਅਤੇ ਅੰਕੜੇ ਬੋਲੋ। ਸਰਕਾਰੀ ਫ਼ਾਰਮ ਹੀ ਕਾਨੂੰਨੀ ਰਿਕਾਰਡ ਰਹਿੰਦਾ ਹੈ।</p>
+    </section>
+    <section lang="en">
+      <p><b>You are talking to an AI voice agent, not a person.</b></p>
+      <p>Your voice is sent live to Google's Gemini service so it can understand what is said; Google's own terms apply to that service. This prototype does not save the audio. The words you say and the sale details are kept as text on this page and in the sale record.</p>
+      <p>This is a prototype: use made-up names and numbers only. The official form remains the legal record.</p>
+    </section>
+    <div class="btn-row">
+      <button id="consent-ok" class="primary" type="submit" value="ok">I understand · मैं समझता हूँ · ਮੈਂ ਸਮਝਦਾ ਹਾਂ</button>
+      <button id="consent-cancel" class="ghost" type="submit" value="cancel">Cancel · रद्द करें · ਰੱਦ ਕਰੋ</button>
+    </div>
+  </form>
+</dialog>
 
 <footer class="metrics" id="metrics" aria-label="Metrics"></footer>
 <script src="/static/app.js" defer></script>

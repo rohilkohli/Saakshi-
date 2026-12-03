@@ -9,9 +9,10 @@ from statsmodels.stats.proportion import proportion_confint
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from eval.analyze import (Run, analyze, describe, escalation_report, group_by, load_runs, mcnemar_exact,  # noqa: E402
-                          paired_bootstrap, paired_comparison, prop, render_markdown, save_runs, summarize_group,
-                          verdict, wilson)
+from eval.analyze import (DEFF_FLOOR, Run, analyze, cluster_bootstrap, clustered, describe, escalation_report,  # noqa: E402
+                          estimate_design_effect, failures_allowed, failures_allowed_table, group_by, load_runs,
+                          mcnemar_exact, nominal_snr_db, paired_bootstrap, paired_comparison, prop, render_markdown,
+                          save_runs, snr_curve, summarize_group, verdict, wilson, wilson_eff)
 from eval.simulate import ErrorModel, simulate, simulated_power  # noqa: E402
 
 TRUTH = {"total_kg": 5240, "moisture_pct": 11, "rate_per_quintal": 2585, "seller_name": "Gurmeet Singh"}
@@ -171,10 +172,12 @@ def test_the_report_has_every_section_and_renders():
 
 
 def test_h2_uses_only_loud_closed_loop_runs():
-    runs = [run(f"S{i}", "closed_loop", "mandi_5db") for i in range(40)] + [run(f"Q{i}", "closed_loop", "quiet", rec={"rate_per_quintal": "1"}) for i in range(40)]
+    runs = [run(f"S{i}", "closed_loop", "mandi_5db") for i in range(100)] + [run(f"Q{i}", "closed_loop", "quiet", rec={"rate_per_quintal": "1"}) for i in range(40)]
     h2 = analyze(runs)["H2"]
-    assert h2["correct_and_complete"]["n"] == 40 and h2["correct_and_complete"]["k"] == 40
-    assert h2["verdict"] == "PASS"  # 40/40: Wilson lower bound 0.912
+    assert h2["correct_and_complete"]["n"] == 100 and h2["correct_and_complete"]["k"] == 100
+    assert h2["verdict"] == "PASS"  # 100/100 at design effect 1.5 is worth 66.7 runs: lower bound 0.946 (plain Wilson: 0.963)
+    few = analyze([run(f"S{i}", "closed_loop", "mandi_5db") for i in range(40)])["H2"]
+    assert few["verdict"] == "INCONCLUSIVE" and few["plain_verdict"] == "PASS"  # 40/40: plain lower bound 0.912, but 40 runs are worth only 26.7
 
 
 def test_save_and_load_roundtrip(tmp_path):
@@ -212,7 +215,7 @@ def test_n_for_pass_matches_the_wilson_bound():
 def test_report_tells_you_how_many_loud_runs_would_clear_the_bar():
     runs = [run(f"S{i}", "closed_loop", "mandi_5db", rec={"rate_per_quintal": "1"} if i < 4 else {}) for i in range(80)]  # 95% right, n=80
     h2 = analyze(runs)["H2"]
-    assert h2["verdict"] == "INCONCLUSIVE" and h2["n_needed_to_pass_at_observed_rate"] > 80
+    assert h2["verdict"] == "INCONCLUSIVE" and h2["n_needed_to_pass_at_observed_rate"] > 200  # about 208 at a true 95% and design effect 1.5
     assert "loud-noise runs would be needed" in render_markdown(analyze(runs))
 
 
@@ -227,12 +230,12 @@ def test_h1_verdict_follows_the_declared_rule():
 
 
 def test_h2_has_the_decks_three_populations_and_the_right_bars():
-    runs = ([run(f"Q{i}", "closed_loop", "quiet") for i in range(80)]
+    runs = ([run(f"Q{i}", "closed_loop", "quiet") for i in range(120)]
             + [run(f"M{i}", "closed_loop", "mandi_10db") for i in range(40)]
             + [run(f"L{i}", "closed_loop", "mandi_5db", rec={"rate_per_quintal": "1"} if i < 7 else {}) for i in range(60)]
             + [run(f"T{i}", "closed_loop", "tv_5db") for i in range(40)])
     rep = analyze(runs)
-    assert rep["H2_quiet"]["bar"] == 0.95 and rep["H2_quiet"]["correct_and_complete"]["n"] == 80 and rep["H2_quiet"]["verdict"] == "PASS"  # 80/80: lower bound 0.954
+    assert rep["H2_quiet"]["bar"] == 0.95 and rep["H2_quiet"]["correct_and_complete"]["n"] == 120 and rep["H2_quiet"]["verdict"] == "PASS"  # 120/120 is worth 80 runs: lower bound 0.954
     assert rep["H2_noisy"]["bar"] == 0.90 and rep["H2_noisy"]["correct_and_complete"]["n"] == 140  # all three noisy conditions
     assert rep["H2"]["bar"] == 0.90 and rep["H2"]["correct_and_complete"]["n"] == 100  # loud only: 5 dB market + TV
     assert rep["H2"]["correct_and_complete"]["k"] == 93 and rep["H2"]["verdict"] == "INCONCLUSIVE"  # 93/100: point estimate clears 90%, the interval does not
@@ -245,10 +248,113 @@ def test_the_95_percent_quiet_bar_needs_enough_quiet_scenarios_even_at_perfect_a
     assert wilson(45, 45)[0] < 0.95  # 45 quiet scenarios (a quarter of 180) can never PASS, even if all are right
     assert n_for_pass(1.0, 0.95) == 73 and n_for_pass(0.99, 0.95) == 110  # perfect: 73 runs; 99% right: 110 runs
     few = analyze([run(f"Q{i}", "closed_loop", "quiet") for i in range(45)])
-    assert few["H2_quiet"]["verdict"] == "INCONCLUSIVE" and few["H2_quiet"]["n_needed_to_pass_at_observed_rate"] == 73
+    assert few["H2_quiet"]["verdict"] == "INCONCLUSIVE" and few["H2_quiet"]["n_needed_to_pass_at_observed_rate"] == 110  # 73 effective runs x design effect 1.5
 
 
 def test_per_field_figure_counts_a_missing_record_as_three_wrong_fields():
     runs = [run("A", "closed_loop", "quiet"), run("B", "closed_loop", "quiet", state="draft"), run("C", "closed_loop", "quiet", rec={"rate_per_quintal": "1"})]
     pf = analyze(runs)["H2_quiet"]["per_field_all_scenarios"]
     assert (pf["k"], pf["n"]) == (5, 9)  # 3 right + 0 + 2 right out of 9 fields
+
+
+# ------------------------------------------------------------------ speakers cluster the data (declared 3 Dec 2026, before any test-split result)
+def voiced(sid, voice, ok=True, noise="mandi_5db", first_ok=None):
+    first = None if first_ok is None else ({} if first_ok else {"rate_per_quintal": "1"})
+    return run(sid, "closed_loop", noise, rec={} if ok else {"rate_per_quintal": "1"}, first=first, operator_voice=voice)
+
+
+@pytest.mark.parametrize("k,n", [(90, 100), (96, 100), (45, 50), (180, 200)])
+def test_wilson_eff_is_plain_wilson_at_deff_1_and_wilson_on_fewer_items_otherwise(k, n):
+    assert wilson_eff(k, n, 1.0) == pytest.approx(wilson(k, n), abs=1e-12)
+    lo, hi = wilson_eff(k, n, 2.0)  # same proportion, half the items
+    ref_lo, ref_hi = proportion_confint(k / 2, n / 2, alpha=0.05, method="wilson")
+    assert lo == pytest.approx(ref_lo, abs=1e-6) and hi == pytest.approx(ref_hi, abs=1e-6)
+    assert wilson_eff(k, n, 0.2) == pytest.approx(wilson(k, n), abs=1e-12)  # a design effect below 1 is never used to narrow the interval
+    assert all(math.isnan(x) for x in wilson_eff(0, 0, 1.5))
+
+
+def test_failures_allowed_reproduces_the_research_notes_tables():
+    plain = {60: 1, 90: 3, 100: 4, 120: 5, 150: 7, 180: 10, 200: 11, 250: 15, 300: 19, 400: 28, 500: 36}
+    assert {n: failures_allowed(n, 0.90, 1.0) for n in plain} == plain
+    want = {64: (1, 0, None, None), 96: (3, 2, 1, None), 128: (6, 4, 3, 1), 160: (8, 6, 5, 3),
+            192: (11, 9, 7, 5), 240: (14, 12, 11, 8), 320: (21, 19, 17, 13), 480: (35, 32, 29, 25)}
+    for row in failures_allowed_table(0.90):
+        assert tuple(row["allowed"][d] for d in (1.0, 1.5, 2.0, 3.0)) == want[row["n"]]
+    assert failures_allowed(20, 0.90, 1.0) is None  # 20 runs cannot show 90% even with none wrong
+
+
+def test_design_effect_estimate_on_known_shapes():
+    assert estimate_design_effect([(5, 10)] * 4) == pytest.approx(1.0)  # every speaker the same: no clustering
+    assert estimate_design_effect([(0, 10), (10, 10), (0, 10), (10, 10)]) == pytest.approx(10.0)  # each speaker all right or all wrong: DEFF = cluster size
+    assert estimate_design_effect([(10, 10)] * 5) == 1.0 and estimate_design_effect([(0, 10)] * 5) == 1.0  # nothing varies
+    assert estimate_design_effect([(8, 10)]) is None and estimate_design_effect([]) is None  # one speaker: cannot be estimated
+    mild = estimate_design_effect([(9, 10), (8, 10), (10, 10), (9, 10), (8, 10)])
+    assert 1.0 <= mild < 2.0
+
+
+def test_speaker_block_bootstrap_resamples_whole_speakers():
+    lo, hi = cluster_bootstrap([(10, 10)] * 5 + [(0, 10)] * 5, n_boot=4000)
+    assert 0.15 < lo < 0.40 and 0.60 < hi < 0.85  # half the speakers always right, half never: the pooled rate swings widely
+    assert cluster_bootstrap([(10, 10)] * 6) == (1.0, 1.0)
+    assert cluster_bootstrap([(7, 10)]) is None
+    assert cluster_bootstrap([(7, 10), (8, 10), (6, 10)], seed=3) == cluster_bootstrap([(7, 10), (8, 10), (6, 10)], seed=3)
+
+
+def test_deff_is_never_below_the_floor_and_unknown_voices_form_one_group():
+    c = clustered([run(f"S{i}", "closed_loop", "quiet") for i in range(100)], lambda r: r.is_correct_and_complete, 0.90)
+    assert c["deff"] == DEFF_FLOOR == 1.5 and c["n_speakers"] == 1 and c["deff_estimated"] is None and c["n_effective"] == pytest.approx(100 / 1.5)
+    even = clustered([voiced(f"S{i}", f"v{i % 5}", ok=(i % 11 != 0)) for i in range(100)], lambda r: r.is_correct_and_complete, 0.90)  # 2 failures in each voice
+    assert even["deff"] == 1.5 and even["deff_estimated"] == pytest.approx(1.0)  # every voice alike: the estimate is 1 and the floor takes over
+    assert even["lo"] < even["plain_lo"]  # the cluster-aware interval is always the wider one
+
+
+def test_failures_concentrated_in_one_voice_widen_the_interval_and_can_change_the_verdict():
+    spread = [voiced(f"{v}{i}", v, ok=not (i < 2 and v in ("A", "B", "C", "D"))) for v in "ABCDE" for i in range(40)]  # 8 failures, 2 per voice (E has none)
+    packed = [voiced(f"{v}{i}", v, ok=not (v == "A" and i < 8)) for v in "ABCDE" for i in range(40)]  # the same 8 failures, all in voice A
+    ok = lambda r: r.is_correct_and_complete  # noqa: E731
+    cs, cp = clustered(spread, ok, 0.90), clustered(packed, ok, 0.90)
+    assert cs["k"] == cp["k"] == 192 and cs["plain_verdict"] == cp["plain_verdict"] == "PASS"  # a plain interval cannot tell them apart
+    assert cs["verdict"] == "PASS" and cp["verdict"] == "INCONCLUSIVE"  # the cluster-aware one can
+    assert cp["deff"] > 5 and cp["deff_estimated"] > cs["deff_estimated"] and cp["lo"] < cs["lo"]
+    assert cp["bootstrap_lo"] < cs["bootstrap_lo"]
+    rep = analyze(packed)["H2"]
+    assert rep["verdict"] == "INCONCLUSIVE" and rep["plain_verdict"] == "PASS" and rep["cluster"]["n_speakers"] == 5 and rep["cluster"]["few_speakers"]
+    assert "A plain interval that ignores speakers would say **PASS**" in render_markdown(analyze(packed))
+
+
+def test_first_pass_gets_its_own_verdict_next_to_the_final_one():
+    runs = [voiced(f"{v}{i}", v, ok=True, first_ok=(i % 4 != 0)) for v in "ABCDE" for i in range(30)]  # read-back fixes every first-pass slip
+    h2 = analyze(runs)["H2"]
+    assert h2["verdict"] == "PASS" and h2["correct_and_complete"]["k"] == 150
+    fp = h2["first_pass_C"]
+    assert (fp["k"], fp["n"]) == (110, 150) and fp["verdict"] == "BELOW"  # 73% heard right the first time
+    assert "**first pass**" in render_markdown(analyze(runs)) and "cannot be read as hiding human correction" in render_markdown(analyze(runs))
+    nothing = [Run(scenario_id=f"S{i}", protocol="closed_loop", noise="mandi_5db", language="hi", final_state="no_sale", truth=TRUTH, operator_voice="A") for i in range(10)]
+    none = analyze(nothing)["H2"]
+    assert none["first_pass_C"]["k"] == 0 and none["first_pass_C"]["n"] == 10  # no first proposal counts as wrong, not as missing
+
+
+def test_the_accuracy_against_noise_curve_and_its_break_point():
+    nominal = {"quiet": 35.0, "mandi_10db": 10.0, "mandi_5db": 5.0, "tv_5db": 5.0, "mandi_7.5db": 7.5, "babble": None}
+    assert {k: nominal_snr_db(k) for k in nominal} == nominal
+    runs = ([voiced(f"Q{i}", f"v{i % 5}", noise="quiet") for i in range(110)] + [voiced(f"M{i}", f"v{i % 5}", noise="mandi_10db") for i in range(110)]
+            + [voiced(f"L{i}", f"v{i % 5}", ok=i >= 30, noise="mandi_5db") for i in range(110)] + [voiced(f"T{i}", f"v{i % 5}", noise="tv_5db") for i in range(110)])
+    curve = snr_curve(runs, 0.90, deff=1.5)
+    assert [r["noise"] for r in curve["rows"]] == ["quiet", "mandi_10db", "mandi_5db", "tv_5db"]  # quietest first
+    assert [r["verdict"] for r in curve["rows"]] == ["PASS", "PASS", "BELOW", "PASS"]
+    assert curve["lowest_snr_all_pass_db"] == 10.0  # a bumpy curve is not over-claimed: tv at 5 dB passing does not rescue mandi at 5 dB
+    assert snr_curve([], 0.90)["rows"] == [] and snr_curve([], 0.90)["lowest_snr_all_pass_db"] is None
+    md = render_markdown(analyze(runs))
+    assert "## Accuracy against noise" in md and "| mandi_5db | 5 |" in md and "## How many runs can fail" in md and "| 96 | 3 | 2 | 1 | cannot |" in md
+
+
+def test_voices_are_recorded_saved_and_old_files_still_load(tmp_path):
+    r = voiced("S1", "Charon")
+    r.seller_voice = "Kore"
+    save_runs([r], tmp_path / "r.jsonl")
+    back = load_runs(tmp_path / "r.jsonl")[0]
+    assert back.operator_voice == "Charon" and back.seller_voice == "Kore"
+    old = r.to_dict()
+    del old["operator_voice"], old["seller_voice"]
+    assert Run.from_dict(old).operator_voice == ""  # a result file from before voices were recorded
+    assert all(x.operator_voice and x.seller_voice for x in simulate(20, seed=3))

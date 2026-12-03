@@ -19,7 +19,7 @@ It can show, on synthetic speakers and procedural or recorded noise, whether rea
 Definitions. A **record** exists when a sale ended `committed` or `pending_approval`. The **numeric fields** are weight (kg), moisture (%) and rate (Rs per quintal); the amount is computed by the system and not scored. **E** = a record exists and at least one numeric field differs from what the operator meant (after any mid-sentence self-correction). **C** = a record exists and all numeric fields are right ("correct and complete"). Rates are over all scenarios in the group, so a sale that never completes counts against C but not against E.
 
 - **H1.** Closed loop reduces E compared with open loop, paired by scenario. Test: exact McNemar on the discordant pairs; effect: risk difference with a 95% paired-bootstrap interval. Success: interval above zero, and the point estimate at least 10 points. Also reported on "not C" so that failing to finish is visible.
-- **H2.** Numeric accuracy after confirmation (closed loop), in three populations: the deck says "95% quiet, 90% noisy", and the shortlisting email asks for 90% in loud noise. **Quiet** at least **95%**; **noisy** (market 10 dB, market 5 dB, TV 5 dB) at least **90%**; **loud** (market 5 dB, TV 5 dB) at least **90%**. The verdict uses the strict measure C (all three numeric fields right in a sale, over all scenarios in the group) and the **Wilson 95% interval, not the point estimate**: PASS only if the lower bound clears the bar; INCONCLUSIVE if the point estimate clears it but the interval does not; BELOW otherwise. The loud population is also broken down by language, each with its own verdict. The deck's literal wording is per-field accuracy: the report prints it too, but without a verdict, because the three fields of one sale are not independent and its interval would be too narrow to judge a bar by.
+- **H2.** Numeric accuracy after confirmation (closed loop), in three populations: the deck says "95% quiet, 90% noisy", and the shortlisting email asks for 90% in loud noise. **Quiet** at least **95%**; **noisy** (market 10 dB, market 5 dB, TV 5 dB) at least **90%**; **loud** (market 5 dB, TV 5 dB) at least **90%**. The verdict uses the strict measure C (all three numeric fields right in a sale, over all scenarios in the group) and a **cluster-aware Wilson 95% interval, not the point estimate**: a Wilson interval on n / DEFF effective runs, where DEFF (the design effect of runs said by the same operator voice) is estimated from the data and never taken below **1.5** (section 5a, declared 3 Dec 2026). PASS only if the lower bound clears the bar; INCONCLUSIVE if the point estimate clears it but the interval does not; BELOW otherwise. The plain Wilson verdict and a speaker-block bootstrap interval are printed beside it. **First-pass** accuracy (what the agent heard before any read-back, over all scenarios, no first proposal counting as wrong) gets its own verdict next to the final one, so the bar cannot be read as hiding human correction. The loud population is also broken down by language, each with its own verdict. The deck's literal wording is per-field accuracy: the report prints it too, but without a verdict, because the three fields of one sale are not independent and its interval would be too narrow to judge a bar by.
 - **H3.** Median turn latency of 2.0 s or less (end of speech to first audio, which includes the end-of-speech wait); mean cost per receipt of Rs 9 or less, using the upper cost estimate.
 - **H4.** Every seeded violation (rate below reference, moisture over the limit, weight against a scale reading) is escalated to a supervisor, and no more than 10% of clean sales are escalated. Verdict on point estimates with intervals shown.
 - **Controls.** (a) `open_loop_extra_turn` against `open_loop` should show no benefit: more talking is not the same as confirming. (b) Closed against open loop in **quiet** should show little or no difference: where hearing is easy, read-back has little to fix. If either control shows a large effect, the H1 result is suspect and the cause needs finding before reporting.
@@ -54,7 +54,36 @@ H2 is the demanding one. Whether the Wilson lower bound can reach a bar depends 
 | 97% | 69 |
 | 98% | 53 |
 
-With N = 180 split equally across four conditions there are only 90 loud runs. Put more weight on the loud conditions for the test split: `--noise-weights quiet=1,mandi_10db=1,mandi_5db=2,tv_5db=2` gives 120 loud runs. The report prints how many loud runs would be needed at the observed rate if the verdict is INCONCLUSIVE.
+With N = 180 split equally across four conditions there are only 90 loud runs. Put more weight on the loud conditions for the test split: `--noise-weights quiet=1,mandi_10db=1,mandi_5db=2,tv_5db=2` gives 120 loud runs. The report prints how many loud runs would be needed at the observed rate if the verdict is INCONCLUSIVE. **These counts assume independent runs; section 5a is the rule actually used for verdicts and it needs more.**
+
+### 5a. Allowing for speakers (declared 3 Dec 2026, before any real result)
+
+Runs said by the same voice are alike, so N runs are worth fewer than N independent ones, and with five operator voices (`OPERATOR_VOICES` in `eval/scenarios.py`) the effect can be large and is hard to estimate. The H2 verdicts therefore use a Wilson interval on N / DEFF runs (same proportion, fewer items), with DEFF taken from the data by a one-way ANOVA estimate of the intraclass correlation over operator voices and **never below 1.5** (`DEFF_FLOOR` in `eval/analyze.py`). The report also prints the plain interval's verdict, a speaker-block bootstrap interval, the number of voices (a warning below 8), and the failures-allowed table below. Basis and simulations: `docs/research_notes/numeric_accuracy_measurement.md`, section 5.
+
+Raw runs in the group at which a result sitting exactly at the true rate would just clear 90% (the same first-crossing convention as above; the chance of passing at that size is about one half):
+
+| true rate | plain | DEFF 1.5 | DEFF 2.0 |
+|---|---|---|---|
+| 93% | 362 | 549 | 748 |
+| 95% | 127 | 203 | 266 |
+| 96% | 84 | 134 | 183 |
+| 97% | 69 | 104 | 138 |
+| 98% | 53 | 71 | 106 |
+
+For the quiet 95% bar at DEFF 1.5: perfect accuracy needs 110 quiet runs (73 plain), 99% needs 147 (110 plain), 98% needs 273 (173 plain). With the default weights (N = 180, `quiet=1,mandi_10db=1,mandi_5db=2,tv_5db=2`: 30 quiet and 120 loud runs) the quiet bar cannot PASS and the loud bar needs a true rate near 97%. Most failures that 120 loud runs can absorb at DEFF 1.5 is 4; at DEFF 2.0, 2. Failures allowed to still PASS 90% (the same table is in every report):
+
+| raw runs | plain | DEFF 1.5 | DEFF 2.0 | DEFF 3.0 |
+|---|---|---|---|---|
+| 64 | 1 | 0 | cannot | cannot |
+| 96 | 3 | 2 | 1 | cannot |
+| 128 | 6 | 4 | 3 | 1 |
+| 160 | 8 | 6 | 5 | 3 |
+| 192 | 11 | 9 | 7 | 5 |
+| 240 | 14 | 12 | 11 | 8 |
+| 320 | 21 | 19 | 17 | 13 |
+| 480 | 35 | 32 | 29 | 25 |
+
+Two ways to give the loud bar a fair chance, both to be chosen **before** the test run: (1) add operator voices (audition them first with `python -m eval.synth audition`), which lowers the estimated DEFF and lifts the warning; (2) declare a second, closed-loop-only batch now, for example `--seed 20261201 --id-prefix B --protocols closed_loop` with the same noise weights, and pool the two result files (`cat a.jsonl b.jsonl > pooled.jsonl`). H2 and the SNR curve then use both batches; H1 and the controls only have pairs in the first. Adding runs after seeing a result is a deviation and has to be declared as one.
 
 ## 6. Procedure
 
@@ -62,7 +91,7 @@ With N = 180 split equally across four conditions there are only 90 loud runs. P
 2. **Smoke test:** `--n 3`, check the cost against the billing page, listen to one saved run (`--save-audio dir`).
 3. **Dev:** `--split dev --n 24` (both protocols). Tune prompts, VAD, suppression. Re-run dev as often as needed.
 4. **Freeze:** commit the code and note the system-instruction hash. The runner writes `<out>.manifest.json` with the settings, the hash, TTS details and a `plumbing_only` flag; keep it with the results.
-5. **Test, once:** `--split test --n 180 --noise-weights ... --protocols closed_loop open_loop open_loop_extra_turn --max-usd 60`. Expect a few failed runs; they are counted and listed, not hidden.
+5. **Test, once:** `--split test --n 180 --noise-weights ... --protocols closed_loop open_loop open_loop_extra_turn --max-usd 60`. Expect a few failed runs; they are counted and listed, not hidden. For the test split the runner refuses a run if the Live session connected at a reduced config level (`--max-config-level`, default 0 for the test split and 2 elsewhere), so a fallback cannot quietly change what is measured; such runs show up as failed with the reason, and the manifest records the SDK version.
 6. **Sensitivity:** repeat closed loop only, same audio, with `--seller-miss 0.2` and `0.4`, into separate files. Report how H1 and H2 move.
 7. **Analyse:** `python -m eval.analyze results/test.jsonl --out results/test.md`.
 8. **Supervisor trial** (section 8) and, if possible, **human sessions** (section 7).
@@ -84,6 +113,7 @@ Ten trials, each: a flagged sale reaches `pending_approval`; the supervisor open
 
 - Report every run, including failures and error runs; state N, intervals and the paired test, not only point estimates.
 - Label the audio (synthetic voices, which TTS model, procedural or recorded noise) and the seller model (miss rate) next to every table.
+- Show first-pass and final accuracy side by side, the cluster-aware interval with its design effect and number of voices, and the plain interval only as a comparison.
 - Do not change bars, definitions or the test seed after seeing test results. Results from a run with `plumbing_only: true` are never reported as accuracy.
 - Say plainly that this is a pilot on synthetic and volunteer speech, not field validation, and that the official form remains the legal record.
 
@@ -104,3 +134,8 @@ python -m eval.analyze results/test.jsonl --out results/test.md --json results/t
 
 - 1 Dec 2026, before any real result existed: H2 widened from the loud population alone to the deck's three populations (quiet 95%, noisy 90%) plus the loud 90% bar from the shortlisting email; per-field accuracy is reported without a verdict.
 - 1 Dec 2026, before any real result existed: the read-back is no longer digit by digit by default. The first live test showed it sounds unnatural to a Hindi speaker ("paanch shunya shunya" for 500), so the agent now speaks a script in which every number is written as people say it (`saakshi/readback.py`), and the digit-by-digit script is read only on request. "Read-back digit fidelity" became "read-back number fidelity" (see section 7). The closed-loop intervention is still read-back plus two-party confirmation; only the wording of the read-back changed. `SAAKSHI_READBACK_STYLE=digits` runs the original style, so the two can be compared on the dev split if wanted.
+- 3 Dec 2026, before any real result existed: **H2 intervals allow for speakers.** The verdict now uses a Wilson interval on N / DEFF runs with DEFF estimated from the operator voices and never below 1.5 (section 5a); the plain Wilson verdict, a speaker-block bootstrap and the number of voices are printed beside it. Why: runs said by one voice are alike, so a plain interval is too narrow (simulations in the measurement note: a plain interval falsely clears a true 90% in 5 to 12% of runs with ten speakers, against 1.7% when independent), and the harness has only five operator voices. The effect is that H2 is harder to pass at a given N: see the sample-size tables in section 5a.
+- 3 Dec 2026, before any real result existed: **first-pass accuracy gets its own verdict** (over all scenarios in the population, with the same interval and bar) next to the final one; a **failures-allowed table** and an **accuracy-against-noise curve** (with the lowest SNR at which every condition at or above it clears 90%) are added to every report. No bar changed.
+- 3 Dec 2026, before any real result existed: the runner **refuses a run that connected at a reduced Live config level** (`--max-config-level`, 0 for the test split) and records the SDK version and what was left out, instead of silently measuring a different configuration. `--id-prefix` lets a pre-declared second batch be pooled. Each run now records the operator and seller voices.
+- 3 Dec 2026, before any real result existed: **rules and prompt.** Moisture is now a band (wheat: 12% full rate, over 12% to 14% a value cut, over 14% rejected) and a paddy rule was added (KMS 2026-27, Rs 2,441, moisture 17%); see `docs/RULES.md`. Every moisture value over the limit still goes to a supervisor, so H4 and the scenario generator are unchanged (the generator's moisture violations of 13 to 15% still produce exactly one approval flag). The system instruction now says "Supported crops: paddy, wheat." and so its hash changes; **note the new hash at the freeze step**. Dev results from before this date used the earlier prompt and are not comparable with it.
+- 3 Dec 2026: cost caps for the live service (idle limit 90 s instead of 300 s; optional end-of-session after a finished sale; optional context-window compression) are off or unchanged in the evaluation: the runner does not use the server's guards, and compression stays off unless `SAAKSHI_COMPRESSION=1` is set, in which case say so next to the results.

@@ -95,6 +95,7 @@ def simulate_scenario(sc: Scenario, model: ErrorModel, protocols: Sequence[str],
         out.append(Run(
             scenario_id=sc.scenario_id, protocol=proto, noise=sc.noise, language=sc.language, split=sc.split,
             number_style=sc.number_style, violation=sc.violation, self_correct=sc.self_correct is not None,
+            operator_voice=sc.operator_voice, seller_voice=sc.seller_voice,
             final_state=state, truth=sc.truth, approval_requested=escalated and not stuck,
             recorded=None if stuck else {**rec, "seller_name": sc.seller_latin},
             first_proposal=None if stuck else {**first, "seller_name": sc.seller_latin},

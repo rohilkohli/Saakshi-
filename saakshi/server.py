@@ -585,8 +585,10 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
                 return
             st.voice_active = True
             started_at = time.time()
-            log.info("voice session started: model=%s backend=%s config_level=%s sdk=%s left_out=%s fake=%s", st.live.model, st.live.backend,
-                     session.level, session.sdk_version, session.dropped or "nothing", st.fake_live)
+            mic = data.get("mic") if isinstance(data.get("mic"), dict) else {}
+            mic_text = ",".join(f"{k}={'on' if bool(mic.get(k)) else 'off'}" for k in ("aec", "ns", "agc") if k in mic) or "not reported"
+            log.info("voice session started: model=%s backend=%s config_level=%s sdk=%s left_out=%s fake=%s browser_mic=%s", st.live.model, st.live.backend,
+                     session.level, session.sdk_version, session.dropped or "nothing", st.fake_live, mic_text)
             touch()
             pump = asyncio.create_task(pump_events(session))
             watch = asyncio.create_task(watchdog())

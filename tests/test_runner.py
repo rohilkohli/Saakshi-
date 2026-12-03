@@ -287,3 +287,22 @@ async def test_a_reduced_live_config_fails_the_run_instead_of_quietly_measuring_
     assert run.final_state == "no_sale" and run.error.startswith("ConfigLevelError") and "reduced config level 0" in run.error
     ok = await one(synth, scenario(), max_config_level=0)  # the default for the test split: level 0 passes
     assert ok.error is None and ok.final_state == "committed"
+
+
+@pytest.mark.asyncio
+async def test_each_run_records_who_spoke_so_the_analysis_can_cluster_by_speaker(synth):
+    sc = scenario()
+    run = await one(synth, sc)
+    assert run.operator_voice == sc.operator_voice and run.seller_voice == sc.seller_voice and run.operator_voice
+
+
+def test_a_second_batch_can_have_its_own_id_prefix_so_files_can_be_pooled(monkeypatch, tmp_path):
+    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_CLOUD_PROJECT"):
+        monkeypatch.delenv(k, raising=False)
+    ids = {}
+    for prefix, seed in (("S", "1"), ("B", "2")):
+        out = tmp_path / f"{prefix}.jsonl"
+        assert R.main(["run", "--n", "2", "--split", "test", "--seed", seed, "--id-prefix", prefix, "--protocols", "closed_loop", "--out", str(out),
+                       "--cache", str(tmp_path / "c"), "--fake-model", "--virtual-time"]) == 0
+        ids[prefix] = {r.scenario_id for r in load_runs(out)}
+    assert ids["S"] == {"ST0001", "ST0002"} and ids["B"] == {"BT0001", "BT0002"} and not ids["S"] & ids["B"]

@@ -170,9 +170,14 @@ function renderReceipt() {
     const mism = sale.flags.some((f) => f.code === 'SCALE_MISMATCH');
     sc.textContent = `Scale reading: ${sale.scale_display} · ${mism ? 'DOES NOT MATCH the weight said' : 'matches the weight said'}`;
   } else sc.textContent = 'Scale: not connected (no cross-check)';
-  const ref = sale.reference;
-  $('r-ref').textContent = ref ? `Reference: ${ref.rate_display} (${v.crop}, ${ref.season}${ref.verified ? '' : ', illustrative, unverified'}) · amount at reference ${ref.amount_at_reference_display}`
-    + (ref.gap_display ? ` · this sale is ${ref.gap_display} below it` : '') : '';
+  const ref = sale.reference, refEl = $('r-ref');
+  if (ref) {
+    const rule = ref.moisture_reject ? `moisture limit ${ref.moisture_limit}% (taken with a cut up to ${ref.moisture_reject}%, rejected above)` : `moisture limit ${ref.moisture_limit}%`;
+    const cut = ref.moisture_cut_on_sale_display ? ` · usual moisture cut ${ref.moisture_cut_per_quintal_display} per quintal (${ref.moisture_cut_on_sale_display} on this sale)` : '';
+    refEl.textContent = `Reference: ${ref.rate_display} (${v.crop}, ${ref.season}${ref.verified ? '' : ', illustrative, unverified'}${ref.notified_on ? ', decided ' + ref.notified_on : ''}) · amount at reference ${ref.amount_at_reference_display}`
+      + (ref.gap_display ? ` · this sale is ${ref.gap_display} below it` : '') + ` · ${rule}${cut}`;
+    refEl.title = [ref.source, ref.moisture_source].filter(Boolean).join('\n\n');  // hover: where the rate and the moisture rule came from
+  } else { refEl.textContent = ''; refEl.title = ''; }
   const fl = $('r-flags'); fl.replaceChildren();
   sale.flags.forEach((f) => fl.appendChild(el('li', f.severity, `${f.severity === 'approval' ? 'Needs supervisor: ' : 'Re-check: '}${f.message}`)));
   const rb = $('r-readback');
@@ -292,14 +297,33 @@ const voice = { ws: null, inCtx: null, outCtx: null, node: null, stream: null, r
 
 async function toggleVoice() { if (voice.ws) stopVoice(); else await startVoice(); }
 
+/* The consent and AI-disclosure notice: shown before the microphone opens, once per browser tab (the one-line disclosure under the button is always there). */
+const consent = {
+  given() { try { return sessionStorage.getItem('saakshi-consent') === '1'; } catch (_) { return false; } },
+  remember() { try { sessionStorage.setItem('saakshi-consent', '1'); } catch (_) { /* private window: ask again next time */ } },
+  ask() {
+    if (consent.given()) return Promise.resolve(true);
+    const dlg = $('consent');
+    if (!dlg || typeof dlg.showModal !== 'function') return Promise.resolve(true);  // a browser without <dialog>: the always-visible line still carries the notice
+    return new Promise((resolve) => {
+      dlg.addEventListener('close', () => { const yes = dlg.returnValue === 'ok'; if (yes) consent.remember(); resolve(yes); }, { once: true });
+      dlg.returnValue = ''; dlg.showModal();
+    });
+  },
+};
+
+/* The three browser audio processors are separate switches, so a noise test can change one at a time. */
+function micFlags() { return { aec: $('chk-aec').checked, ns: $('chk-ns').checked, agc: $('chk-agc').checked }; }
+
 async function startVoice() {
   if (needsCode() && !store.get()) { showAccess('Enter the access code first.'); return; }
   const btn = $('btn-mic'); btn.disabled = true;
+  if (!(await consent.ask())) { btn.disabled = false; return; }
   voice.fake = !!(S.config && S.config.fake_live);
+  const mic = micFlags();
   try {
     if (!voice.fake) {
-      const ns = $('chk-ns').checked;
-      voice.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: ns, noiseSuppression: ns, autoGainControl: ns } });
+      voice.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: mic.aec, noiseSuppression: mic.ns, autoGainControl: mic.agc } });
       voice.inCtx = new AudioContext();
       await voice.inCtx.audioWorklet.addModule('/static/pcm-processor.js');
       const src = voice.inCtx.createMediaStreamSource(voice.stream);
@@ -317,7 +341,7 @@ async function startVoice() {
   voice.ws.binaryType = 'arraybuffer';
   voice.ws.onopen = () => {
     if (needsCode()) voice.ws.send(authMessage());  // messages are handled in order, so auth is checked before start
-    voice.ws.send(JSON.stringify({ type: 'start', preset: $('fake-preset').value || 'happy' }));
+    voice.ws.send(JSON.stringify({ type: 'start', preset: $('fake-preset').value || 'happy', mic }));
   };
   voice.ws.onmessage = (e) => (typeof e.data === 'string' ? onVoiceJson(JSON.parse(e.data)) : playPcm(e.data));
   voice.ws.onclose = () => { cleanupVoice(); };

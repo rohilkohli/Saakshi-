@@ -31,7 +31,7 @@ from .models import (
     Sale, SaleState, SaleValues, VersionRecord, sale_from_state, sale_to_state,
 )
 from .readback import build_readback
-from .rules import evaluate_flags
+from .rules import evaluate_flags, moisture_cut
 from .store import Store
 
 log = logging.getLogger("saakshi.engine")
@@ -309,11 +309,20 @@ class SaleEngine:
         if rule is not None:  # what the reference rate would have paid, so a below-reference sale shows its gap in rupees
             at_ref = money(sale.values.total_kg / Decimal(100) * rule.reference_rate)
             gap = at_ref - sale.amount
+            cut = moisture_cut(sale.values, rule)
             d["reference"] = {
                 "rate": dstr(rule.reference_rate), "rate_display": f"{inr(rule.reference_rate)} per quintal", "season": rule.season,
                 "verified": rule.verified, "moisture_limit": dstr(rule.moisture_limit),
                 "amount_at_reference": dstr(at_ref), "amount_at_reference_display": inr(at_ref),
                 "gap_inr": dstr(gap) if gap > 0 else "0", "gap_display": inr(gap) if gap > 0 else None,
+                # where the rate and the moisture rule came from, so the receipt can print it
+                "source": rule.rate_source, "notified_on": rule.notified_on, "effective_from": rule.effective_from,
+                "moisture_reject": None if rule.moisture_reject is None else dstr(rule.moisture_reject),
+                "moisture_band": rule.moisture_band(sale.values.moisture_pct), "moisture_verified": rule.moisture_verified,
+                "moisture_source": rule.moisture_source,
+                "moisture_cut_pct": dstr(cut[0]) if cut else None,
+                "moisture_cut_per_quintal_display": inr(cut[1]) if cut else None,
+                "moisture_cut_on_sale": dstr(cut[2]) if cut else None, "moisture_cut_on_sale_display": inr(cut[2]) if cut else None,
             }
         return d
 

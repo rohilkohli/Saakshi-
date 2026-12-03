@@ -346,7 +346,8 @@ class Runner:
         timer = VirtualTime() if cfg.virtual_time else RealTime()
         base = dict(scenario_id=sc.scenario_id, protocol=protocol, noise=sc.noise, language=sc.language, split=sc.split,
                     number_style=sc.number_style, violation=sc.violation, self_correct=sc.self_correct is not None,
-                    truth=sc.truth, seller_miss_rate=cfg.seller_miss_rate, synthetic_fallback=synthetic or cfg.fake_model)
+                    truth=sc.truth, seller_miss_rate=cfg.seller_miss_rate, synthetic_fallback=synthetic or cfg.fake_model,
+                    operator_voice=sc.operator_voice, seller_voice=sc.seller_voice)
         done = asyncio.Event()
         result: dict[str, Any] = {}
 
@@ -592,6 +593,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     common.add_argument("--split", default="dev", choices=["dev", "test"])
     common.add_argument("--protocols", nargs="+", default=["closed_loop", "open_loop"], choices=PROTOCOLS)
     common.add_argument("--noise-weights", help="e.g. quiet=1,mandi_10db=1,mandi_5db=2,tv_5db=2 (default: equal)")
+    common.add_argument("--id-prefix", default="S", help="scenario ids start with this (default S). Give a second, pre-declared batch its own prefix "
+                                                         "(and seed) so the two result files can be pooled for H2 without id clashes")
     sub.add_parser("plan", parents=[common], help="print the number of runs and a cost estimate; calls nothing")
     r = sub.add_parser("run", parents=[common], help="run the scenarios")
     r.add_argument("--out", required=True)
@@ -617,7 +620,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         bad = set(weights) - set(NOISE_SPECS)
         if bad:
             raise SystemExit(f"unknown noise condition(s): {', '.join(sorted(bad))}; choose from {', '.join(NOISE_SPECS)}")
-    scenarios = generate(ns.n, seed=ns.seed, split=ns.split, noise_weights=weights)
+    scenarios = generate(ns.n, seed=ns.seed, split=ns.split, noise_weights=weights, id_prefix=ns.id_prefix)
     if ns.cmd == "plan":
         print(plan_text(ns.n, ns.protocols))
         return 0

@@ -470,3 +470,17 @@ def test_end_after_sale_comes_from_the_environment_and_is_off_by_default(monkeyp
     monkeypatch.setenv("SAAKSHI_END_AFTER_SALE_S", "30")
     with TestClient(make()) as c:
         assert c.get("/api/config").json()["voice_limits"]["after_sale_s"] == 30
+
+
+def test_the_browser_microphone_switches_are_written_to_the_session_log(caplog):
+    import logging
+    with caplog.at_level(logging.INFO, logger="saakshi.server"), fake_app(max_voice_session_s=60, voice_inactivity_s=60) as c, c.websocket_connect("/ws") as ws:
+        ws.send_text(json.dumps({"type": "start", "preset": "happy", "mic": {"aec": True, "ns": False, "agc": True, "evil": "x"}}))
+        assert recv_until(ws, lambda d: d["type"] in ("started", "error"))[0][-1]["type"] == "started"
+        ws.send_text(json.dumps({"type": "stop"}))
+        recv_until(ws, lambda d: d["type"] == "stopped")
+    assert "browser_mic=aec=on,ns=off,agc=on" in caplog.text and "evil" not in caplog.text  # only the three known switches, only as on or off
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="saakshi.server"), fake_app(max_voice_session_s=60, voice_inactivity_s=60) as c, c.websocket_connect("/ws") as ws:
+        assert start_fake(ws)["type"] == "started"
+    assert "browser_mic=not reported" in caplog.text

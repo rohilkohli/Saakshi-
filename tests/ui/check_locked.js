@@ -40,7 +40,7 @@ const { chromium } = require('playwright');
   await page.reload(); await page.waitForFunction(() => document.getElementById('badge-conn').textContent === 'live', null, { timeout: 8000 });
   check('the supervisor key is remembered for this tab', (await page.inputValue('#sup-key')) === 'devkey');
   await page.locator('summary', { hasText: 'Scripted demos' }).click();
-  await page.click('#btn-mic');
+  await page.click('#btn-mic'); await page.click('#consent-ok');  // the notice comes after the code check and before the microphone
   await page.waitForFunction(() => document.getElementById('btn-mic').textContent === 'Stop voice session', null, { timeout: 8000 });
   check('voice session starts through the code (second websocket authenticates)', true);
   check('no WebSocket console errors at all, including the wrong-code attempt', wsErrors.length === 0, wsErrors.join(' | '));

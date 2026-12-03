@@ -57,7 +57,7 @@ class Flag:
     code: FlagCode
     severity: Severity
     message: str
-    impact_inr: Optional[str] = None  # rupees this exception is worth on this sale (a below-reference rate), for the supervisor
+    impact_inr: Optional[str] = None  # rupees this exception is worth on this sale, for the supervisor (below-reference rate: the gap; moisture: the usual value cut)
 
     def to_dict(self) -> dict[str, str]:
         d = {"code": self.code.value, "severity": self.severity.value, "message": self.message}

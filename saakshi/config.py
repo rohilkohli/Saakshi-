@@ -1,17 +1,18 @@
 """Configuration for the Saakshi prototype.
 
-Every rule value here is an ILLUSTRATIVE DEFAULT. The wheat reference rate and moisture
-limit come from news reports (see docs/BUILD_RESEARCH.md) and must be replaced with the
-official notification before any real use. Rules are configuration, never logic.
+Every rule value here is an ILLUSTRATIVE DEFAULT. The reference rates and moisture limits come from news reports and from
+FCI / DFPD documents that were read in part (see docs/RULES.md for each row, its source and what was not verified) and must be
+replaced with the official notification before any real use. Rules are configuration, never logic.
 """
 from __future__ import annotations
 
 import json
 import os
 from dataclasses import dataclass, field, replace
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Mapping, Optional
+from typing import Any, Iterable, Mapping, Optional
 
 
 @dataclass(frozen=True)
@@ -21,9 +22,50 @@ class CropRule:
     crop: str
     season: str
     reference_rate: Decimal  # Rs per quintal
-    moisture_limit: Decimal  # percent
+    moisture_limit: Decimal  # percent: the base limit. Up to and including this the grain is taken at the full rate.
     rate_source: str
     verified: bool = False  # True only after checking the official notification
+    # Moisture is a band, not one number (added 3 Dec 2026). All optional, so rules saved before this still load.
+    moisture_reject: Optional[Decimal] = None  # above this the lot is normally rejected (wheat: 14); None = no reject level known
+    moisture_cut_bands: tuple[tuple[Decimal, Decimal], ...] = ()  # ((up to this moisture %, value cut as % of the reference rate), ...), rising
+    moisture_source: str = ""
+    moisture_verified: bool = False
+    effective_from: str = ""  # ISO date the rate starts to apply ("" = always)
+    notified_on: str = ""  # ISO date of the Cabinet / department decision
+
+    def __post_init__(self) -> None:
+        for name in ("effective_from", "notified_on"):
+            v = getattr(self, name)
+            if v:
+                date.fromisoformat(v)  # a bad date must fail when the rule is built, not when it is shown
+        if self.moisture_reject is not None and self.moisture_reject <= self.moisture_limit:
+            raise ValueError(f"{self.crop}: moisture_reject ({self.moisture_reject}) must be above moisture_limit ({self.moisture_limit})")
+        last = self.moisture_limit
+        for up_to, cut in self.moisture_cut_bands:
+            if up_to <= last:
+                raise ValueError(f"{self.crop}: moisture_cut_bands must start above the limit and rise ({up_to} is not above {last})")
+            if not (Decimal(0) <= cut <= Decimal(100)):
+                raise ValueError(f"{self.crop}: a moisture value cut is a percentage between 0 and 100, not {cut}")
+            last = up_to
+        if self.moisture_reject is not None and last > self.moisture_reject:
+            raise ValueError(f"{self.crop}: a moisture_cut_bands entry ({last}) goes past moisture_reject ({self.moisture_reject})")
+
+    def moisture_band(self, moisture: Decimal) -> str:
+        """'within' (at or under the limit), 'over_limit' (above it, and not above the reject level if there is one) or 'reject'."""
+        if moisture <= self.moisture_limit:
+            return "within"
+        if self.moisture_reject is not None and moisture > self.moisture_reject:
+            return "reject"
+        return "over_limit"
+
+    def moisture_cut_pct(self, moisture: Decimal) -> Optional[Decimal]:
+        """The usual value cut, in percent of the reference rate, for a moisture in the over-limit band; None if no cut table is configured."""
+        if self.moisture_band(moisture) != "over_limit" or not self.moisture_cut_bands:
+            return None
+        for up_to, cut in self.moisture_cut_bands:
+            if moisture <= up_to:
+                return cut
+        return self.moisture_cut_bands[-1][1]
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -33,10 +75,17 @@ class CropRule:
             "moisture_limit": str(self.moisture_limit),
             "rate_source": self.rate_source,
             "verified": self.verified,
+            "moisture_reject": None if self.moisture_reject is None else str(self.moisture_reject),
+            "moisture_cut_bands": [[str(a), str(b)] for a, b in self.moisture_cut_bands],
+            "moisture_source": self.moisture_source,
+            "moisture_verified": self.moisture_verified,
+            "effective_from": self.effective_from,
+            "notified_on": self.notified_on,
         }
 
     @staticmethod
     def from_dict(d: Mapping[str, Any]) -> "CropRule":
+        reject = d.get("moisture_reject")
         return CropRule(
             crop=str(d["crop"]).lower(),
             season=str(d.get("season", "")),
@@ -44,6 +93,12 @@ class CropRule:
             moisture_limit=Decimal(str(d["moisture_limit"])),
             rate_source=str(d.get("rate_source", "")),
             verified=bool(d.get("verified", False)),
+            moisture_reject=None if reject in (None, "") else Decimal(str(reject)),
+            moisture_cut_bands=tuple((Decimal(str(a)), Decimal(str(b))) for a, b in d.get("moisture_cut_bands", ())),
+            moisture_source=str(d.get("moisture_source", "")),
+            moisture_verified=bool(d.get("moisture_verified", False)),
+            effective_from=str(d.get("effective_from", "") or ""),
+            notified_on=str(d.get("notified_on", "") or ""),
         )
 
 
@@ -54,20 +109,66 @@ def _style(value: Any) -> str:
     return v
 
 
-DEFAULT_RULES: dict[str, CropRule] = {
-    "wheat": CropRule(
-        crop="wheat",
-        season="RMS 2026-27",
-        reference_rate=Decimal("2585"),
-        moisture_limit=Decimal("12"),
+# Wheat moisture (FCI uniform specification for RMS 2024-25, DFPD letter of 15.02.2024, the latest found; the 2026-27 letter was not):
+# up to 12% at the full rate, over 12% and up to 14% accepted with a value cut, over 14% rejected. The cut sizes (1% to 13%, 2% to 14%)
+# are from a search summary of the DFPD quality-control handbook (V24.01), NOT read in the original: illustrative.
+_WHEAT_MOISTURE_SOURCE = (
+    "FCI wheat specification for RMS 2024-25 (DFPD letter 8-1/2022-S&I, 15.02.2024): moisture up to 12% accepted, over 12% and up to 14% "
+    "accepted with a value cut, over 14% rejected. The cut sizes (1% of the rate up to 13%, 2% up to 14%) come from a search summary of "
+    "the DFPD quality-control handbook and were not checked in the original. The 2026-27 letter was not found. Illustrative."
+)
+
+# Every known rate row, with the day it starts. rules_on(day) picks the row in force. To add a season, add a row; nothing else changes.
+RULE_ROWS: tuple[CropRule, ...] = (
+    CropRule(
+        crop="wheat", season="RMS 2026-27", reference_rate=Decimal("2585"), moisture_limit=Decimal("12"),
         rate_source=(
-            "News reports of the Union Cabinet MSP decision (Rs 2,585 per quintal for 2026-27; "
-            "Rs 2,610 announced for 2027-28). Moisture 12% is the standard limit; relaxations "
-            "exist in some years. NOT checked against the official notification."
+            "News reports of the Union Cabinet decision of 1 Oct 2025: wheat MSP Rs 2,585 per quintal for RMS 2026-27 (Rs 160 above Rs 2,425). "
+            "NOT checked against the official notification."
+        ),
+        verified=False, moisture_reject=Decimal("14"), moisture_cut_bands=((Decimal("13"), Decimal("1")), (Decimal("14"), Decimal("2"))),
+        moisture_source=_WHEAT_MOISTURE_SOURCE, moisture_verified=False, effective_from="2026-04-01", notified_on="2025-10-01",
+    ),
+    CropRule(
+        crop="wheat", season="RMS 2027-28", reference_rate=Decimal("2610"), moisture_limit=Decimal("12"),
+        rate_source=(
+            "News reports of the Union Cabinet decision of 30 Sep 2026: wheat MSP Rs 2,610 per quintal for RMS 2027-28 (applies from 1 Apr 2027). "
+            "NOT checked against the official notification."
+        ),
+        verified=False, moisture_reject=Decimal("14"), moisture_cut_bands=((Decimal("13"), Decimal("1")), (Decimal("14"), Decimal("2"))),
+        moisture_source=_WHEAT_MOISTURE_SOURCE, moisture_verified=False, effective_from="2027-04-01", notified_on="2026-09-30",
+    ),
+    CropRule(
+        crop="paddy", season="KMS 2026-27 (common)", reference_rate=Decimal("2441"), moisture_limit=Decimal("17"),
+        rate_source=(
+            "News reports of the Union Cabinet decision of 13 May 2026: paddy MSP, common grade Rs 2,441 per quintal for KMS 2026-27 "
+            "(Grade A Rs 2,461, which this prototype does not model). NOT checked against the official notification."
         ),
         verified=False,
+        moisture_source=(
+            "17% is the paddy limit in a Telangana training deck, a reported Lok Sabha answer of 11 Feb 2026 and Punjab mandi officials. No official "
+            "KMS 2026-27 specification was read. No reject level or value-cut table for paddy was found, so any moisture over 17% goes to a supervisor."
+        ),
+        moisture_verified=False, effective_from="2026-10-01", notified_on="2026-05-13",
     ),
-}
+)
+
+RULES_PINNED_ON = date(2026, 12, 1)  # the day the built-in defaults are pinned to, so tests and evaluation do not change with the calendar
+
+
+def rules_on(day: date, rows: Iterable[CropRule] = RULE_ROWS) -> dict[str, CropRule]:
+    """For each crop, the row in force on `day`: the latest row that has started. A crop whose rows all start later gets its earliest row."""
+    ordered = sorted(rows, key=lambda r: r.effective_from or "0000-01-01")
+    chosen: dict[str, CropRule] = {}
+    for r in ordered:
+        if not r.effective_from or date.fromisoformat(r.effective_from) <= day:
+            chosen[r.crop] = r
+    for r in ordered:
+        chosen.setdefault(r.crop, r)
+    return chosen
+
+
+DEFAULT_RULES: dict[str, CropRule] = rules_on(RULES_PINNED_ON)
 
 
 @dataclass(frozen=True)
@@ -148,7 +249,11 @@ class Settings:
     def load(path: Optional[str | os.PathLike[str]] = None) -> "Settings":
         """Load JSON settings from `path` or $SAAKSHI_CONFIG, else the defaults."""
         p = path or os.environ.get("SAAKSHI_CONFIG")
-        s = Settings.from_dict(json.loads(Path(p).read_text(encoding="utf-8"))) if p else Settings()
+        raw = json.loads(Path(p).read_text(encoding="utf-8")) if p else {}
+        s = Settings.from_dict(raw) if p else Settings()
+        day = os.environ.get("SAAKSHI_RULES_DATE")  # e.g. 2027-04-01 to switch to the rates that start then; a config file's own rules win
+        if day and "rules" not in raw:
+            s = replace(s, rules=rules_on(date.fromisoformat(day)))
         style = os.environ.get("SAAKSHI_READBACK_STYLE")
         return replace(s, readback_style=_style(style)) if style else s
 

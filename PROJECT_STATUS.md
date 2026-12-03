@@ -85,7 +85,7 @@ The shortlisting feedback asked the prototype to show:
 ### 4.4 Server and web app (`saakshi/server.py`, `web/`)
 - **FastAPI server.** `/ws` (voice audio and events), `/ws/events` (live state and trace), a REST API, and a scripted demo mode with a stand-in model (no key needed).
 - **Access control.** An access code protects the voice endpoint (which spends credits) and the sale data. A separate supervisor key protects approvals. WebSocket auth is sent as the **first message**, never in the URL (URLs are written to access logs). The server refuses to listen publicly without an access code.
-- **Spend guards.** Maximum session length 15 min, idle limit 5 min, daily cap 120 min, counted per UTC day and kept across restarts. A hidden browser tab lets go of its connection (an open WebSocket makes Cloud Run bill the instance as always-on).
+- **Spend guards.** Maximum session length 15 min, idle limit 90 s in the code (the live revision `saakshi-00008-52g` still runs the old 5 min until it is redeployed), daily cap 120 min, counted per UTC day and kept across restarts. A hidden browser tab lets go of its connection (an open WebSocket makes Cloud Run bill the instance as always-on).
 - **Browser client** (vanilla JavaScript, no build step). Voice session, receipt panel with the reference-rate line and rupee gap, read-back box (figures plus the Hindi and Punjabi scripts), tap-to-confirm fallback, supervisor panel (with help text for the key), workflow trace, metrics footer (confirmation time, turn latency, turns, cost estimate, audit chain, where records are kept), scripted demos.
 - **Browser checks** (Playwright): 38 checks on the main page and 15 on the locked page, including the access banner, wrong and right codes, the supervisor-key flow, and no horizontal scroll at 390 px.
 
@@ -193,7 +193,7 @@ Day plan: probes on Wednesday 2 Dec, build and dev run Thursday to Friday, tests
 - [ ] **Pin the SDK**: `requirements-server.txt` asks for `google-genai>=2.34` (unpinned) while tests use 2.34.0, so the deployed image may run a newer SDK than the one tested (an inference to verify).
 - [ ] Make the config ladder honest: never silently drop settings (for example tool behaviour), refuse to run the test split above level 0, and test `pa` against `pa-IN`.
 - [ ] Stop mid-session `send_client_content` on Vertex (the greeting and state notes); Google's Vertex guidance restricts it and a confirmed bug pollutes transcripts.
-- [ ] Cost caps: compression trigger about 6,000 tokens, idle limit down from 300 s to 60 to 90 s, one Live session per sale.
+- [~] Cost caps: **in the code, not deployed.** Idle limit is now 90 s (was 300 s). Compression (`SAAKSHI_COMPRESSION=1`, trigger 6,000 / target 3,000 tokens) and one Live session per sale (`SAAKSHI_END_AFTER_SALE_S`) are built and off by default until they have been tried live.
 
 ### C. Rules and data corrections
 - [ ] Moisture is not a single limit. A Food Corporation of India letter for RMS 2024-25 (opened by the researchers) says 12% base, 12 to 14% accepted at a discount, above 14% rejected; no 2026 change to moisture was found. `saakshi/config.py` treats 12% as one limit.

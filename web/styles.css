@@ -60,6 +60,16 @@ input, select { background: var(--panel); border: 1px solid var(--line); border-
 .empty { color: var(--muted); padding: 1.5rem .25rem; }
 
 .voice-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.disclosure { margin: .35rem 0 .2rem; }
+.mic-opts { margin: .2rem 0 .4rem; font-size: .88rem; color: var(--muted); }
+.mic-opts summary { cursor: pointer; }
+.mic-flags { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .4rem 0 .2rem; }
+.consent { max-width: min(42rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); overflow: auto; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--panel); color: var(--ink); padding: 1rem 1.25rem; box-shadow: var(--shadow); }
+.consent::backdrop { background: rgba(0, 0, 0, .5); }
+.consent h2 { margin-bottom: .3rem; }
+.consent section { border-top: 1px solid var(--line); padding-top: .35rem; }
+.consent section p { margin: .35rem 0; }
 .levels { display: flex; align-items: center; gap: .6rem; margin: .6rem 0; font-size: .8rem; color: var(--muted); }
 .meter { flex: 1; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; max-width: 260px; }
 .meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .06s linear; }
