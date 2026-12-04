@@ -254,14 +254,14 @@ Legend: **(owner)** needs the owner's accounts, microphone, other people or the 
 - [ ] **(owner)** Send the questions to the organisers (what "90% numeric accuracy" means for them; whether the supervisor demo must be live; format and length of the video).
 - [ ] **(owner)** The Gemini Enterprise check (about 20 minutes): pick the agent, answer the platform's confirmation box, "What needs my attention?", "Run the diagnostic.", paste both replies (answers G2, G3, G3b, G10 of `docs/GE_PROBE_SHEET.md`). Then one approval of a flagged sale. Then the build agent redeploys the supervisor agent with the diagnostic off (`scripts/deploy_supervisor_agent.sh --probe off --engine-id 1309834183396294656`; watch for HTTP 429).
 - [ ] **(owner)** Ten approval trials and two refusal trials inside Gemini Enterprise, screen-recorded (about 2 hours); the build agent checks each against the audit chain (`python -m eval.approval_trials`).
-- [ ] **(owner)** Publish the three posts, record optional live segments, submit the form (by 6 PM on Sunday 6 Dec), and optionally push the freeze tag.
+- [ ] **(owner)** Publish the three posts and tag the official Google Cloud, YourStory and Hack2skill accounts with #BuildWithGemini in each, as Hack2skill's email of 4 Dec (5:20 pm) asks; enter a live post's link in the giveaway Google Form behind that email's "Share your post link" button by Sunday 6 Dec. Record optional live segments, submit the main form (by 6 PM on Sunday 6 Dec), and optionally push the freeze tag.
 - [ ] **(owner, optional)** Volunteer sessions with real people (the only way to time two-party confirmation); the kit is built (`docs/VOLUNTEER_PROTOCOL.md`).
 
 ### C. Build agent, after the test run
 - [x] Analysis and evidence table (`docs/TEST_RESULTS.md`, `docs/EVIDENCE.md`, `docs/test_run/`).
-- [ ] Deck PDF, demo video, post text, owner sheet and form text filled from the real results.
+- [x] Deck PDF (10 slides), demo video (2:00), post text (tagged for the 4 Dec giveaway email), owner sheet and form text filled from the real results (4 Dec).
 - [ ] Refresh this file and the README with the results; audit the repository, deck, video and posts for claims that are not backed (twice: Sunday noon and just before the submission).
-- [ ] Hygiene (P15): delete the evaluation API key after the run; rotate the supervisor key after the event; end the Gemini Enterprise trial after demo day (19 Dec; the licence runs to 3 Jan 2027).
+- [x] Hygiene (P15): the evaluation API key was deleted on 4 Dec. [ ] Rotate the supervisor key after the event; end the Gemini Enterprise trial after demo day (19 Dec; the licence runs to 3 Jan 2027).
 
 ### D. Known rules and data gaps
 - [ ] The wheat moisture rule for 2026-27 was not found in an official letter and the season start dates are assumptions (`docs/RULES.md`). Ask the organisers which crop and season the demo should use.
