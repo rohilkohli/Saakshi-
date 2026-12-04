@@ -1,8 +1,10 @@
 """Configuration for the Saakshi prototype.
 
-Every rule value here is an ILLUSTRATIVE DEFAULT. The reference rates and moisture limits come from news reports and from
-FCI / DFPD documents that were read in part (see docs/RULES.md for each row, its source and what was not verified) and must be
-replaced with the official notification before any real use. Rules are configuration, never logic.
+The reference rates were read in the Press Information Bureau releases of the Cabinet decisions, and the paddy moisture limit in
+the DFPD letter of 17.08.2026. The wheat moisture rule comes from the RMS 2024-25 specification (the 2026-27 letter was not found)
+and is still an ILLUSTRATIVE DEFAULT. docs/RULES.md and docs/research_notes/rules_verification_2026-12-03.md say what was read, when,
+and what was not. Replace anything marked unverified with the official notification before any real use. Rules are configuration,
+never logic.
 """
 from __future__ import annotations
 
@@ -109,13 +111,15 @@ def _style(value: Any) -> str:
     return v
 
 
-# Wheat moisture (FCI uniform specification for RMS 2024-25, DFPD letter of 15.02.2024, the latest found; the 2026-27 letter was not):
-# up to 12% at the full rate, over 12% and up to 14% accepted with a value cut, over 14% rejected. The cut sizes (1% to 13%, 2% to 14%)
-# are from a search summary of the DFPD quality-control handbook (V24.01), NOT read in the original: illustrative.
+# Wheat moisture (uniform specification for RMS 2024-25, the latest one opened; the 2026-27 letter was not found). Read on 3 Dec 2026 in
+# the FCI circular forwarding DFPD letter 8-1/2022-S&I of 15.02.2024 (p. 5: over 12% and up to 14% discounted, over 14% rejected) and in
+# the DFPD Handbook of Quality Control V24.01 (printed pp. 13-14: value cut of 1% of the MSP over 12% and up to 13%, 2% over 12% and up
+# to 14%, over 14% rejected). The handbook's second band overlaps the first; this table reads it as over 13% and up to 14%.
 _WHEAT_MOISTURE_SOURCE = (
-    "FCI wheat specification for RMS 2024-25 (DFPD letter 8-1/2022-S&I, 15.02.2024): moisture up to 12% accepted, over 12% and up to 14% "
-    "accepted with a value cut, over 14% rejected. The cut sizes (1% of the rate up to 13%, 2% up to 14%) come from a search summary of "
-    "the DFPD quality-control handbook and were not checked in the original. The 2026-27 letter was not found. Illustrative."
+    "Wheat specification for RMS 2024-25, read on 3 Dec 2026 in the FCI circular forwarding DFPD letter 8-1/2022-S&I of 15.02.2024 and in the "
+    "DFPD Handbook of Quality Control V24.01 (printed pp. 13-14): moisture up to 12% accepted; a value cut of 1% of the MSP over 12% and up "
+    "to 13%, 2% up to 14%; over 14% rejected. The handbook words the 2% band as 'over 12% and up to 14%', which overlaps the 1% band; this "
+    "table reads it as over 13% and up to 14%. The RMS 2026-27 letter was not found, so this is not verified for 2026-27. Illustrative."
 )
 
 # Every known rate row, with the day it starts. rules_on(day) picks the row in force. To add a season, add a row; nothing else changes.
@@ -123,33 +127,39 @@ RULE_ROWS: tuple[CropRule, ...] = (
     CropRule(
         crop="wheat", season="RMS 2026-27", reference_rate=Decimal("2585"), moisture_limit=Decimal("12"),
         rate_source=(
-            "News reports of the Union Cabinet decision of 1 Oct 2025: wheat MSP Rs 2,585 per quintal for RMS 2026-27 (Rs 160 above Rs 2,425). "
-            "NOT checked against the official notification."
+            "PIB release 'Cabinet approves Minimum Support Prices (MSP) for Rabi Crops for Marketing Season 2026-27' (PRID 2173566, posted "
+            "1 Oct 2025), read on 3 Dec 2026: wheat MSP Rs 2,585 per quintal (previous Rs 2,425, up Rs 160). The release does not give the "
+            "date the season starts; effective_from is the assumed start of the marketing season."
         ),
-        verified=False, moisture_reject=Decimal("14"), moisture_cut_bands=((Decimal("13"), Decimal("1")), (Decimal("14"), Decimal("2"))),
+        verified=True, moisture_reject=Decimal("14"), moisture_cut_bands=((Decimal("13"), Decimal("1")), (Decimal("14"), Decimal("2"))),
         moisture_source=_WHEAT_MOISTURE_SOURCE, moisture_verified=False, effective_from="2026-04-01", notified_on="2025-10-01",
     ),
     CropRule(
         crop="wheat", season="RMS 2027-28", reference_rate=Decimal("2610"), moisture_limit=Decimal("12"),
         rate_source=(
-            "News reports of the Union Cabinet decision of 30 Sep 2026: wheat MSP Rs 2,610 per quintal for RMS 2027-28 (applies from 1 Apr 2027). "
-            "NOT checked against the official notification."
+            "PIB release 'Cabinet approves Minimum Support Prices (MSP) for Rabi Crops for Marketing Season 2027-28' (PRID 2316941, posted "
+            "30 Sep 2026), read on 3 Dec 2026: wheat MSP Rs 2,610 per quintal (previous Rs 2,585, up Rs 25). The release does not give the "
+            "date the season starts; effective_from is the assumed start of the marketing season."
         ),
-        verified=False, moisture_reject=Decimal("14"), moisture_cut_bands=((Decimal("13"), Decimal("1")), (Decimal("14"), Decimal("2"))),
+        verified=True, moisture_reject=Decimal("14"), moisture_cut_bands=((Decimal("13"), Decimal("1")), (Decimal("14"), Decimal("2"))),
         moisture_source=_WHEAT_MOISTURE_SOURCE, moisture_verified=False, effective_from="2027-04-01", notified_on="2026-09-30",
     ),
     CropRule(
         crop="paddy", season="KMS 2026-27 (common)", reference_rate=Decimal("2441"), moisture_limit=Decimal("17"),
         rate_source=(
-            "News reports of the Union Cabinet decision of 13 May 2026: paddy MSP, common grade Rs 2,441 per quintal for KMS 2026-27 "
-            "(Grade A Rs 2,461, which this prototype does not model). NOT checked against the official notification."
+            "PIB release 'Cabinet approves Minimum Support Prices (MSP) for Kharif Crops for Marketing Season 2026-27' (PRID 2260617, posted "
+            "13 May 2026), read on 3 Dec 2026: paddy MSP, common grade Rs 2,441 per quintal (previous Rs 2,369, up Rs 72); Grade A Rs 2,461, "
+            "which this prototype does not model. The release does not give the date the season starts; effective_from is the assumed start "
+            "of the marketing season."
         ),
-        verified=False,
+        verified=True,
         moisture_source=(
-            "17% is the paddy limit in a Telangana training deck, a reported Lok Sabha answer of 11 Feb 2026 and Punjab mandi officials. No official "
-            "KMS 2026-27 specification was read. No reject level or value-cut table for paddy was found, so any moisture over 17% goes to a supervisor."
+            "DFPD letter F. No. 8-1/2022-S&I (E-381310) of 17.08.2026, 'Uniform specification of all varieties of paddy (Kharif Marketing "
+            "Season 2026-2027)', item 5: moisture content 17.0 (maximum). Read on 3 Dec 2026 in the copy sent out by the Odisha Food Supplies "
+            "and Consumer Welfare Department (page 6 of its PDF). The schedule gives no value cut and no reject level for paddy, so any "
+            "moisture over 17% goes to a supervisor."
         ),
-        moisture_verified=False, effective_from="2026-10-01", notified_on="2026-05-13",
+        moisture_verified=True, effective_from="2026-10-01", notified_on="2026-05-13",
     ),
 )
 

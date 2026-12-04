@@ -32,7 +32,7 @@ At the time of writing, 635 tests pass in the dev environment and 609 in the dep
 | SDK pinned to the deployed versions, honest config ladder, a test script for the deployed SDK | Done | `requirements-server.txt`, `scripts/test_deployed_sdk.sh`, `saakshi/live_bridge.py` |
 | Cost caps: idle limit 90 s in the code; optional context compression (`SAAKSHI_COMPRESSION=1`); optional end of session after a sale (`SAAKSHI_END_AFTER_SALE_S`) | Idle limit deployed 3 December; compression and end-after-sale in the code, **off by default** | `saakshi/live_bridge.py`, `saakshi/server.py` |
 | Mid-session text switch `SAAKSHI_MIDSESSION_TEXT` (`client_content`, `realtime_text`, `off`) | Built. The default is still the old behaviour until a live check (plan test V6) shows the better setting | `saakshi/live_bridge.py` |
-| Moisture bands (wheat), paddy rule, dated rule rows, `SAAKSHI_RULES_DATE` | Done. **Every row is illustrative and unverified.** | `saakshi/config.py`, `docs/RULES.md` |
+| Moisture bands (wheat), paddy rule, dated rule rows, `SAAKSHI_RULES_DATE` | Done. **The three rates and the paddy moisture limit were verified on 3 Dec 2026; the wheat moisture rule is not.** | `saakshi/config.py`, `docs/RULES.md` |
 | Consent and voice-AI notice before the microphone opens; microphone flags decoupled | Done | `web/index.html`, `web/app.js` |
 | Native-speaker review sheet for the Hindi and Punjabi words, with a loader and a status gate | Done. **Nobody has reviewed anything yet.** | `eval/review_sheet.py`, `docs/native_review/`, `saakshi/numwords_review.json` |
 | Natural spoken-number read-back in Hindi, Punjabi, English | Done and deployed. Not yet heard again by a person after the fix | `saakshi/readback.py`, `saakshi/numwords.py` |

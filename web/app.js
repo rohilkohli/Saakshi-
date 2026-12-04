@@ -309,9 +309,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('btn-undo').onclick = () => { const s = currentSale(); if (s) post(`/api/sales/${s.sale_id}/undo`, { reason: 'undone in the UI' }); };
   $('chk-audit').onchange = (e) => { S.auditOn = e.target.checked; };
   $('btn-verify').onclick = async () => {
-    const r = await api('/api/audit/verify'); const chip = $('audit-state');
-    chip.textContent = r.ok && r.body.chain_ok ? `intact · ${r.body.entries} entries · head ${r.body.head.slice(0, 10)}` : `BROKEN at entry ${r.body && r.body.first_bad_index}`;
-    chip.className = 'chip ' + (r.ok && r.body.chain_ok ? 'ok' : 'bad');
+    const chip = $('audit-state');
+    let r = null; try { r = await api('/api/audit/verify'); } catch (_) { /* no connection: handled below */ }
+    if (!r || !r.ok || !r.body) {  // a request that failed (access code, server error, no connection) says nothing about the chain: never call that "broken"
+      chip.textContent = r && r.status === 401 ? 'could not check: access code not accepted' : `could not check (${r && r.status ? 'HTTP ' + r.status : 'no reply'})`;
+      chip.className = 'chip muted';
+      return;
+    }
+    const intact = !!r.body.chain_ok;
+    chip.textContent = intact ? `intact · ${r.body.entries} entries · head ${String(r.body.head || '').slice(0, 10)}` : `BROKEN at entry ${r.body.first_bad_index}`;
+    chip.className = 'chip ' + (intact ? 'ok' : 'bad');
   };
   $('btn-mic').onclick = toggleVoice;
   setInterval(() => { const s = currentSale(); if (s && s.state === 'committed') renderReceipt(); }, 500);

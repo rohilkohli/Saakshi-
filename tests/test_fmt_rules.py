@@ -190,7 +190,7 @@ def test_a_crop_with_no_cut_table_keeps_the_single_limit_wording_and_a_reject_le
 
 def test_paddy_rate_rules():
     p = DEFAULT_RULES["paddy"]
-    assert p.reference_rate == D("2441") and p.moisture_limit == D("17") and p.season.startswith("KMS 2026-27") and not p.verified
+    assert p.reference_rate == D("2441") and p.moisture_limit == D("17") and p.season.startswith("KMS 2026-27") and p.verified and p.moisture_verified
     flags = evaluate_flags(values(crop="paddy", moisture="15", rate="2400", kg="5000"), None, S)
     assert [f.code for f in flags] == [FlagCode.BELOW_REFERENCE_RATE] and flags[0].impact_inr == "2050"  # 41 per quintal x 50 quintals
     assert evaluate_flags(values(crop="paddy", moisture="15", rate="2461"), None, S) == []  # Grade A price is above the common-grade reference
@@ -234,7 +234,9 @@ def test_rules_saved_before_the_bands_existed_still_load_and_new_ones_round_trip
 def test_rules_are_a_dated_table_and_the_defaults_are_pinned_to_the_demo_month():
     assert {(r.crop, r.season, str(r.reference_rate)) for r in RULE_ROWS} == {
         ("wheat", "RMS 2026-27", "2585"), ("wheat", "RMS 2027-28", "2610"), ("paddy", "KMS 2026-27 (common)", "2441")}
-    assert not any(r.verified or r.moisture_verified for r in RULE_ROWS)  # nothing has been checked against an official letter
+    # Read on 3 Dec 2026 (docs/research_notes/rules_verification_2026-12-03.md): the three rates and the paddy limit are official; wheat moisture is not.
+    assert [(r.crop, r.season, r.verified, r.moisture_verified) for r in RULE_ROWS] == [
+        ("wheat", "RMS 2026-27", True, False), ("wheat", "RMS 2027-28", True, False), ("paddy", "KMS 2026-27 (common)", True, True)]
     assert all(r.rate_source and r.moisture_source and r.notified_on and r.effective_from for r in RULE_ROWS)
     assert sorted(DEFAULT_RULES) == ["paddy", "wheat"] and DEFAULT_RULES["wheat"].reference_rate == D("2585")
     assert rules_on(date(2026, 12, 1))["wheat"].reference_rate == D("2585") and rules_on(date(2027, 3, 31))["wheat"].reference_rate == D("2585")

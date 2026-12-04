@@ -49,7 +49,7 @@ def test_health_config_and_empty_state(client):
     assert client.get("/health").json()["ok"] is True  # Cloud Run reserves /healthz; this one works there
     cfg = client.get("/api/config").json()
     assert cfg["protocol"] == "closed_loop" and cfg["has_api_key"] is False and cfg["fake_live"] is False
-    assert cfg["wheat_reference"]["verified"] is False and "legal record" in cfg["note"] and "happy" in cfg["fake_presets"]
+    assert cfg["wheat_reference"]["verified"] is True and "legal record" in cfg["note"] and "happy" in cfg["fake_presets"]
     st = client.get("/api/state").json()
     assert st["type"] == "snapshot" and st["sales"] == [] and st["audit"]["chain_ok"] is True
 

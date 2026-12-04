@@ -6,7 +6,8 @@ let PAGE = null;
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage(); PAGE = page;
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  let expect503 = false;  // one check below makes the audit request fail on purpose; the browser logs that as a console error
+  page.on('console', (m) => { if (m.type() === 'error' && !(expect503 && /status of 503/.test(m.text()))) errors.push('console: ' + m.text()); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   const text = async (sel) => (await page.locator(sel).first().innerText()).trim();
   const results = [];
@@ -62,6 +63,14 @@ let PAGE = null;
   await page.click('#btn-verify');
   await page.waitForFunction(() => /intact/.test(document.getElementById('audit-state').textContent), null, { timeout: 5000 });
   check('audit chain verifies', true, await text('#audit-state'));
+  expect503 = true;
+  await page.route('**/api/audit/verify', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{"detail":"unavailable"}' }));
+  await page.click('#btn-verify');
+  await page.waitForFunction(() => /could not check/.test(document.getElementById('audit-state').textContent), null, { timeout: 5000 });
+  check('a failed audit check says it could not check, not "BROKEN"', !/BROKEN/.test(await text('#audit-state')), await text('#audit-state'));
+  await page.unroute('**/api/audit/verify'); expect503 = false;
+  await page.click('#btn-verify');
+  await page.waitForFunction(() => /intact/.test(document.getElementById('audit-state').textContent), null, { timeout: 5000 });
 
   // --- below-rate demo -> supervisor approves in the panel
   await page.waitForFunction(() => !document.querySelector('[data-demo]').disabled, null, { timeout: 15000 });

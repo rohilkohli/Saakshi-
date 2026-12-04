@@ -100,13 +100,13 @@ Rehearse the whole pipeline without a key using `--fake-model --virtual-time` (a
 
 ## Tests
 
-`pytest -q` runs the whole suite offline (about a minute and a half; 635 tests on 3 Dec). It covers the engine and rules, the statistics (cross-checked against scipy and statsmodels), the Live bridge (against a fake session built from the SDK's own message types), the runner (deterministic virtual time), the server (REST, websockets, access control), the typed supervisor approval, the review sheet and the supervisor agent (against the real app in memory). The ADK holds this environment to `google-genai` 2.34, but the server image installs 3.6.1, so also run `scripts/test_deployed_sdk.sh` (609 tests on those versions; it skips the supervisor-agent file, which needs the ADK).
+`pytest -q` runs the whole suite offline (about a minute and a half; 645 tests on 4 Dec). It covers the engine and rules, the statistics (cross-checked against scipy and statsmodels), the Live bridge (against a fake session built from the SDK's own message types), the runner (deterministic virtual time), the server (REST, websockets, access control), the typed supervisor approval, the review sheet and the supervisor agent (against the real app in memory). The ADK holds this environment to `google-genai` 2.34, but the server image installs 3.6.1, so also run `scripts/test_deployed_sdk.sh` (617 tests on those versions; it skips the supervisor-agent file, which needs the ADK).
 
-`tests/ui/` drives the real page in Chromium (80 checks). Run `npm i playwright`, `mkdir -p /tmp/out`, then:
+`tests/ui/` drives the real page in Chromium (81 checks). Run `npm i playwright`, `mkdir -p /tmp/out`, then:
 
 ```bash
 PORT=8099 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 SAAKSHI_PUBLIC_URL=http://127.0.0.1:8099 python -m saakshi.server &
-SAAKSHI_URL=http://127.0.0.1:8099 node tests/ui/check.js /tmp/out                 # the main page (65 checks)
+SAAKSHI_URL=http://127.0.0.1:8099 node tests/ui/check.js /tmp/out                 # the main page (66 checks)
 PORT=8098 SAAKSHI_FAKE_LIVE=1 SAAKSHI_ACCESS_CODE=letmein SAAKSHI_SUPERVISOR_KEY=devkey python -m saakshi.server &
 PORT=8097 SAAKSHI_FAKE_LIVE=1 SAAKSHI_DEMO_OPEN=1 python -m saakshi.server &
 SAAKSHI_LOCKED_URL=http://127.0.0.1:8098 SAAKSHI_OPEN_URL=http://127.0.0.1:8097 node tests/ui/check_locked.js   # access code and supervisor key (15 checks)
@@ -118,4 +118,4 @@ Verified here: all logic above, the SDK message and config shapes (built from th
 
 ## Licence and attribution
 
-Portions are adapted from Google's Apache-2.0 `plain-js-python-sdk-demo-app`; see `NOTICE`. Choose a licence for the rest before publishing. Reference rates in `saakshi/config.py` come from news reports and are labelled illustrative and unverified.
+Portions are adapted from Google's Apache-2.0 `plain-js-python-sdk-demo-app`; see `NOTICE`. Choose a licence for the rest before publishing. The three reference rates in `saakshi/config.py` and the paddy moisture limit were read in official documents on 3 Dec 2026 (`docs/RULES.md`, `docs/research_notes/rules_verification_2026-12-03.md`); the wheat moisture rule comes from the RMS 2024-25 specification and is not verified for 2026-27.

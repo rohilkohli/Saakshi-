@@ -518,7 +518,7 @@ def test_snapshot_shows_the_reference_amount_and_the_gap(engine, good):
     r = engine.propose(**{**good, "rate_per_quintal": 2500})
     ref = r.sale_dict["reference"]
     assert ref["rate"] == "2585" and ref["amount_at_reference"] == "135454" and ref["gap_inr"] == "4454" and ref["gap_display"] == "\u20b94,454"
-    assert ref["verified"] is False and "RMS" in ref["season"]
+    assert ref["verified"] is True and "RMS" in ref["season"]
     ok = SaleEngine().propose(**good).sale_dict["reference"]
     assert ok["gap_inr"] == "0" and ok["gap_display"] is None  # at the reference rate there is no gap
     assert SaleEngine().propose(**{**good, "rate_per_quintal": 2700}).sale_dict["reference"]["gap_display"] is None  # above it, none either

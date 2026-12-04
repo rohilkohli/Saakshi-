@@ -53,13 +53,16 @@ PUBLIC_RATE_LIMITED = """<!doctype html><html lang="en"><meta charset="utf-8"><t
 MAX_PUBLIC_RATE_BUCKETS = 4096
 FACTS_RATE_LINKS = {
     ("wheat", "RMS 2026-27"): (
+        ("PIB release, 1 Oct 2025", "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2173566"),
         ("The Week / PTI report", "https://www.theweek.in/wire-updates/business/2025/10/01/del79-cab-wheat-msp.html"),
         ("Tribune report", "https://www.tribuneindia.com/news/india/govt-raises-wheat-msp-by-6-59-to-rs-2585-per-quintal-for-2026-27"),
     ),
     ("wheat", "RMS 2027-28"): (
+        ("PIB release, 30 Sep 2026", "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316941"),
         ("DD News report", "https://ddnews.gov.in/en/cabinet-approves-msp-hike-for-all-rabi-crops-for-2027-28-marketing-season/"),
     ),
     ("paddy", "KMS 2026-27 (common)"): (
+        ("PIB release, 13 May 2026", "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2260617"),
         ("Akashvani News report", "https://www.newsonair.gov.in/cabinet-approves-msp-for-kharif-crops-for-2026-27-season/"),
         ("Daily Pioneer report", "https://dailypioneer.com/business/govt-hikes-paddy-msp-by-rs-72-to-rs-2441-qtl-sunflower-seed-sees-steepest-rise-at-rs-622"),
     ),
@@ -70,6 +73,7 @@ FACTS_MOISTURE_LINKS = {
         ("DFPD quality-control handbook", "https://dfpd.gov.in/WriteReadData/CircularManagement/5ae5f7d7-2863-478e-ac84-3186b799b0c3_Handbook%20SR%20Division%20DFPD%20V24.01%20dt%2027.06.2024.pdf"),
     ),
     "paddy": (
+        ("DFPD letter of 17 Aug 2026 (Odisha department's copy, PDF)", "https://www.foododisha.in/Download/uniform-specification-of-paddy-rice-and-coarse-grains.pdf"),
         ("Devdiscourse report", "https://www.devdiscourse.com/article/headlines/3801064-centre-rejects-tamil-nadus-plea-on-paddy-moisture-norms"),
         ("Tribune report", "https://www.tribuneindia.com/news/punjab/dont-bring-paddy-with-high-moisture-arhtiyas-warn-farmers"),
     ),
@@ -717,7 +721,7 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
                 "rules": {k: v.to_dict() for k, v in st.engine.settings.rules.items()},
                 "wheat_reference": None if rule is None else {"rate": str(rule.reference_rate), "moisture_limit": str(rule.moisture_limit),
                                                               "verified": rule.verified, "season": rule.season},
-                "note": "Prototype: synthetic data only. Reference rates are illustrative and unverified. The official form remains the legal record.",
+                "note": "Prototype: synthetic data only. Reference rates match the official MSP releases; the wheat moisture rule is not verified for 2026-27. The official form remains the legal record.",
                 "demo_open": st.demo_open, "fake_presets": sorted(FAKE_PRESETS), "access_code_required": bool(st.access_code),
                 "persistence": st.store.kind if st.store else "none",
                 "voice_limits": {"max_session_s": st.limits.max_session_s, "inactivity_s": st.limits.inactivity_s, "daily_s": st.limits.daily_s,
