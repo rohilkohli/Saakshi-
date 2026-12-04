@@ -1,0 +1,45 @@
+# Freeze for the single test run (4 Dec 2026)
+
+The test split is run **once**, on the code below. After this point nothing under `saakshi/` or `eval/` changes; only documents, the deck, the video and the status pages do. Anything that
+does change will be listed here with its reason.
+
+- **Frozen commit:** `724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10` on `main` ("docs: dev v2 and v3 results; the turn-taking defaults stay"). The code is unchanged since `0b4a1b2`; the commits after it add documents only.
+- **Tag:** `eval-freeze-20261204` ("Frozen for the single test run") was created in the working copy. The session that made it could push branches but the push of the tag was refused (HTTP 403), so the tag is not on GitHub and this file is the record. To put it there, run on any machine with the repository: `git tag -a eval-freeze-20261204 724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10 -m "Frozen for the single test run"` then `git push origin eval-freeze-20261204`.
+- **Settings of the Live session:** start-of-speech LOW, end-of-speech LOW, silence 700 ms, prefix padding 100 ms (dev v2 and v3 left the defaults in place, see `docs/DEV_RESULTS.md`). Model `gemini-3.8-live` through AI Studio; SDK `google-genai` 2.34.0; Python 3.13.
+- **Tests at this commit:** 649 passed in the development environment and 621 in the deployed-SDK environment (which leaves out `tests/test_supervisor_agent.py`); browser checks 66 + 15, unchanged because `web/` and the server have not changed since `20f51ed`.
+- **Rules table:** wheat RMS 2026-27 and 2027-28 and paddy KMS 2026-27 verified; wheat moisture 2026-27 unverified; season start dates assumed (`docs/RULES.md`).
+
+## Hashes (sha256)
+
+Frozen files:
+
+```
+7bbb6ac47381a1b353b7337ce430c1c9687efa7737b8f25e7e704333489532b2  saakshi/live_bridge.py
+b27ae839fb4d2c7a9e8853475f15e62397049a2eef0bc1ec479b18e2f13f50a3  saakshi/prompts.py
+7b3953d6127bc617d4b1cb0b38c87cab750c5ad139be08e59758ec998e718308  saakshi/rules.py
+8bb0c31ac474fb34fbaade3a2cc09767bf835aefc83ca3510ac154844db8b860  saakshi/config.py
+562cdda1775acc34743683ae1a11f666aecab791ed785f44aaa540c5a58fc3c4  saakshi/readback.py
+b8858e650a004e5365264d7db7e9736eec03dd9f5cce45fc40967eb92300cb93  saakshi/numwords.py
+e8ae74c2441726727a8fbd1b5977d9c0ba834723348e62051a66b554f72f50c2  saakshi/tools.py
+```
+
+System instructions as sent to the model:
+
+```
+closed_loop           033468f72322f4c9aee5e3386a4e827652f61cd8e81d3c7d2a9398dc046c091d
+open_loop             1dcf79f17442c375b835e3c1f5192a9435ba83c7400880be969e1e8d18384cdf
+open_loop_extra_turn  c72637bd298b64733e233e78be707256d043d4c4ed65e5efa839ac113b7cf1cb
+```
+
+## The run
+
+```
+python -m eval.runner run --split test --n 180 --out results/test.jsonl --max-usd 20 --concurrency 3 \
+  --protocols closed_loop open_loop open_loop_extra_turn --noise-weights quiet=1,mandi_10db=1,mandi_5db=2,tv_5db=2
+```
+
+180 scenarios, 3 protocols, 540 runs. The 728 audio clips of the test scenarios were made ahead through Vertex AI from the scenario text alone (no result was seen or made); the run reads them from the cache.
+The run's own manifest (`results/test.jsonl.manifest.json`) records the settings, the instruction hashes and the clip counts. Verdicts are printed by `eval.analyze` with the labels in `docs/EVAL_PROTOCOL.md`;
+a result below a bar is reported as it is.
+
+To check that nothing frozen has changed since: `git diff 724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10 HEAD -- saakshi eval` prints nothing until a listed change is made.
