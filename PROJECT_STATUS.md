@@ -274,6 +274,7 @@ Second live recogniser (no evidence it helps numbers; false alarms could outnumb
 - **Sandbox limits**: the build environment can run model sessions with synthetic audio (the dev passes and the test run do) but has no real microphone and no people, so live checks with a person need the owner.
 - **Usage limits**: the account's 5-hour usage limit was hit twice on 2 Dec during research; plan heavy work around it.
 - **Freeze rule**: the code was frozen on 4 Dec at commit `724a254` (`docs/FREEZE.md`). `live_bridge.py`, `prompts.py`, `rules.py`, `config.py`, `readback.py`, `numwords.py` and `tools.py` do not change, because they decided what the test measured. Only documents, the deck, the video and status pages change from here.
+- **One message says more than is true** (found on 4 Dec, after the freeze, so left as it is): after a sale commits, the tool result in `saakshi/engine.py` (line 706) tells the model the receipt is "committed and sent to the seller's phone", and the scripted demos show that line in the conversation panel. The receipt is a mock: the receipt box says "preview only: not sent to anyone", and in the recorded live session the agent said only that the sale was saved and could be undone for a minute. The deck, video and posts say the receipt text is a preview. Fix it after the evaluation window (one string, no effect on the numbers).
 
 ## 10. Questions for the organisers (Hack2skill) and decisions for the owner
 

@@ -38,7 +38,7 @@ python -m eval.runner run --split test --n 180 --out results/test.jsonl --max-us
   --protocols closed_loop open_loop open_loop_extra_turn --noise-weights quiet=1,mandi_10db=1,mandi_5db=2,tv_5db=2
 ```
 
-180 scenarios, 3 protocols, 540 runs. The 728 audio clips of the test scenarios were made ahead through Vertex AI from the scenario text alone (no result was seen or made); the run reads them from the cache.
+The run was started with one more option than the command above, `--save-audio results/test_audio`, which only writes the mixed input and the model's spoken output to disk for listening; it changes nothing the run does. 180 scenarios, 3 protocols, 540 runs. The 728 audio clips of the test scenarios were made ahead through Vertex AI from the scenario text alone (no result was seen or made); the run reads them from the cache.
 The run's own manifest (`results/test.jsonl.manifest.json`) records the settings, the instruction hashes and the clip counts. Verdicts are printed by `eval.analyze` with the labels in `docs/EVAL_PROTOCOL.md`;
 a result below a bar is reported as it is.
 
