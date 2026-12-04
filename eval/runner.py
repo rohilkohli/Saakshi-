@@ -576,7 +576,8 @@ def write_manifest(out: Path, args: dict[str, Any], cfg: RunnerConfig, synth: Sy
         "args": {k: v for k, v in args.items() if k not in ("cmd",)},
         "runner": {k: v for k, v in asdict(cfg).items() if k != "live"}, "live_settings": asdict(cfg.live),
         "system_instruction_sha256": {p: hashlib.sha256(build_system_instruction(p).encode()).hexdigest() for p in protocols},
-        "tts": {"offline_stand_in": synth.is_fake, "model": synth.model, "style": synth.style, "calls": synth.calls, "cache_hits": synth.cache_hits},
+        "tts": {"offline_stand_in": synth.is_fake, "model": synth.model, "style": synth.style, "calls": synth.calls, "cache_hits": synth.cache_hits,
+                "backend": synth.backend, "calls_by_backend": dict(synth.calls_by_backend), "clips_by_source": synth.clip_sources()},
         "plumbing_only": bool(synth.is_fake or cfg.fake_model), "summary": summary,
     }
     path = Path(f"{out}.manifest.json")
@@ -609,6 +610,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                    help="fail any run whose Live session connected above this config level (default: 0 for the test split, 2 for dev)")
     r.add_argument("--save-audio", help="directory for the mixed input and the model's spoken output (for listening)")
     r.add_argument("--tts-style", help='optional TTS style prefix, e.g. "Speak quickly like a busy market worker"')
+    r.add_argument("--tts-backend", choices=["auto", "aistudio", "vertex"], default="auto",
+                   help="how missing clips are made: aistudio (API key; 100 requests a day on Tier 1) or vertex (the project's Google "
+                        "login; needs GOOGLE_CLOUD_PROJECT). Cached clips are used either way.")
     r.add_argument("--offline-tts", action="store_true", help="use the speech-LIKE stand-in instead of Gemini TTS (plumbing only)")
     r.add_argument("--fake-model", action="store_true", help="use the scripted stand-in instead of the Live API (plumbing only)")
     r.add_argument("--virtual-time", action="store_true", help="deterministic clock, no sleeping (only sensible with --fake-model)")
@@ -632,7 +636,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         data, sr = sf.read(ns.noise_file, dtype="float32", always_2d=True)
         from .audio import resample
         noise_file = resample(data.mean(axis=1), int(sr), SR)
-    synth = Synthesizer(ns.cache, offline=ns.offline_tts or ns.fake_model and not os.environ.get("GEMINI_API_KEY"), style=ns.tts_style)
+    synth = Synthesizer(ns.cache, offline=ns.offline_tts or ns.fake_model and not os.environ.get("GEMINI_API_KEY"), style=ns.tts_style,
+                        backend=ns.tts_backend)
     cfg = RunnerConfig(virtual_time=ns.virtual_time, fake_model=ns.fake_model, seller_miss_rate=ns.seller_miss,
                        max_config_level=ns.max_config_level if ns.max_config_level is not None else (0 if ns.split == "test" else 2),
                        reaction_s=ns.reaction_s, auto_approve=ns.auto_approve, save_audio_dir=ns.save_audio)

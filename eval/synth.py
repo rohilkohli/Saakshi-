@@ -79,26 +79,88 @@ def _is_retryable(exc: BaseException) -> bool:
     return _code(exc) in (429, 500, 502, 503, 504) or isinstance(exc, (TimeoutError, ConnectionError))
 
 
+class DailyQuotaError(RuntimeError):
+    """The model's per-day request limit is used up on this key. Retrying today cannot help."""
+
+
+def _is_daily_quota(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    return _code(exc) == 429 and ("per_day" in text or "perday" in text or "per day" in text)
+
+
+def _call_with_limit(fn: Any, limit_s: float) -> Any:
+    """Run fn() and give up after limit_s seconds. A stalled call (the SDK sleeps and retries inside a rate-limited call, so a
+    used-up quota can look like a hang) becomes a TimeoutError, which the caller treats as retryable. The stuck thread is a daemon."""
+    if not limit_s:
+        return fn()
+    box: dict[str, Any] = {}
+
+    def run() -> None:
+        try:
+            box["value"] = fn()
+        except BaseException as exc:  # noqa: BLE001 - handed back to the caller's thread
+            box["error"] = exc
+
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    th.join(limit_s)
+    if th.is_alive():
+        raise TimeoutError(f"the text-to-speech call did not return within {limit_s:.0f} s "
+                           "(a used-up daily quota can look like this: AI Studio Tier 1 allows 100 requests a day per model; "
+                           "try --tts-backend vertex)")
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
+
+
+BACKENDS = ("auto", "aistudio", "vertex")
+
+
 class Synthesizer:
+    """Gemini text-to-speech with a disk cache. Two ways to reach the same model: "aistudio" (the Interactions API with an
+    API key, the default) and "vertex" (generateContent through the project's own Google login, location "global"). Both write
+    the same cache keys, so a cache can hold clips from either; each clip's sidecar file says which path made it."""
+
     def __init__(self, cache_dir: str | Path, *, client: Any = None, model: str = DEFAULT_MODEL,
                  style: Optional[str] = None, offline: bool = False, retries: int = 3, backoff_s: float = 2.0,
-                 min_interval_s: float = 0.0) -> None:
+                 min_interval_s: float = 0.0, backend: str = "auto", call_limit_s: float = 90.0,
+                 vertex_client: Any = None) -> None:
+        if backend not in BACKENDS:
+            raise ValueError(f"backend must be one of {BACKENDS}, not {backend!r}")
         self.cache_dir = Path(cache_dir)
         self.model, self.style, self.retries, self.backoff_s = model, style, retries, backoff_s
         self.min_interval_s = min_interval_s
+        self.call_limit_s = call_limit_s
         self.offline = offline
+        wanted = backend if backend != "auto" else (os.environ.get("SAAKSHI_TTS_BACKEND") or "aistudio")
+        if wanted not in ("aistudio", "vertex"):
+            raise ValueError(f"SAAKSHI_TTS_BACKEND must be aistudio or vertex, not {wanted!r}")
+        self.backend = "offline" if offline else wanted
         self._client = client
-        if not offline and client is None and (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
-            from google import genai
-            self._client = genai.Client()
-        if not offline and self._client is None:
-            raise RuntimeError("No Gemini client: set GEMINI_API_KEY (or GOOGLE_API_KEY), pass a client, or use offline=True "
-                               "(offline clips are for plumbing tests only).")
+        self._vertex_client = vertex_client
+        if not offline and self.backend == "vertex":
+            if self._vertex_client is None:
+                project = os.environ.get("GOOGLE_CLOUD_PROJECT")
+                if not project:
+                    raise RuntimeError("--tts-backend vertex needs GOOGLE_CLOUD_PROJECT and a Google login "
+                                       "(gcloud auth application-default login).")
+                from google import genai
+                self._vertex_client = genai.Client(vertexai=True, project=project,
+                                                   location=os.environ.get("SAAKSHI_TTS_LOCATION", "global"))
+        else:
+            if not offline and client is None and (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
+                from google import genai
+                self._client = genai.Client()
+            if not offline and self._client is None:
+                raise RuntimeError("No Gemini client: set GEMINI_API_KEY (or GOOGLE_API_KEY), pass a client, or use offline=True "
+                                   "(offline clips are for plumbing tests only).")
         self._variant: Optional[int] = None
         self._lock = threading.Lock()
         self._last_call = 0.0
         self.calls = 0
+        self.calls_by_backend: dict[str, int] = {}
         self.cache_hits = 0
+        self.used_keys: set[str] = set()
         (self.cache_dir / ("offline" if offline else "tts")).mkdir(parents=True, exist_ok=True)
 
     @property
@@ -113,9 +175,21 @@ class Synthesizer:
     def _path(self, key: str) -> Path:
         return self.cache_dir / ("offline" if self.offline else "tts") / f"{key}.wav"
 
+    def clip_sources(self) -> dict[str, int]:
+        """How many of the clips this run used came from which path (read from each clip's sidecar file)."""
+        out: dict[str, int] = {}
+        for key in sorted(self.used_keys):
+            try:
+                side = json.loads(self._path(key).with_suffix(".json").read_text(encoding="utf-8")).get("backend") or "unrecorded"
+            except (OSError, ValueError):
+                side = "unrecorded"
+            out[side] = out.get(side, 0) + 1
+        return out
+
     def clip(self, text: str, voice: str, language_code: str) -> Clip:
         key = self._key(text, voice, language_code)
         path = self._path(key)
+        self.used_keys.add(key)
         if path.exists():
             audio, sr = sf.read(path, dtype="float32")
             with self._lock:
@@ -127,7 +201,8 @@ class Synthesizer:
         os.replace(tmp, path)
         path.with_suffix(".json").write_text(json.dumps(
             {"text": text, "voice": voice, "language_code": language_code, "model": None if self.offline else self.model,
-             "style": self.style, "offline": self.offline, "created": time.time()}, ensure_ascii=False), encoding="utf-8")
+             "style": self.style, "offline": self.offline, "backend": self.backend, "created": time.time()},
+            ensure_ascii=False), encoding="utf-8")
         return Clip(key, text, voice, language_code, audio, self.offline)
 
     # ------------------------------------------------------------------ Gemini TTS
@@ -141,7 +216,14 @@ class Synthesizer:
             {**base, "input": prompt, "generation_config": {"speech_config": [{"voice": voice}]}},
         ]
 
+    def _count_call(self) -> None:
+        with self._lock:
+            self.calls += 1
+            self.calls_by_backend[self.backend] = self.calls_by_backend.get(self.backend, 0) + 1
+
     def _tts(self, text: str, voice: str, language_code: str) -> np.ndarray:
+        if self.backend == "vertex":
+            return self._tts_vertex(text, voice, language_code)
         prompt = f"{self.style}: {text}" if self.style else text
         variants = self._variants(prompt, voice, language_code)
         order = [self._variant] if self._variant is not None else list(range(len(variants)))
@@ -150,14 +232,15 @@ class Synthesizer:
             for attempt in range(self.retries + 1):
                 self._throttle()
                 try:
-                    with self._lock:
-                        self.calls += 1
-                    resp = self._client.interactions.create(**variants[vi])
+                    self._count_call()
+                    resp = _call_with_limit(lambda: self._client.interactions.create(**variants[vi]), self.call_limit_s)
                     audio, sr = self._extract(resp)
                     self._variant = vi
                     return trim_and_level(resample(audio, sr, SR))
                 except Exception as exc:  # noqa: BLE001 - we classify below
                     last = exc
+                    if _is_daily_quota(exc):
+                        raise self._daily_quota_error(exc) from exc
                     if _is_bad_request(exc) and self._variant is None:
                         break  # try the next call shape
                     if _is_retryable(exc) and attempt < self.retries:
@@ -165,6 +248,52 @@ class Synthesizer:
                         continue
                     raise
         raise RuntimeError(f"Gemini TTS rejected every request shape; last error: {last!r}") from last
+
+    def _daily_quota_error(self, exc: BaseException) -> DailyQuotaError:
+        return DailyQuotaError(f"The daily request limit for {self.model} is used up on this key (AI Studio Tier 1 allows 100 "
+                               "requests a day per model; it resets about 08:00 UTC). Clips already in the cache are kept. "
+                               "Run again with --tts-backend vertex, or wait for the reset.")
+
+    def _tts_vertex(self, text: str, voice: str, language_code: str) -> np.ndarray:
+        """The same model through Vertex AI (generateContent, location "global"). First with the language code; if the service
+        rejects that shape, once more with the voice alone."""
+        prompt = f"{self.style}: {text}" if self.style else text
+        voice_cfg = {"prebuilt_voice_config": {"voice_name": voice}}
+        shapes = [{"language_code": language_code, "voice_config": voice_cfg}, {"voice_config": voice_cfg}]
+        last: Optional[BaseException] = None
+        for si, speech in enumerate(shapes):
+            for attempt in range(self.retries + 1):
+                self._throttle()
+                try:
+                    self._count_call()
+                    cfg = {"response_modalities": ["AUDIO"], "speech_config": speech}
+                    resp = _call_with_limit(
+                        lambda: self._vertex_client.models.generate_content(model=self.model, contents=prompt, config=cfg),
+                        self.call_limit_s)
+                    audio, sr = self._extract_vertex(resp)
+                    return trim_and_level(resample(audio, sr, SR))
+                except Exception as exc:  # noqa: BLE001 - classified below
+                    last = exc
+                    if _is_bad_request(exc):
+                        break  # try the shape without a language code; after the last shape the error below names it
+                    if _is_retryable(exc) and attempt < self.retries:
+                        time.sleep(self.backoff_s * (2 ** attempt))
+                        continue
+                    raise
+        raise RuntimeError(f"Vertex TTS rejected every request shape; last error: {last!r}") from last
+
+    @staticmethod
+    def _extract_vertex(resp: Any) -> tuple[np.ndarray, int]:
+        candidates = getattr(resp, "candidates", None) or []
+        parts = (getattr(getattr(candidates[0], "content", None), "parts", None) or []) if candidates else []
+        for part in parts:
+            inline = getattr(part, "inline_data", None)
+            data = getattr(inline, "data", None) if inline is not None else None
+            if data:
+                if isinstance(data, str):
+                    data = base64.b64decode(data)
+                return decode_audio_bytes(bytes(data), getattr(inline, "mime_type", None), None)
+        raise ValueError("TTS response has no audio part")
 
     def _throttle(self) -> None:
         if self.min_interval_s <= 0:
@@ -231,9 +360,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--out", default="audition")
     ap.add_argument("--style")
     ap.add_argument("--offline", action="store_true", help="speech-LIKE stand-in (plumbing only; useless for listening)")
+    ap.add_argument("--tts-backend", choices=BACKENDS, default="auto", help="aistudio (API key, 100 requests a day on Tier 1) or vertex")
     ns = ap.parse_args(argv)
     from .scenarios import generate
-    synth = Synthesizer(ns.cache, offline=ns.offline, style=ns.style)
+    synth = Synthesizer(ns.cache, offline=ns.offline, style=ns.style, backend=ns.tts_backend)
     idx = write_audition_pack(generate(ns.n, seed=ns.seed, split=ns.split), synth, ns.out, limit=ns.n)
     print(f"wrote {idx}")
     return 0

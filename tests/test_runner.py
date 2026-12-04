@@ -272,6 +272,8 @@ def test_the_cli_writes_a_manifest_and_marks_plumbing_runs(monkeypatch, tmp_path
     m = json.loads((tmp_path / "r.jsonl.manifest.json").read_text())
     assert m["plumbing_only"] is True and m["tts"]["offline_stand_in"] is True and len(m["system_instruction_sha256"]["closed_loop"]) == 64
     assert m["live_settings"]["model"] == "gemini-3.8-live" and m["summary"]["done"] == 3 and m["args"]["n"] == 3
+    assert m["tts"]["backend"] == "offline" and m["args"]["tts_backend"] == "auto"
+    assert set(m["tts"]["clips_by_source"]) <= {"offline", "unrecorded"} and sum(m["tts"]["clips_by_source"].values()) > 0
     runs = load_runs(out)
     assert {r.noise for r in runs} <= {"quiet", "mandi_5db"} and all(r.synthetic_fallback for r in runs)
 

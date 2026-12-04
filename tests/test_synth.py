@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from eval.audio import SR, active_rms, dbfs, to_pcm16  # noqa: E402
 from eval.scenarios import generate, utterance_specs  # noqa: E402
-from eval.synth import NOMINAL_DBFS, Synthesizer, fake_speech, trim_and_level, write_audition_pack  # noqa: E402
+from eval.synth import (NOMINAL_DBFS, DailyQuotaError, Synthesizer, fake_speech, trim_and_level,  # noqa: E402
+                        write_audition_pack)
 
 
 class ApiError(Exception):
@@ -170,3 +171,123 @@ def test_audition_cli(tmp_path, capsys):
     from eval.synth import main as synth_main
     assert synth_main(["audition", "--n", "3", "--offline", "--cache", str(tmp_path / "c"), "--out", str(tmp_path / "a")]) == 0
     assert (tmp_path / "a" / "index.md").exists() and len(list((tmp_path / "a").glob("*.wav"))) == 3
+
+
+# ---------------------------------------------------------------- the Vertex path, the daily quota and stalled calls
+class FakeModels:
+    def __init__(self, behaviours):
+        self.behaviours, self.calls, self.lock = list(behaviours), [], threading.Lock()
+
+    def generate_content(self, **kw):
+        with self.lock:
+            self.calls.append(kw)
+            b = self.behaviours.pop(0) if len(self.behaviours) > 1 else self.behaviours[0]
+        if isinstance(b, Exception):
+            raise b
+        return b
+
+
+def vertex_client(*behaviours):
+    return SimpleNamespace(models=FakeModels(behaviours))
+
+
+def vertex_ok(**kw):
+    wav = base64.b64decode(wav_b64(**kw))
+    part = SimpleNamespace(inline_data=SimpleNamespace(data=wav, mime_type="audio/wav"))
+    return SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=[part]))])
+
+
+def test_vertex_path_asks_for_audio_shares_cache_keys_and_marks_the_sidecar(tmp_path):
+    import json
+    vc = vertex_client(vertex_ok())
+    v = Synthesizer(tmp_path, backend="vertex", vertex_client=vc, backoff_s=0)
+    a = v.clip("namaste", "Kore", "hi-IN")
+    assert not a.synthetic_fallback and 1.1 < a.seconds < 1.6
+    assert dbfs(active_rms(a.audio)) == pytest.approx(NOMINAL_DBFS, abs=0.3)
+    sent = vc.models.calls[0]
+    assert sent["model"] == "gemini-3.8-flash-tts" and sent["contents"] == "namaste"
+    assert sent["config"]["response_modalities"] == ["AUDIO"]
+    assert sent["config"]["speech_config"] == {"language_code": "hi-IN",
+                                               "voice_config": {"prebuilt_voice_config": {"voice_name": "Kore"}}}
+    side = json.loads((tmp_path / "tts" / f"{v._key('namaste', 'Kore', 'hi-IN')}.json").read_text(encoding="utf-8"))
+    assert side["backend"] == "vertex" and side["model"] == "gemini-3.8-flash-tts"
+    # a clip made by either path is found by the other: the cache keys do not depend on the backend
+    studio = Synthesizer(tmp_path, client=client(ok_response()))
+    assert studio._key("namaste", "Kore", "hi-IN") == v._key("namaste", "Kore", "hi-IN")
+    studio.clip("namaste", "Kore", "hi-IN")
+    assert studio.cache_hits == 1 and studio.calls == 0
+    assert v.calls_by_backend == {"vertex": 1} and v.clip_sources() == {"vertex": 1}
+
+
+def test_clip_sources_tell_the_two_paths_apart(tmp_path):
+    Synthesizer(tmp_path, backend="vertex", vertex_client=vertex_client(vertex_ok())).clip("one", "Kore", "hi-IN")
+    studio = Synthesizer(tmp_path, client=client(ok_response()))
+    studio.clip("one", "Kore", "hi-IN")   # from the cache, made by the Vertex path
+    studio.clip("two", "Kore", "hi-IN")   # made now by the API-key path
+    assert studio.clip_sources() == {"vertex": 1, "aistudio": 1}
+
+
+def test_vertex_retries_a_rate_limit_and_drops_the_language_code_on_a_bad_request(tmp_path):
+    vc = vertex_client(ApiError(429), ApiError(400, "INVALID_ARGUMENT language_code"), vertex_ok())
+    s = Synthesizer(tmp_path, backend="vertex", vertex_client=vc, backoff_s=0, retries=2)
+    assert s.clip("x", "Kore", "pa-IN").seconds > 1
+    shapes = [c["config"]["speech_config"] for c in vc.models.calls]
+    assert "language_code" in shapes[0] and "language_code" in shapes[1] and "language_code" not in shapes[2]
+    bad = Synthesizer(tmp_path / "b", backend="vertex", vertex_client=vertex_client(ApiError(400, "INVALID_ARGUMENT")), backoff_s=0)
+    with pytest.raises(RuntimeError, match="rejected every request shape"):
+        bad.clip("x", "Kore", "hi-IN")
+
+
+def test_vertex_reply_without_audio_is_an_error(tmp_path):
+    empty = SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=[]))])
+    with pytest.raises(ValueError, match="no audio"):
+        Synthesizer(tmp_path, backend="vertex", vertex_client=vertex_client(empty)).clip("x", "Kore", "hi-IN")
+    with pytest.raises(ValueError, match="no audio"):
+        Synthesizer(tmp_path / "n", backend="vertex", vertex_client=vertex_client(SimpleNamespace(candidates=[]))).clip("y", "Kore", "hi-IN")
+
+
+def test_vertex_needs_a_project_and_the_backend_can_come_from_the_environment(tmp_path, monkeypatch):
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+    with pytest.raises(RuntimeError, match="GOOGLE_CLOUD_PROJECT"):
+        Synthesizer(tmp_path, backend="vertex")
+    monkeypatch.setenv("SAAKSHI_TTS_BACKEND", "vertex")
+    assert Synthesizer(tmp_path, vertex_client=vertex_client(vertex_ok())).backend == "vertex"
+    monkeypatch.setenv("SAAKSHI_TTS_BACKEND", "carrier-pigeon")
+    with pytest.raises(ValueError, match="aistudio or vertex"):
+        Synthesizer(tmp_path / "x", client=client(ok_response()))
+    with pytest.raises(ValueError, match="backend must be"):
+        Synthesizer(tmp_path / "y", backend="carrier-pigeon", client=client(ok_response()))
+
+
+def test_a_used_up_daily_quota_is_named_and_not_retried(tmp_path):
+    quota = ApiError(429, "Quota exceeded for metric: generate_requests_per_model_per_day, limit: 100, Tier 1")
+    c = client(quota)
+    s = Synthesizer(tmp_path, client=c, backoff_s=0, retries=3)
+    with pytest.raises(DailyQuotaError, match="--tts-backend vertex"):
+        s.clip("x", "Kore", "hi-IN")
+    assert len(c.interactions.calls) == 1   # retrying today cannot help
+
+
+def test_a_stalled_call_becomes_a_timeout_error_and_is_retried(tmp_path):
+    gate = threading.Event()
+
+    class Stuck:
+        def __init__(self):
+            self.calls = 0
+
+        def create(self, **kw):
+            self.calls += 1
+            if self.calls == 1:
+                gate.wait(5)            # the first call never answers within the limit
+            return ok_response()
+
+    stuck = Stuck()
+    s = Synthesizer(tmp_path, client=SimpleNamespace(interactions=stuck), backoff_s=0, retries=2, call_limit_s=0.2)
+    try:
+        assert s.clip("x", "Kore", "hi-IN").seconds > 1 and stuck.calls == 2
+        hopeless = Synthesizer(tmp_path / "h", client=SimpleNamespace(interactions=Stuck()), backoff_s=0, retries=0, call_limit_s=0.1)
+        hopeless._client.interactions.calls = 0
+        with pytest.raises(TimeoutError, match="did not return"):
+            hopeless.clip("y", "Kore", "hi-IN")
+    finally:
+        gate.set()

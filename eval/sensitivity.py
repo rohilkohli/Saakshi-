@@ -313,6 +313,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--max-usd", type=float, default=5.0,
                         help="stop starting trials once the upper Live-cost estimate reaches this cap")
     parser.add_argument("--fake-model", action="store_true", help="use offline audio and scripted fake turns for plumbing tests")
+    parser.add_argument("--tts-backend", choices=["auto", "aistudio", "vertex"], default="auto",
+                        help="how missing clips are made: aistudio (API key; 100 requests a day on Tier 1) or vertex "
+                             "(the project's Google login; needs GOOGLE_CLOUD_PROJECT). Cached clips are used either way.")
     args = parser.parse_args(argv)
     if args.clips < 1:
         parser.error("--clips must be at least 1")
@@ -327,7 +330,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
               file=sys.stderr)
         return 2
 
-    synth = Synthesizer(args.cache, offline=args.fake_model)
+    synth = Synthesizer(args.cache, offline=args.fake_model, backend=args.tts_backend)
     rows, spent, skipped = asyncio.run(run_experiment(args, synth))
     report = render_report(
         rows, clips=args.clips, settings=args.settings, snrs=args.snr,
