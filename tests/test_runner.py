@@ -173,6 +173,58 @@ async def test_a_session_that_cannot_connect_becomes_an_error_run(synth):
     assert run.error and "could not open" in run.error and run.final_state == "no_sale" and not run.has_record
 
 
+async def _wait_for_model(events_every_s, events_for_s, *, timeout=25.0, cap=120.0, finish=True):
+    """Drive Runner._await_model on a virtual clock while a feeder pretends to be a Live session that streams for a while."""
+    t = VirtualTime()
+    lg = R.EventLog()
+    runner = Runner(RunnerConfig(virtual_time=True))
+    done = asyncio.Event()
+    out = {}
+
+    async def feeder():
+        t0 = t()
+        while events_every_s and t() - t0 < events_for_s:
+            await t.sleep(events_every_s)
+            lg.last_event_ts = t()
+            lg.audio_since_user += 1
+            lg.play_end = t()
+        if finish:
+            lg.idle_turn_seq += 1
+            lg.last_idle_ts = t()
+
+    async def waiter():
+        out["ok"] = await runner._await_model(lg, t, 0, timeout, cap)
+        out["waited"] = t() - t0
+        done.set()
+
+    t0 = t()
+    tasks = [asyncio.create_task(feeder()), asyncio.create_task(waiter())]
+    await t.drive(done, 600)
+    for task in tasks:  # the clock stops with the drive, so a feeder that is still sleeping would wait for ever
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    return out
+
+
+@pytest.mark.asyncio
+async def test_a_long_read_back_that_keeps_streaming_is_not_a_stall():
+    # The first dev run cut off flagged Punjabi sales whose read-back lasted more than 25 s. Audio that keeps arriving is activity.
+    out = await _wait_for_model(0.5, 40.0)
+    assert out["ok"] is True and out["waited"] >= 40.0
+
+
+@pytest.mark.asyncio
+async def test_a_silent_session_is_still_a_stall_after_the_timeout():
+    out = await _wait_for_model(0, 0, finish=False)
+    assert out["ok"] is False and 25.0 <= out["waited"] < 27.0
+
+
+@pytest.mark.asyncio
+async def test_a_model_that_never_stops_talking_is_stopped_by_the_cap():
+    out = await _wait_for_model(0.5, 1000.0, cap=60.0, finish=False)
+    assert out["ok"] is False and 60.0 <= out["waited"] < 62.0
+
+
 @pytest.mark.asyncio
 async def test_virtual_time_detects_a_deadlock():
     t = VirtualTime()
@@ -276,6 +328,25 @@ def test_the_cli_writes_a_manifest_and_marks_plumbing_runs(monkeypatch, tmp_path
     assert set(m["tts"]["clips_by_source"]) <= {"offline", "unrecorded"} and sum(m["tts"]["clips_by_source"].values()) > 0
     runs = load_runs(out)
     assert {r.noise for r in runs} <= {"quiet", "mandi_5db"} and all(r.synthetic_fallback for r in runs)
+
+
+def test_live_set_overrides_are_checked_recorded_and_refused_for_the_test_split(monkeypatch, tmp_path):
+    assert R.parse_live_overrides(["end_sensitivity=HIGH", "silence_duration_ms=400"]) == {"end_sensitivity": "HIGH", "silence_duration_ms": 400}
+    for bad in ("nothing", "voice=Puck", "end_sensitivity=MEDIUM", "silence_duration_ms=abc", "silence_duration_ms=-5", "silence_duration_ms=99999"):
+        with pytest.raises(SystemExit):
+            R.parse_live_overrides([bad])
+    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_CLOUD_PROJECT"):
+        monkeypatch.delenv(k, raising=False)
+    out = tmp_path / "d.jsonl"
+    rc = R.main(["run", "--n", "2", "--split", "dev", "--protocols", "closed_loop", "--out", str(out), "--cache", str(tmp_path / "c"),
+                 "--fake-model", "--virtual-time", "--live-set", "end_sensitivity=HIGH", "--live-set", "silence_duration_ms=400"])
+    assert rc == 0
+    live = json.loads((tmp_path / "d.jsonl.manifest.json").read_text())["live_settings"]
+    assert live["end_sensitivity"] == "HIGH" and live["silence_duration_ms"] == 400 and live["start_sensitivity"] == "LOW"
+    with pytest.raises(SystemExit, match="dev split"):
+        R.main(["run", "--n", "2", "--split", "test", "--protocols", "closed_loop", "--out", str(tmp_path / "t.jsonl"), "--cache", str(tmp_path / "c"),
+                "--fake-model", "--virtual-time", "--live-set", "end_sensitivity=HIGH"])
+    assert not (tmp_path / "t.jsonl").exists()
 
 
 def test_unknown_noise_weights_are_rejected(capsys):

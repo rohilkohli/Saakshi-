@@ -122,8 +122,9 @@ class RunnerConfig:
     reaction_s: float = 1.0  # simulated human delay before each reply
     seller_miss_rate: float = 0.0
     max_rounds: int = 4
-    max_session_s: float = 150.0
-    turn_timeout_s: float = 25.0
+    max_session_s: float = 240.0
+    turn_timeout_s: float = 25.0  # a stall: no event at all from the Live session for this long (a long read-back that keeps streaming is not a stall)
+    turn_cap_s: float = 120.0  # the most one wait for the model may take, however much it keeps talking
     max_statement_retries: int = 2
     auto_approve: bool = False
     approver_delay_s: float = 5.0
@@ -236,6 +237,7 @@ class AudioPlayer:
 class EventLog:
     idle_turn_seq: int = 0
     last_idle_ts: float = 0.0
+    last_event_ts: float = 0.0
     audio_since_user: int = 0
     play_end: float = 0.0
     closed: bool = False
@@ -251,6 +253,7 @@ class EventLog:
 async def consume(session: LiveAgentSession, lg: EventLog, record_audio: bool) -> None:
     async for ev in session.events():
         t = ev.type
+        lg.last_event_ts = max(lg.last_event_ts, ev.ts)
         if t == "audio":
             pcm = ev.data["pcm"]
             lg.audio_since_user += 1
@@ -412,7 +415,7 @@ class Runner:
                 seq0 = lg.idle_turn_seq
                 lg.audio_since_user = 0
                 await player.speak(clips[label].audio, label)
-                ok = await self._await_model(lg, timer, seq0, cfg.turn_timeout_s)
+                ok = await self._await_model(lg, timer, seq0, cfg.turn_timeout_s, cfg.turn_cap_s)
                 if not ok:
                     break
                 sales = engine.sale_objects()
@@ -434,15 +437,22 @@ class Runner:
             self._save_audio(sc, protocol, player, lg)
         return run
 
-    async def _await_model(self, lg: EventLog, timer: Any, seq0: int, timeout: float) -> bool:
-        t_end = timer() + timeout
+    async def _await_model(self, lg: EventLog, timer: Any, seq0: int, timeout: float, cap: float = 120.0) -> bool:
+        """Wait until the model has finished its turn and its speech has played out.
+
+        The wait fails when the Live session closes, when it has produced no event at all for ``timeout`` seconds (a stall), or
+        when ``cap`` seconds have passed. It does not fail just because the turn is long: the read-back of a flagged sale in
+        Punjabi can be longer than 30 seconds of speech, and the first dev run (4 Dec 2026) cut such runs off at a fixed 25 s.
+        """
+        t_start = timer()
         while True:
-            if lg.closed or timer() > t_end:
+            now = timer()
+            if lg.closed or now - t_start > cap or now > max(t_start, lg.last_event_ts) + timeout:
                 return False
-            if lg.idle_turn_seq > seq0 and (lg.audio_since_user > 0 or timer() - lg.last_idle_ts > 3.0):
+            if lg.idle_turn_seq > seq0 and (lg.audio_since_user > 0 or now - lg.last_idle_ts > 3.0):
                 break
             await timer.sleep(0.05)
-        while lg.play_end > timer() and timer() < t_end:  # let the speaker finish talking
+        while lg.play_end > timer() and timer() - t_start < cap:  # let the speaker finish talking
             await timer.sleep(0.05)
         return True
 
@@ -585,6 +595,28 @@ def write_manifest(out: Path, args: dict[str, Any], cfg: RunnerConfig, synth: Sy
     return path
 
 
+LIVE_OVERRIDES = {"start_sensitivity": str, "end_sensitivity": str, "silence_duration_ms": int, "prefix_padding_ms": int}
+
+
+def parse_live_overrides(items: Sequence[str]) -> dict[str, Any]:
+    """``--live-set NAME=VALUE`` for the dev split: which turn-taking settings a run uses. The manifest records them."""
+    out: dict[str, Any] = {}
+    for item in items:
+        name, sep, value = item.partition("=")
+        if not sep or name not in LIVE_OVERRIDES:
+            raise SystemExit(f"--live-set takes NAME=VALUE with NAME one of {', '.join(LIVE_OVERRIDES)}; got {item!r}")
+        try:
+            parsed = LIVE_OVERRIDES[name](value)
+        except ValueError:
+            raise SystemExit(f"--live-set {name}: {value!r} is not a valid {LIVE_OVERRIDES[name].__name__}") from None
+        if name.endswith("_sensitivity") and parsed not in ("LOW", "HIGH"):
+            raise SystemExit(f"--live-set {name} must be LOW or HIGH, not {value!r}")
+        if isinstance(parsed, int) and not 0 <= parsed <= 10_000:
+            raise SystemExit(f"--live-set {name} must be between 0 and 10000 ms, not {value!r}")
+        out[name] = parsed
+    return out
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Run Saakshi evaluation scenarios against the Live agent.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -608,6 +640,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--auto-approve", action="store_true")
     r.add_argument("--max-config-level", type=int, default=None,
                    help="fail any run whose Live session connected above this config level (default: 0 for the test split, 2 for dev)")
+    r.add_argument("--live-set", action="append", default=[], metavar="NAME=VALUE",
+                   help="dev split only: override a turn-taking setting for this run (start_sensitivity, end_sensitivity, silence_duration_ms, "
+                        "prefix_padding_ms). Refused for the test split, which runs the committed defaults. Recorded in the manifest.")
     r.add_argument("--save-audio", help="directory for the mixed input and the model's spoken output (for listening)")
     r.add_argument("--tts-style", help='optional TTS style prefix, e.g. "Speak quickly like a busy market worker"')
     r.add_argument("--tts-backend", choices=["auto", "aistudio", "vertex"], default="auto",
@@ -638,7 +673,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         noise_file = resample(data.mean(axis=1), int(sr), SR)
     synth = Synthesizer(ns.cache, offline=ns.offline_tts or ns.fake_model and not os.environ.get("GEMINI_API_KEY"), style=ns.tts_style,
                         backend=ns.tts_backend)
-    cfg = RunnerConfig(virtual_time=ns.virtual_time, fake_model=ns.fake_model, seller_miss_rate=ns.seller_miss,
+    overrides = parse_live_overrides(ns.live_set)
+    if overrides and ns.split == "test":
+        raise SystemExit("--live-set is for the dev split. The test split runs the committed defaults; change them in the code, before the freeze.")
+    live = LiveSettings(greet=False)
+    for name, value in overrides.items():
+        setattr(live, name, value)
+    cfg = RunnerConfig(virtual_time=ns.virtual_time, fake_model=ns.fake_model, seller_miss_rate=ns.seller_miss, live=live,
                        max_config_level=ns.max_config_level if ns.max_config_level is not None else (0 if ns.split == "test" else 2),
                        reaction_s=ns.reaction_s, auto_approve=ns.auto_approve, save_audio_dir=ns.save_audio)
     print(plan_text(len(scenarios), ns.protocols))

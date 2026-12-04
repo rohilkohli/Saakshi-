@@ -512,8 +512,9 @@ class SaleEngine:
         if sale.state is SaleState.AWAITING_CONFIRMATION:
             msg = (f"Receipt {verb} (version {v})"
                    + (". Earlier confirmations no longer count" if corrected else "")
-                   + ". Read the 'readback' to the seller word for word, in the language the seller speaks (say_in_hindi, say_in_punjabi or "
-                   "say_in_english). Its numbers are already written the way people say them: do not spell digits and do not change any number. "
+                   + ". Read the 'readback' to the seller word for word, in the language the operator spoke when giving the sale, or the seller's "
+                   "language once the seller has spoken (say_in_hindi, say_in_punjabi or say_in_english); never choose the language from a name. "
+                   "Its numbers are already written the way people say them: do not spell digits and do not change any number. "
                    f"Then ask the SELLER to confirm, then ask the OPERATOR to confirm. "
                    f"After each answer call record_confirmation with version={v}.")
             if sale.open_approval:

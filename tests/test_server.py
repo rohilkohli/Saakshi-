@@ -162,7 +162,8 @@ def test_typed_decision_over_http_decides_only_after_the_phrase(client):
     assert r.status_code == 202 and r.json()["status"] == "confirmation_needed" and r.json()["ok"] is False
     phrase = r.json()["challenge"]["phrase"]
     assert phrase.startswith(f"APPROVE {sid} ") and client.get("/api/state").json()["sales"][0]["state"] == "pending_approval"
-    wrong = client.post(f"/api/approvals/{aid}/confirm", headers=H, json={"approver": "sup@centre", "message": f"APPROVE {sid} 0000x", "source": "gemini_enterprise"})
+    other = phrase[:-1] + ("1" if phrase[-1] == "0" else "0")  # a four-digit code that is not the issued one, whichever code was issued
+    wrong = client.post(f"/api/approvals/{aid}/confirm", headers=H, json={"approver": "sup@centre", "message": other, "source": "gemini_enterprise"})
     assert wrong.status_code in (403, 409) and client.get("/api/state").json()["sales"][0]["state"] == "pending_approval"
     ok = client.post(f"/api/approvals/{aid}/confirm", headers=H, json={"approver": "SUP@centre", "message": f"ok {phrase}", "source": "gemini_enterprise"})
     assert ok.status_code == 200 and ok.json()["sale"]["state"] == "committed"
