@@ -1,0 +1,6386 @@
+{
+  "n_runs": 540,
+  "n_error_runs": 3,
+  "errors": {
+    "APIError: 1006 None. abnormal closure [internal]": 2,
+    "APIError: 1011 None. The service is currently unavailable.": 1
+  },
+  "synthetic_fallback": false,
+  "protocols": [
+    "closed_loop",
+    "open_loop",
+    "open_loop_extra_turn"
+  ],
+  "number_words_review": {
+    "hi": null,
+    "pa": null
+  },
+  "number_words_review_line": "Number words. Hindi: not checked by a native speaker; Punjabi: not checked by a native speaker.",
+  "by_protocol": {
+    "closed_loop": {
+      "n_runs": 180,
+      "record_exists": {
+        "k": 63,
+        "n": 180,
+        "p": 0.35,
+        "lo": 0.28411585057863636,
+        "hi": 0.42215279879784745
+      },
+      "correct_and_complete": {
+        "k": 62,
+        "n": 180,
+        "p": 0.34444444444444444,
+        "lo": 0.2789284375939025,
+        "hi": 0.4164612728705992
+      },
+      "error_per_scenario": {
+        "k": 1,
+        "n": 180,
+        "p": 0.005555555555555556,
+        "lo": 0.0009813660672160114,
+        "hi": 0.030793070766379115
+      },
+      "accuracy_when_record": {
+        "k": 62,
+        "n": 63,
+        "p": 0.9841269841269841,
+        "lo": 0.915414745405616,
+        "hi": 0.9971925057861307
+      },
+      "first_pass_correct": {
+        "k": 132,
+        "n": 154,
+        "p": 0.8571428571428571,
+        "lo": 0.7931730121161725,
+        "hi": 0.9037288083678777
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 62,
+          "n": 63,
+          "p": 0.9841269841269841,
+          "lo": 0.915414745405616,
+          "hi": 0.9971925057861307
+        },
+        "moisture_pct": {
+          "k": 63,
+          "n": 63,
+          "p": 1.0,
+          "lo": 0.9425288004111484,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 63,
+          "n": 63,
+          "p": 1.0,
+          "lo": 0.9425288004111484,
+          "hi": 1.0
+        }
+      },
+      "name_ok_when_record": {
+        "k": 62,
+        "n": 63,
+        "p": 0.9841269841269841,
+        "lo": 0.915414745405616,
+        "hi": 0.9971925057861307
+      },
+      "final_states": {
+        "awaiting_confirmation": 90,
+        "cancelled": 1,
+        "committed": 41,
+        "no_sale": 26,
+        "pending_approval": 22
+      },
+      "confirmation_time_s": {
+        "n": 63,
+        "median": 29.294,
+        "p90": 34.863,
+        "mean": 30.535,
+        "min": 22.471,
+        "max": 65.898
+      },
+      "total_confirmation_time_s": {
+        "n": 63,
+        "median": 29.465,
+        "p90": 37.412,
+        "mean": 32.179,
+        "min": 22.471,
+        "max": 75.263
+      },
+      "turn_latency_s": {
+        "n": 294,
+        "median": 1.775,
+        "p90": 2.947,
+        "mean": 2.693,
+        "min": 0.681,
+        "max": 26.707
+      },
+      "cost_inr_low": {
+        "n": 180,
+        "median": 0.996,
+        "p90": 1.307,
+        "mean": 0.991,
+        "min": 0.352,
+        "max": 4.77
+      },
+      "cost_inr_high": {
+        "n": 180,
+        "median": 1.787,
+        "p90": 3.075,
+        "mean": 1.993,
+        "min": 0.352,
+        "max": 11.854
+      },
+      "session_s": {
+        "n": 180,
+        "median": 52.815,
+        "p90": 77.4,
+        "mean": 56.882,
+        "min": 31.23,
+        "max": 191.31
+      },
+      "corrections_per_run": 0.15,
+      "readback_number_fidelity": {
+        "n": 125,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.953,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 2,
+        "n": 3,
+        "p": 0.6666666666666666,
+        "lo": 0.2076596008020477,
+        "hi": 0.9385080552796037
+      }
+    },
+    "open_loop": {
+      "n_runs": 179,
+      "record_exists": {
+        "k": 153,
+        "n": 179,
+        "p": 0.8547486033519553,
+        "lo": 0.7956815947751242,
+        "hi": 0.8989092317208743
+      },
+      "correct_and_complete": {
+        "k": 133,
+        "n": 179,
+        "p": 0.7430167597765364,
+        "lo": 0.674367850325328,
+        "hi": 0.8014542119199625
+      },
+      "error_per_scenario": {
+        "k": 20,
+        "n": 179,
+        "p": 0.11173184357541899,
+        "lo": 0.07350264801977625,
+        "hi": 0.16627589620901279
+      },
+      "accuracy_when_record": {
+        "k": 133,
+        "n": 153,
+        "p": 0.869281045751634,
+        "lo": 0.8067112526652371,
+        "hi": 0.9137615155024259
+      },
+      "first_pass_correct": {
+        "k": 133,
+        "n": 153,
+        "p": 0.869281045751634,
+        "lo": 0.8067112526652371,
+        "hi": 0.9137615155024259
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 147,
+          "n": 153,
+          "p": 0.9607843137254902,
+          "lo": 0.9170917348166654,
+          "hi": 0.9819052590916575
+        },
+        "moisture_pct": {
+          "k": 147,
+          "n": 153,
+          "p": 0.9607843137254902,
+          "lo": 0.9170917348166654,
+          "hi": 0.9819052590916575
+        },
+        "rate_per_quintal": {
+          "k": 141,
+          "n": 153,
+          "p": 0.9215686274509803,
+          "lo": 0.867919680896573,
+          "hi": 0.9545669305514668
+        }
+      },
+      "name_ok_when_record": {
+        "k": 150,
+        "n": 153,
+        "p": 0.9803921568627451,
+        "lo": 0.9439426735787184,
+        "hi": 0.9933095115597457
+      },
+      "final_states": {
+        "committed": 109,
+        "no_sale": 26,
+        "pending_approval": 44
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 134,
+        "median": 2.124,
+        "p90": 3.133,
+        "mean": 2.504,
+        "min": 1.099,
+        "max": 23.44
+      },
+      "cost_inr_low": {
+        "n": 179,
+        "median": 0.35,
+        "p90": 0.429,
+        "mean": 0.355,
+        "min": 0.184,
+        "max": 0.725
+      },
+      "cost_inr_high": {
+        "n": 179,
+        "median": 0.586,
+        "p90": 0.714,
+        "mean": 0.587,
+        "min": 0.308,
+        "max": 1.839
+      },
+      "session_s": {
+        "n": 179,
+        "median": 18.15,
+        "p90": 35.766,
+        "mean": 22.198,
+        "min": 12.33,
+        "max": 74.07
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 127,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.014,
+        "min": 0.0,
+        "max": 0.4
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 20,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.16112515805281938
+      }
+    },
+    "open_loop_extra_turn": {
+      "n_runs": 178,
+      "record_exists": {
+        "k": 153,
+        "n": 178,
+        "p": 0.8595505617977528,
+        "lo": 0.8008862265710239,
+        "hi": 0.9030236564123455
+      },
+      "correct_and_complete": {
+        "k": 129,
+        "n": 178,
+        "p": 0.7247191011235955,
+        "lo": 0.6548790919674452,
+        "hi": 0.7850645848971607
+      },
+      "error_per_scenario": {
+        "k": 24,
+        "n": 178,
+        "p": 0.1348314606741573,
+        "lo": 0.09230812874130456,
+        "hi": 0.19278339635371078
+      },
+      "accuracy_when_record": {
+        "k": 129,
+        "n": 153,
+        "p": 0.8431372549019608,
+        "lo": 0.7772007634702084,
+        "hi": 0.8922650830572659
+      },
+      "first_pass_correct": {
+        "k": 129,
+        "n": 154,
+        "p": 0.8376623376623377,
+        "lo": 0.7713321881648479,
+        "hi": 0.8875568057473452
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 141,
+          "n": 153,
+          "p": 0.9215686274509803,
+          "lo": 0.867919680896573,
+          "hi": 0.9545669305514668
+        },
+        "moisture_pct": {
+          "k": 142,
+          "n": 153,
+          "p": 0.9281045751633987,
+          "lo": 0.8758549507801967,
+          "hi": 0.9593833910778904
+        },
+        "rate_per_quintal": {
+          "k": 136,
+          "n": 153,
+          "p": 0.8888888888888888,
+          "lo": 0.8292665900337248,
+          "hi": 0.9294613693640794
+        }
+      },
+      "name_ok_when_record": {
+        "k": 145,
+        "n": 153,
+        "p": 0.9477124183006536,
+        "lo": 0.9002235826723421,
+        "hi": 0.9732699504158864
+      },
+      "final_states": {
+        "cancelled": 1,
+        "committed": 104,
+        "no_sale": 24,
+        "pending_approval": 49
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 234,
+        "median": 1.828,
+        "p90": 3.912,
+        "mean": 2.74,
+        "min": 0.747,
+        "max": 31.927
+      },
+      "cost_inr_low": {
+        "n": 178,
+        "median": 0.529,
+        "p90": 0.625,
+        "mean": 0.52,
+        "min": 0.312,
+        "max": 0.942
+      },
+      "cost_inr_high": {
+        "n": 178,
+        "median": 1.054,
+        "p90": 1.301,
+        "mean": 0.977,
+        "min": 0.312,
+        "max": 2.4
+      },
+      "session_s": {
+        "n": 178,
+        "median": 32.7,
+        "p90": 51.996,
+        "mean": 36.429,
+        "min": 17.91,
+        "max": 77.43
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 125,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.018,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 24,
+        "p": 0.0,
+        "lo": 1.3877787807814457e-17,
+        "hi": 0.13797620467498017
+      }
+    }
+  },
+  "by_protocol_noise": {
+    "closed_loop|mandi_10db": {
+      "n_runs": 30,
+      "record_exists": {
+        "k": 18,
+        "n": 30,
+        "p": 0.6,
+        "lo": 0.42320360253322475,
+        "hi": 0.7540937188319815
+      },
+      "correct_and_complete": {
+        "k": 17,
+        "n": 30,
+        "p": 0.5666666666666667,
+        "lo": 0.3919730700081361,
+        "hi": 0.7262251442353347
+      },
+      "error_per_scenario": {
+        "k": 1,
+        "n": 30,
+        "p": 0.03333333333333333,
+        "lo": 0.005908590381612455,
+        "hi": 0.16670390991409173
+      },
+      "accuracy_when_record": {
+        "k": 17,
+        "n": 18,
+        "p": 0.9444444444444444,
+        "lo": 0.7424269921812741,
+        "hi": 0.990124809021697
+      },
+      "first_pass_correct": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 17,
+          "n": 18,
+          "p": 0.9444444444444444,
+          "lo": 0.7424269921812741,
+          "hi": 0.990124809021697
+        },
+        "moisture_pct": {
+          "k": 18,
+          "n": 18,
+          "p": 1.0,
+          "lo": 0.8241207763533425,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 18,
+          "n": 18,
+          "p": 1.0,
+          "lo": 0.8241207763533425,
+          "hi": 1.0
+        }
+      },
+      "name_ok_when_record": {
+        "k": 18,
+        "n": 18,
+        "p": 1.0,
+        "lo": 0.8241207763533425,
+        "hi": 1.0
+      },
+      "final_states": {
+        "awaiting_confirmation": 12,
+        "committed": 12,
+        "pending_approval": 6
+      },
+      "confirmation_time_s": {
+        "n": 18,
+        "median": 29.41,
+        "p90": 42.047,
+        "mean": 32.493,
+        "min": 22.471,
+        "max": 65.898
+      },
+      "total_confirmation_time_s": {
+        "n": 18,
+        "median": 30.419,
+        "p90": 55.87,
+        "mean": 35.181,
+        "min": 22.471,
+        "max": 75.263
+      },
+      "turn_latency_s": {
+        "n": 74,
+        "median": 1.643,
+        "p90": 2.466,
+        "mean": 2.121,
+        "min": 0.681,
+        "max": 26.32
+      },
+      "cost_inr_low": {
+        "n": 30,
+        "median": 1.148,
+        "p90": 1.488,
+        "mean": 1.168,
+        "min": 0.873,
+        "max": 2.116
+      },
+      "cost_inr_high": {
+        "n": 30,
+        "median": 2.662,
+        "p90": 3.9,
+        "mean": 2.576,
+        "min": 1.287,
+        "max": 7.818
+      },
+      "session_s": {
+        "n": 30,
+        "median": 52.98,
+        "p90": 66.321,
+        "mean": 54.875,
+        "min": 42.21,
+        "max": 94.95
+      },
+      "corrections_per_run": 0.1,
+      "readback_number_fidelity": {
+        "n": 29,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 1,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.7934506856227626
+      }
+    },
+    "closed_loop|mandi_5db": {
+      "n_runs": 60,
+      "record_exists": {
+        "k": 15,
+        "n": 60,
+        "p": 0.25,
+        "lo": 0.15776522530056675,
+        "hi": 0.37232070077047824
+      },
+      "correct_and_complete": {
+        "k": 15,
+        "n": 60,
+        "p": 0.25,
+        "lo": 0.15776522530056675,
+        "hi": 0.37232070077047824
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 60,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.06017185214208986
+      },
+      "accuracy_when_record": {
+        "k": 15,
+        "n": 15,
+        "p": 1.0,
+        "lo": 0.7961166989641515,
+        "hi": 1.0
+      },
+      "first_pass_correct": {
+        "k": 55,
+        "n": 60,
+        "p": 0.9166666666666666,
+        "lo": 0.8193105798166558,
+        "hi": 0.9638795433982692
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 15,
+          "n": 15,
+          "p": 1.0,
+          "lo": 0.7961166989641515,
+          "hi": 1.0
+        },
+        "moisture_pct": {
+          "k": 15,
+          "n": 15,
+          "p": 1.0,
+          "lo": 0.7961166989641515,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 15,
+          "n": 15,
+          "p": 1.0,
+          "lo": 0.7961166989641515,
+          "hi": 1.0
+        }
+      },
+      "name_ok_when_record": {
+        "k": 14,
+        "n": 15,
+        "p": 0.9333333333333333,
+        "lo": 0.7018347012621998,
+        "hi": 0.9881331045067315
+      },
+      "final_states": {
+        "awaiting_confirmation": 45,
+        "committed": 10,
+        "pending_approval": 5
+      },
+      "confirmation_time_s": {
+        "n": 15,
+        "median": 29.851,
+        "p90": 33.829,
+        "mean": 30.133,
+        "min": 24.918,
+        "max": 37.49
+      },
+      "total_confirmation_time_s": {
+        "n": 15,
+        "median": 29.851,
+        "p90": 36.492,
+        "mean": 31.917,
+        "min": 24.918,
+        "max": 56.696
+      },
+      "turn_latency_s": {
+        "n": 108,
+        "median": 1.998,
+        "p90": 2.621,
+        "mean": 2.51,
+        "min": 1.153,
+        "max": 26.707
+      },
+      "cost_inr_low": {
+        "n": 60,
+        "median": 1.133,
+        "p90": 1.29,
+        "mean": 1.189,
+        "min": 0.841,
+        "max": 4.77
+      },
+      "cost_inr_high": {
+        "n": 60,
+        "median": 1.801,
+        "p90": 2.959,
+        "mean": 2.219,
+        "min": 1.235,
+        "max": 11.854
+      },
+      "session_s": {
+        "n": 60,
+        "median": 54.81,
+        "p90": 70.734,
+        "mean": 61.021,
+        "min": 46.08,
+        "max": 191.31
+      },
+      "corrections_per_run": 0.117,
+      "readback_number_fidelity": {
+        "n": 59,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.979,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 1,
+        "n": 1,
+        "p": 1.0,
+        "lo": 0.20654931437723745,
+        "hi": 1.0
+      }
+    },
+    "closed_loop|quiet": {
+      "n_runs": 30,
+      "record_exists": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "correct_and_complete": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 30,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.11351339317396876
+      },
+      "accuracy_when_record": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "first_pass_correct": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        },
+        "moisture_pct": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        },
+        "rate_per_quintal": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        }
+      },
+      "name_ok_when_record": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "final_states": {
+        "committed": 19,
+        "pending_approval": 11
+      },
+      "confirmation_time_s": {
+        "n": 30,
+        "median": 29.084,
+        "p90": 34.303,
+        "mean": 29.562,
+        "min": 22.807,
+        "max": 38.332
+      },
+      "total_confirmation_time_s": {
+        "n": 30,
+        "median": 29.212,
+        "p90": 34.611,
+        "mean": 30.509,
+        "min": 22.807,
+        "max": 54.862
+      },
+      "turn_latency_s": {
+        "n": 91,
+        "median": 1.6,
+        "p90": 2.406,
+        "mean": 1.735,
+        "min": 1.058,
+        "max": 5.535
+      },
+      "cost_inr_low": {
+        "n": 30,
+        "median": 1.232,
+        "p90": 1.343,
+        "mean": 1.254,
+        "min": 1.039,
+        "max": 1.987
+      },
+      "cost_inr_high": {
+        "n": 30,
+        "median": 2.889,
+        "p90": 3.179,
+        "mean": 2.958,
+        "min": 2.423,
+        "max": 5.132
+      },
+      "session_s": {
+        "n": 30,
+        "median": 50.325,
+        "p90": 54.072,
+        "mean": 49.877,
+        "min": 40.05,
+        "max": 77.25
+      },
+      "corrections_per_run": 0.033,
+      "readback_number_fidelity": {
+        "n": 30,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.993,
+        "min": 0.8,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 1,
+        "n": 1,
+        "p": 1.0,
+        "lo": 0.20654931437723745,
+        "hi": 1.0
+      }
+    },
+    "closed_loop|tv_5db": {
+      "n_runs": 60,
+      "record_exists": {
+        "k": 0,
+        "n": 60,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.06017185214208986
+      },
+      "correct_and_complete": {
+        "k": 0,
+        "n": 60,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.06017185214208986
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 60,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.06017185214208986
+      },
+      "accuracy_when_record": {
+        "k": 0,
+        "n": 0,
+        "p": null,
+        "lo": null,
+        "hi": null
+      },
+      "first_pass_correct": {
+        "k": 19,
+        "n": 34,
+        "p": 0.5588235294117647,
+        "lo": 0.3945389925620307,
+        "hi": 0.7111651775375785
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 0,
+          "n": 0,
+          "p": null,
+          "lo": null,
+          "hi": null
+        },
+        "moisture_pct": {
+          "k": 0,
+          "n": 0,
+          "p": null,
+          "lo": null,
+          "hi": null
+        },
+        "rate_per_quintal": {
+          "k": 0,
+          "n": 0,
+          "p": null,
+          "lo": null,
+          "hi": null
+        }
+      },
+      "name_ok_when_record": {
+        "k": 0,
+        "n": 0,
+        "p": null,
+        "lo": null,
+        "hi": null
+      },
+      "final_states": {
+        "awaiting_confirmation": 33,
+        "cancelled": 1,
+        "no_sale": 26
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 21,
+        "median": 6.33,
+        "p90": 20.19,
+        "mean": 9.794,
+        "min": 2.103,
+        "max": 23.465
+      },
+      "cost_inr_low": {
+        "n": 60,
+        "median": 0.481,
+        "p90": 0.956,
+        "mean": 0.574,
+        "min": 0.352,
+        "max": 1.697
+      },
+      "cost_inr_high": {
+        "n": 60,
+        "median": 0.718,
+        "p90": 2.067,
+        "mean": 0.993,
+        "min": 0.352,
+        "max": 3.555
+      },
+      "session_s": {
+        "n": 60,
+        "median": 50.46,
+        "p90": 90.969,
+        "mean": 57.248,
+        "min": 31.23,
+        "max": 129.57
+      },
+      "corrections_per_run": 0.267,
+      "readback_number_fidelity": {
+        "n": 7,
+        "median": 0.0,
+        "p90": 1.0,
+        "mean": 0.371,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 0,
+        "p": null,
+        "lo": null,
+        "hi": null
+      }
+    },
+    "open_loop|mandi_10db": {
+      "n_runs": 30,
+      "record_exists": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "correct_and_complete": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "error_per_scenario": {
+        "k": 1,
+        "n": 30,
+        "p": 0.03333333333333333,
+        "lo": 0.005908590381612455,
+        "hi": 0.16670390991409173
+      },
+      "accuracy_when_record": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "first_pass_correct": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 29,
+          "n": 30,
+          "p": 0.9666666666666667,
+          "lo": 0.8332960900859082,
+          "hi": 0.9940914096183874
+        },
+        "moisture_pct": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        },
+        "rate_per_quintal": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        }
+      },
+      "name_ok_when_record": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "final_states": {
+        "committed": 23,
+        "pending_approval": 7
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 29,
+        "median": 1.832,
+        "p90": 2.497,
+        "mean": 1.936,
+        "min": 1.284,
+        "max": 2.933
+      },
+      "cost_inr_low": {
+        "n": 30,
+        "median": 0.359,
+        "p90": 0.407,
+        "mean": 0.362,
+        "min": 0.194,
+        "max": 0.5
+      },
+      "cost_inr_high": {
+        "n": 30,
+        "median": 0.61,
+        "p90": 0.68,
+        "mean": 0.612,
+        "min": 0.368,
+        "max": 0.799
+      },
+      "session_s": {
+        "n": 30,
+        "median": 17.235,
+        "p90": 19.284,
+        "mean": 17.137,
+        "min": 13.92,
+        "max": 22.23
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 29,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.007,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 1,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.7934506856227626
+      }
+    },
+    "open_loop|mandi_5db": {
+      "n_runs": 60,
+      "record_exists": {
+        "k": 60,
+        "n": 60,
+        "p": 1.0,
+        "lo": 0.93982814785791,
+        "hi": 0.9999999999999998
+      },
+      "correct_and_complete": {
+        "k": 55,
+        "n": 60,
+        "p": 0.9166666666666666,
+        "lo": 0.8193105798166558,
+        "hi": 0.9638795433982692
+      },
+      "error_per_scenario": {
+        "k": 5,
+        "n": 60,
+        "p": 0.08333333333333333,
+        "lo": 0.03612045660173077,
+        "hi": 0.1806894201833441
+      },
+      "accuracy_when_record": {
+        "k": 55,
+        "n": 60,
+        "p": 0.9166666666666666,
+        "lo": 0.8193105798166558,
+        "hi": 0.9638795433982692
+      },
+      "first_pass_correct": {
+        "k": 55,
+        "n": 60,
+        "p": 0.9166666666666666,
+        "lo": 0.8193105798166558,
+        "hi": 0.9638795433982692
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 58,
+          "n": 60,
+          "p": 0.9666666666666667,
+          "lo": 0.886362257256914,
+          "hi": 0.9908106807438021
+        },
+        "moisture_pct": {
+          "k": 59,
+          "n": 60,
+          "p": 0.9833333333333333,
+          "lo": 0.9114487027240993,
+          "hi": 0.9970518402052136
+        },
+        "rate_per_quintal": {
+          "k": 58,
+          "n": 60,
+          "p": 0.9666666666666667,
+          "lo": 0.886362257256914,
+          "hi": 0.9908106807438021
+        }
+      },
+      "name_ok_when_record": {
+        "k": 58,
+        "n": 60,
+        "p": 0.9666666666666667,
+        "lo": 0.886362257256914,
+        "hi": 0.9908106807438021
+      },
+      "final_states": {
+        "committed": 42,
+        "pending_approval": 18
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 61,
+        "median": 2.126,
+        "p90": 2.536,
+        "mean": 2.128,
+        "min": 1.099,
+        "max": 4.344
+      },
+      "cost_inr_low": {
+        "n": 60,
+        "median": 0.363,
+        "p90": 0.417,
+        "mean": 0.374,
+        "min": 0.284,
+        "max": 0.725
+      },
+      "cost_inr_high": {
+        "n": 60,
+        "median": 0.616,
+        "p90": 0.718,
+        "mean": 0.648,
+        "min": 0.501,
+        "max": 1.454
+      },
+      "session_s": {
+        "n": 60,
+        "median": 17.565,
+        "p90": 21.399,
+        "mean": 18.149,
+        "min": 13.41,
+        "max": 40.92
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 60,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.017,
+        "min": 0.0,
+        "max": 0.4
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 5,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.43448246478317476
+      }
+    },
+    "open_loop|quiet": {
+      "n_runs": 30,
+      "record_exists": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "correct_and_complete": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "error_per_scenario": {
+        "k": 1,
+        "n": 30,
+        "p": 0.03333333333333333,
+        "lo": 0.005908590381612455,
+        "hi": 0.16670390991409173
+      },
+      "accuracy_when_record": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "first_pass_correct": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        },
+        "moisture_pct": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        },
+        "rate_per_quintal": {
+          "k": 29,
+          "n": 30,
+          "p": 0.9666666666666667,
+          "lo": 0.8332960900859082,
+          "hi": 0.9940914096183874
+        }
+      },
+      "name_ok_when_record": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "final_states": {
+        "committed": 18,
+        "pending_approval": 12
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 30,
+        "median": 1.99,
+        "p90": 2.446,
+        "mean": 1.975,
+        "min": 1.347,
+        "max": 2.755
+      },
+      "cost_inr_low": {
+        "n": 30,
+        "median": 0.358,
+        "p90": 0.43,
+        "mean": 0.363,
+        "min": 0.286,
+        "max": 0.473
+      },
+      "cost_inr_high": {
+        "n": 30,
+        "median": 0.606,
+        "p90": 0.713,
+        "mean": 0.614,
+        "min": 0.494,
+        "max": 0.787
+      },
+      "session_s": {
+        "n": 30,
+        "median": 17.19,
+        "p90": 19.557,
+        "mean": 17.289,
+        "min": 12.33,
+        "max": 24.15
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 30,
+        "median": 0.0,
+        "p90": 0.02,
+        "mean": 0.02,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 1,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.7934506856227626
+      }
+    },
+    "open_loop|tv_5db": {
+      "n_runs": 59,
+      "record_exists": {
+        "k": 33,
+        "n": 59,
+        "p": 0.559322033898305,
+        "lo": 0.43289354829158677,
+        "hi": 0.678497882323879
+      },
+      "correct_and_complete": {
+        "k": 20,
+        "n": 59,
+        "p": 0.3389830508474576,
+        "lo": 0.23137653685587656,
+        "hi": 0.46627529433071635
+      },
+      "error_per_scenario": {
+        "k": 13,
+        "n": 59,
+        "p": 0.22033898305084745,
+        "lo": 0.13354197627929038,
+        "hi": 0.3413269936763709
+      },
+      "accuracy_when_record": {
+        "k": 20,
+        "n": 33,
+        "p": 0.6060606060606061,
+        "lo": 0.43683440819940234,
+        "hi": 0.7531689256552291
+      },
+      "first_pass_correct": {
+        "k": 20,
+        "n": 33,
+        "p": 0.6060606060606061,
+        "lo": 0.43683440819940234,
+        "hi": 0.7531689256552291
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 30,
+          "n": 33,
+          "p": 0.9090909090909091,
+          "lo": 0.7642739435353026,
+          "hi": 0.9685960584754184
+        },
+        "moisture_pct": {
+          "k": 28,
+          "n": 33,
+          "p": 0.8484848484848485,
+          "lo": 0.6908012411955788,
+          "hi": 0.9334954271839244
+        },
+        "rate_per_quintal": {
+          "k": 24,
+          "n": 33,
+          "p": 0.7272727272727273,
+          "lo": 0.5578244099712737,
+          "hi": 0.8493255911457935
+        }
+      },
+      "name_ok_when_record": {
+        "k": 32,
+        "n": 33,
+        "p": 0.9696969696969697,
+        "lo": 0.846812746178811,
+        "hi": 0.9946305894631283
+      },
+      "final_states": {
+        "committed": 26,
+        "no_sale": 26,
+        "pending_approval": 7
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 14,
+        "median": 4.353,
+        "p90": 11.642,
+        "mean": 6.459,
+        "min": 1.183,
+        "max": 23.44
+      },
+      "cost_inr_low": {
+        "n": 59,
+        "median": 0.321,
+        "p90": 0.44,
+        "mean": 0.329,
+        "min": 0.184,
+        "max": 0.686
+      },
+      "cost_inr_high": {
+        "n": 59,
+        "median": 0.436,
+        "p90": 0.743,
+        "mean": 0.499,
+        "min": 0.308,
+        "max": 1.839
+      },
+      "session_s": {
+        "n": 59,
+        "median": 31.23,
+        "p90": 47.112,
+        "mean": 31.386,
+        "min": 12.45,
+        "max": 74.07
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 8,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 13,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.22809537235419838
+      }
+    },
+    "open_loop_extra_turn|mandi_10db": {
+      "n_runs": 30,
+      "record_exists": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "correct_and_complete": {
+        "k": 28,
+        "n": 30,
+        "p": 0.9333333333333333,
+        "lo": 0.7867654163738308,
+        "hi": 0.9815229762087295
+      },
+      "error_per_scenario": {
+        "k": 2,
+        "n": 30,
+        "p": 0.06666666666666667,
+        "lo": 0.018477023791270378,
+        "hi": 0.2132345836261692
+      },
+      "accuracy_when_record": {
+        "k": 28,
+        "n": 30,
+        "p": 0.9333333333333333,
+        "lo": 0.7867654163738308,
+        "hi": 0.9815229762087295
+      },
+      "first_pass_correct": {
+        "k": 28,
+        "n": 30,
+        "p": 0.9333333333333333,
+        "lo": 0.7867654163738308,
+        "hi": 0.9815229762087295
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 29,
+          "n": 30,
+          "p": 0.9666666666666667,
+          "lo": 0.8332960900859082,
+          "hi": 0.9940914096183874
+        },
+        "moisture_pct": {
+          "k": 29,
+          "n": 30,
+          "p": 0.9666666666666667,
+          "lo": 0.8332960900859082,
+          "hi": 0.9940914096183874
+        },
+        "rate_per_quintal": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        }
+      },
+      "name_ok_when_record": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "final_states": {
+        "committed": 23,
+        "pending_approval": 7
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 52,
+        "median": 1.442,
+        "p90": 2.368,
+        "mean": 1.752,
+        "min": 0.747,
+        "max": 11.689
+      },
+      "cost_inr_low": {
+        "n": 30,
+        "median": 0.553,
+        "p90": 0.597,
+        "mean": 0.544,
+        "min": 0.461,
+        "max": 0.718
+      },
+      "cost_inr_high": {
+        "n": 30,
+        "median": 1.089,
+        "p90": 1.264,
+        "mean": 1.08,
+        "min": 0.803,
+        "max": 1.446
+      },
+      "session_s": {
+        "n": 30,
+        "median": 26.805,
+        "p90": 45.048,
+        "mean": 30.443,
+        "min": 22.38,
+        "max": 50.64
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 29,
+        "median": 0.0,
+        "p90": 0.04,
+        "mean": 0.021,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 2,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.6576197724933469
+      }
+    },
+    "open_loop_extra_turn|mandi_5db": {
+      "n_runs": 60,
+      "record_exists": {
+        "k": 60,
+        "n": 60,
+        "p": 1.0,
+        "lo": 0.93982814785791,
+        "hi": 0.9999999999999998
+      },
+      "correct_and_complete": {
+        "k": 56,
+        "n": 60,
+        "p": 0.9333333333333333,
+        "lo": 0.8407464268680283,
+        "hi": 0.9737713012754938
+      },
+      "error_per_scenario": {
+        "k": 4,
+        "n": 60,
+        "p": 0.06666666666666667,
+        "lo": 0.026228698724506214,
+        "hi": 0.1592535731319717
+      },
+      "accuracy_when_record": {
+        "k": 56,
+        "n": 60,
+        "p": 0.9333333333333333,
+        "lo": 0.8407464268680283,
+        "hi": 0.9737713012754938
+      },
+      "first_pass_correct": {
+        "k": 56,
+        "n": 60,
+        "p": 0.9333333333333333,
+        "lo": 0.8407464268680283,
+        "hi": 0.9737713012754938
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 58,
+          "n": 60,
+          "p": 0.9666666666666667,
+          "lo": 0.886362257256914,
+          "hi": 0.9908106807438021
+        },
+        "moisture_pct": {
+          "k": 59,
+          "n": 60,
+          "p": 0.9833333333333333,
+          "lo": 0.9114487027240993,
+          "hi": 0.9970518402052136
+        },
+        "rate_per_quintal": {
+          "k": 59,
+          "n": 60,
+          "p": 0.9833333333333333,
+          "lo": 0.9114487027240993,
+          "hi": 0.9970518402052136
+        }
+      },
+      "name_ok_when_record": {
+        "k": 58,
+        "n": 60,
+        "p": 0.9666666666666667,
+        "lo": 0.886362257256914,
+        "hi": 0.9908106807438021
+      },
+      "final_states": {
+        "committed": 42,
+        "pending_approval": 18
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 98,
+        "median": 1.968,
+        "p90": 2.647,
+        "mean": 2.388,
+        "min": 0.772,
+        "max": 31.927
+      },
+      "cost_inr_low": {
+        "n": 60,
+        "median": 0.552,
+        "p90": 0.63,
+        "mean": 0.569,
+        "min": 0.46,
+        "max": 0.942
+      },
+      "cost_inr_high": {
+        "n": 60,
+        "median": 1.078,
+        "p90": 1.276,
+        "mean": 1.079,
+        "min": 0.775,
+        "max": 2.4
+      },
+      "session_s": {
+        "n": 60,
+        "median": 28.755,
+        "p90": 47.859,
+        "mean": 35.434,
+        "min": 22.95,
+        "max": 75.51
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 59,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.007,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 4,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.4898908364545973
+      }
+    },
+    "open_loop_extra_turn|quiet": {
+      "n_runs": 30,
+      "record_exists": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "correct_and_complete": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "error_per_scenario": {
+        "k": 1,
+        "n": 30,
+        "p": 0.03333333333333333,
+        "lo": 0.005908590381612455,
+        "hi": 0.16670390991409173
+      },
+      "accuracy_when_record": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "first_pass_correct": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        },
+        "moisture_pct": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        },
+        "rate_per_quintal": {
+          "k": 29,
+          "n": 30,
+          "p": 0.9666666666666667,
+          "lo": 0.8332960900859082,
+          "hi": 0.9940914096183874
+        }
+      },
+      "name_ok_when_record": {
+        "k": 30,
+        "n": 30,
+        "p": 1.0,
+        "lo": 0.8864866068260312,
+        "hi": 0.9999999999999999
+      },
+      "final_states": {
+        "committed": 18,
+        "pending_approval": 12
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 60,
+        "median": 1.361,
+        "p90": 2.368,
+        "mean": 1.58,
+        "min": 0.791,
+        "max": 6.919
+      },
+      "cost_inr_low": {
+        "n": 30,
+        "median": 0.528,
+        "p90": 0.627,
+        "mean": 0.533,
+        "min": 0.449,
+        "max": 0.68
+      },
+      "cost_inr_high": {
+        "n": 30,
+        "median": 1.151,
+        "p90": 1.31,
+        "mean": 1.143,
+        "min": 0.991,
+        "max": 1.358
+      },
+      "session_s": {
+        "n": 30,
+        "median": 25.545,
+        "p90": 28.812,
+        "mean": 25.603,
+        "min": 20.04,
+        "max": 32.13
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 30,
+        "median": 0.0,
+        "p90": 0.2,
+        "mean": 0.033,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 1,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.7934506856227626
+      }
+    },
+    "open_loop_extra_turn|tv_5db": {
+      "n_runs": 58,
+      "record_exists": {
+        "k": 33,
+        "n": 58,
+        "p": 0.5689655172413793,
+        "lo": 0.44118104569962746,
+        "hi": 0.6881820086745516
+      },
+      "correct_and_complete": {
+        "k": 16,
+        "n": 58,
+        "p": 0.27586206896551724,
+        "lo": 0.17752352138912525,
+        "hi": 0.40204655189479327
+      },
+      "error_per_scenario": {
+        "k": 17,
+        "n": 58,
+        "p": 0.29310344827586204,
+        "lo": 0.19178182790962195,
+        "hi": 0.4201290089678412
+      },
+      "accuracy_when_record": {
+        "k": 16,
+        "n": 33,
+        "p": 0.48484848484848486,
+        "lo": 0.32504042108133696,
+        "hi": 0.6478162455108585
+      },
+      "first_pass_correct": {
+        "k": 16,
+        "n": 34,
+        "p": 0.47058823529411764,
+        "lo": 0.3145150447508847,
+        "hi": 0.6326328701993107
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 24,
+          "n": 33,
+          "p": 0.7272727272727273,
+          "lo": 0.5578244099712737,
+          "hi": 0.8493255911457935
+        },
+        "moisture_pct": {
+          "k": 24,
+          "n": 33,
+          "p": 0.7272727272727273,
+          "lo": 0.5578244099712737,
+          "hi": 0.8493255911457935
+        },
+        "rate_per_quintal": {
+          "k": 18,
+          "n": 33,
+          "p": 0.5454545454545454,
+          "lo": 0.37985938536217456,
+          "hi": 0.7015706148612388
+        }
+      },
+      "name_ok_when_record": {
+        "k": 27,
+        "n": 33,
+        "p": 0.8181818181818182,
+        "lo": 0.6561176836533009,
+        "hi": 0.9138923179105933
+      },
+      "final_states": {
+        "cancelled": 1,
+        "committed": 21,
+        "no_sale": 24,
+        "pending_approval": 12
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 24,
+        "median": 5.947,
+        "p90": 21.785,
+        "mean": 9.215,
+        "min": 1.597,
+        "max": 23.42
+      },
+      "cost_inr_low": {
+        "n": 58,
+        "median": 0.415,
+        "p90": 0.605,
+        "mean": 0.45,
+        "min": 0.312,
+        "max": 0.756
+      },
+      "cost_inr_high": {
+        "n": 58,
+        "median": 0.673,
+        "p90": 1.324,
+        "mean": 0.732,
+        "min": 0.312,
+        "max": 1.733
+      },
+      "session_s": {
+        "n": 58,
+        "median": 45.9,
+        "p90": 59.679,
+        "mean": 46.154,
+        "min": 17.91,
+        "max": 77.43
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 7,
+        "median": 0.0,
+        "p90": 0.08,
+        "mean": 0.029,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 17,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.1843181350088518
+      }
+    }
+  },
+  "by_protocol_language": {
+    "closed_loop|hi": {
+      "n_runs": 63,
+      "record_exists": {
+        "k": 20,
+        "n": 63,
+        "p": 0.31746031746031744,
+        "lo": 0.21586686653519657,
+        "hi": 0.4400353174416858
+      },
+      "correct_and_complete": {
+        "k": 20,
+        "n": 63,
+        "p": 0.31746031746031744,
+        "lo": 0.21586686653519657,
+        "hi": 0.4400353174416858
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 63,
+        "p": 0.0,
+        "lo": 3.469446951953614e-18,
+        "hi": 0.05747119958885172
+      },
+      "accuracy_when_record": {
+        "k": 20,
+        "n": 20,
+        "p": 1.0,
+        "lo": 0.8388748419471806,
+        "hi": 1.0
+      },
+      "first_pass_correct": {
+        "k": 53,
+        "n": 56,
+        "p": 0.9464285714285714,
+        "lo": 0.8539269093117847,
+        "hi": 0.9816142186178909
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 20,
+          "n": 20,
+          "p": 1.0,
+          "lo": 0.8388748419471806,
+          "hi": 1.0
+        },
+        "moisture_pct": {
+          "k": 20,
+          "n": 20,
+          "p": 1.0,
+          "lo": 0.8388748419471806,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 20,
+          "n": 20,
+          "p": 1.0,
+          "lo": 0.8388748419471806,
+          "hi": 1.0
+        }
+      },
+      "name_ok_when_record": {
+        "k": 20,
+        "n": 20,
+        "p": 1.0,
+        "lo": 0.8388748419471806,
+        "hi": 1.0
+      },
+      "final_states": {
+        "awaiting_confirmation": 35,
+        "cancelled": 1,
+        "committed": 15,
+        "no_sale": 7,
+        "pending_approval": 5
+      },
+      "confirmation_time_s": {
+        "n": 20,
+        "median": 28.367,
+        "p90": 33.452,
+        "mean": 30.486,
+        "min": 22.807,
+        "max": 65.898
+      },
+      "total_confirmation_time_s": {
+        "n": 20,
+        "median": 29.167,
+        "p90": 36.027,
+        "mean": 31.83,
+        "min": 22.807,
+        "max": 65.898
+      },
+      "turn_latency_s": {
+        "n": 93,
+        "median": 1.773,
+        "p90": 2.882,
+        "mean": 2.638,
+        "min": 1.058,
+        "max": 26.32
+      },
+      "cost_inr_low": {
+        "n": 63,
+        "median": 0.957,
+        "p90": 1.282,
+        "mean": 0.947,
+        "min": 0.356,
+        "max": 1.624
+      },
+      "cost_inr_high": {
+        "n": 63,
+        "median": 1.647,
+        "p90": 2.988,
+        "mean": 1.819,
+        "min": 0.356,
+        "max": 4.58
+      },
+      "session_s": {
+        "n": 63,
+        "median": 53.58,
+        "p90": 69.402,
+        "mean": 54.953,
+        "min": 31.83,
+        "max": 86.76
+      },
+      "corrections_per_run": 0.095,
+      "readback_number_fidelity": {
+        "n": 45,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.972,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 0,
+        "p": null,
+        "lo": null,
+        "hi": null
+      }
+    },
+    "closed_loop|hinglish": {
+      "n_runs": 45,
+      "record_exists": {
+        "k": 13,
+        "n": 45,
+        "p": 0.28888888888888886,
+        "lo": 0.1773008248284927,
+        "hi": 0.43368540574761577
+      },
+      "correct_and_complete": {
+        "k": 13,
+        "n": 45,
+        "p": 0.28888888888888886,
+        "lo": 0.1773008248284927,
+        "hi": 0.43368540574761577
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 45,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.07865159873288836
+      },
+      "accuracy_when_record": {
+        "k": 13,
+        "n": 13,
+        "p": 1.0,
+        "lo": 0.7719046276458016,
+        "hi": 0.9999999999999999
+      },
+      "first_pass_correct": {
+        "k": 31,
+        "n": 36,
+        "p": 0.8611111111111112,
+        "lo": 0.713404696106438,
+        "hi": 0.9391818499086717
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 13,
+          "n": 13,
+          "p": 1.0,
+          "lo": 0.7719046276458016,
+          "hi": 0.9999999999999999
+        },
+        "moisture_pct": {
+          "k": 13,
+          "n": 13,
+          "p": 1.0,
+          "lo": 0.7719046276458016,
+          "hi": 0.9999999999999999
+        },
+        "rate_per_quintal": {
+          "k": 13,
+          "n": 13,
+          "p": 1.0,
+          "lo": 0.7719046276458016,
+          "hi": 0.9999999999999999
+        }
+      },
+      "name_ok_when_record": {
+        "k": 13,
+        "n": 13,
+        "p": 1.0,
+        "lo": 0.7719046276458016,
+        "hi": 0.9999999999999999
+      },
+      "final_states": {
+        "awaiting_confirmation": 23,
+        "committed": 5,
+        "no_sale": 9,
+        "pending_approval": 8
+      },
+      "confirmation_time_s": {
+        "n": 13,
+        "median": 31.374,
+        "p90": 34.002,
+        "mean": 30.267,
+        "min": 23.961,
+        "max": 38.332
+      },
+      "total_confirmation_time_s": {
+        "n": 13,
+        "median": 31.374,
+        "p90": 34.002,
+        "mean": 30.267,
+        "min": 23.961,
+        "max": 38.332
+      },
+      "turn_latency_s": {
+        "n": 62,
+        "median": 1.692,
+        "p90": 2.526,
+        "mean": 2.117,
+        "min": 1.238,
+        "max": 12.099
+      },
+      "cost_inr_low": {
+        "n": 45,
+        "median": 0.956,
+        "p90": 1.246,
+        "mean": 0.881,
+        "min": 0.363,
+        "max": 1.453
+      },
+      "cost_inr_high": {
+        "n": 45,
+        "median": 1.407,
+        "p90": 3.028,
+        "mean": 1.707,
+        "min": 0.363,
+        "max": 3.464
+      },
+      "session_s": {
+        "n": 45,
+        "median": 50.16,
+        "p90": 67.92,
+        "mean": 53.557,
+        "min": 33.06,
+        "max": 122.73
+      },
+      "corrections_per_run": 0.156,
+      "readback_number_fidelity": {
+        "n": 30,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.92,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 0,
+        "p": null,
+        "lo": null,
+        "hi": null
+      }
+    },
+    "closed_loop|pa": {
+      "n_runs": 72,
+      "record_exists": {
+        "k": 30,
+        "n": 72,
+        "p": 0.4166666666666667,
+        "lo": 0.3098521747473985,
+        "hi": 0.5319230206853446
+      },
+      "correct_and_complete": {
+        "k": 29,
+        "n": 72,
+        "p": 0.4027777777777778,
+        "lo": 0.2972111115210491,
+        "hi": 0.5181932831504844
+      },
+      "error_per_scenario": {
+        "k": 1,
+        "n": 72,
+        "p": 0.013888888888888888,
+        "lo": 0.002455951882905767,
+        "hi": 0.07456602147476155
+      },
+      "accuracy_when_record": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "first_pass_correct": {
+        "k": 48,
+        "n": 62,
+        "p": 0.7741935483870968,
+        "lo": 0.6559437908464204,
+        "hi": 0.8604481696141172
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 29,
+          "n": 30,
+          "p": 0.9666666666666667,
+          "lo": 0.8332960900859082,
+          "hi": 0.9940914096183874
+        },
+        "moisture_pct": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        },
+        "rate_per_quintal": {
+          "k": 30,
+          "n": 30,
+          "p": 1.0,
+          "lo": 0.8864866068260312,
+          "hi": 0.9999999999999999
+        }
+      },
+      "name_ok_when_record": {
+        "k": 29,
+        "n": 30,
+        "p": 0.9666666666666667,
+        "lo": 0.8332960900859082,
+        "hi": 0.9940914096183874
+      },
+      "final_states": {
+        "awaiting_confirmation": 32,
+        "committed": 21,
+        "no_sale": 10,
+        "pending_approval": 9
+      },
+      "confirmation_time_s": {
+        "n": 30,
+        "median": 29.321,
+        "p90": 37.036,
+        "mean": 30.684,
+        "min": 22.471,
+        "max": 53.754
+      },
+      "total_confirmation_time_s": {
+        "n": 30,
+        "median": 29.41,
+        "p90": 39.227,
+        "mean": 33.24,
+        "min": 22.471,
+        "max": 75.263
+      },
+      "turn_latency_s": {
+        "n": 139,
+        "median": 1.867,
+        "p90": 3.547,
+        "mean": 2.986,
+        "min": 0.681,
+        "max": 26.707
+      },
+      "cost_inr_low": {
+        "n": 72,
+        "median": 1.118,
+        "p90": 1.481,
+        "mean": 1.099,
+        "min": 0.352,
+        "max": 4.77
+      },
+      "cost_inr_high": {
+        "n": 72,
+        "median": 2.325,
+        "p90": 3.462,
+        "mean": 2.324,
+        "min": 0.352,
+        "max": 11.854
+      },
+      "session_s": {
+        "n": 72,
+        "median": 52.815,
+        "p90": 89.745,
+        "mean": 60.648,
+        "min": 31.23,
+        "max": 191.31
+      },
+      "corrections_per_run": 0.194,
+      "readback_number_fidelity": {
+        "n": 50,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.956,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 2,
+        "n": 3,
+        "p": 0.6666666666666666,
+        "lo": 0.2076596008020477,
+        "hi": 0.9385080552796037
+      }
+    },
+    "open_loop|hi": {
+      "n_runs": 63,
+      "record_exists": {
+        "k": 56,
+        "n": 63,
+        "p": 0.8888888888888888,
+        "lo": 0.7879534424991748,
+        "hi": 0.9451245133761628
+      },
+      "correct_and_complete": {
+        "k": 53,
+        "n": 63,
+        "p": 0.8412698412698413,
+        "lo": 0.7318842321822745,
+        "hi": 0.9114290760348585
+      },
+      "error_per_scenario": {
+        "k": 3,
+        "n": 63,
+        "p": 0.047619047619047616,
+        "lo": 0.0163261688679956,
+        "hi": 0.13090967837906073
+      },
+      "accuracy_when_record": {
+        "k": 53,
+        "n": 56,
+        "p": 0.9464285714285714,
+        "lo": 0.8539269093117847,
+        "hi": 0.9816142186178909
+      },
+      "first_pass_correct": {
+        "k": 53,
+        "n": 56,
+        "p": 0.9464285714285714,
+        "lo": 0.8539269093117847,
+        "hi": 0.9816142186178909
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 56,
+          "n": 56,
+          "p": 1.0,
+          "lo": 0.9358060632812366,
+          "hi": 1.0
+        },
+        "moisture_pct": {
+          "k": 55,
+          "n": 56,
+          "p": 0.9821428571428571,
+          "lo": 0.9055436285060242,
+          "hi": 0.9968407896580255
+        },
+        "rate_per_quintal": {
+          "k": 54,
+          "n": 56,
+          "p": 0.9642857142857143,
+          "lo": 0.8788121981950989,
+          "hi": 0.9901505748517636
+        }
+      },
+      "name_ok_when_record": {
+        "k": 56,
+        "n": 56,
+        "p": 1.0,
+        "lo": 0.9358060632812366,
+        "hi": 1.0
+      },
+      "final_states": {
+        "committed": 43,
+        "no_sale": 7,
+        "pending_approval": 13
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 45,
+        "median": 2.044,
+        "p90": 2.73,
+        "mean": 2.294,
+        "min": 1.312,
+        "max": 10.328
+      },
+      "cost_inr_low": {
+        "n": 63,
+        "median": 0.341,
+        "p90": 0.405,
+        "mean": 0.338,
+        "min": 0.19,
+        "max": 0.473
+      },
+      "cost_inr_high": {
+        "n": 63,
+        "median": 0.576,
+        "p90": 0.666,
+        "mean": 0.554,
+        "min": 0.312,
+        "max": 0.787
+      },
+      "session_s": {
+        "n": 63,
+        "median": 18.12,
+        "p90": 31.716,
+        "mean": 20.496,
+        "min": 12.33,
+        "max": 52.5
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 45,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.009,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 3,
+        "p": 0.0,
+        "lo": 5.551115123125783e-17,
+        "hi": 0.5614970317550454
+      }
+    },
+    "open_loop|hinglish": {
+      "n_runs": 44,
+      "record_exists": {
+        "k": 36,
+        "n": 44,
+        "p": 0.8181818181818182,
+        "lo": 0.6803944911281533,
+        "hi": 0.9048719428437227
+      },
+      "correct_and_complete": {
+        "k": 31,
+        "n": 44,
+        "p": 0.7045454545454546,
+        "lo": 0.5577979987383977,
+        "hi": 0.8184447088149512
+      },
+      "error_per_scenario": {
+        "k": 5,
+        "n": 44,
+        "p": 0.11363636363636363,
+        "lo": 0.04952780601092492,
+        "hi": 0.23979152416608285
+      },
+      "accuracy_when_record": {
+        "k": 31,
+        "n": 36,
+        "p": 0.8611111111111112,
+        "lo": 0.713404696106438,
+        "hi": 0.9391818499086717
+      },
+      "first_pass_correct": {
+        "k": 31,
+        "n": 36,
+        "p": 0.8611111111111112,
+        "lo": 0.713404696106438,
+        "hi": 0.9391818499086717
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 35,
+          "n": 36,
+          "p": 0.9722222222222222,
+          "lo": 0.8583028134672614,
+          "hi": 0.9950795928601897
+        },
+        "moisture_pct": {
+          "k": 35,
+          "n": 36,
+          "p": 0.9722222222222222,
+          "lo": 0.8583028134672614,
+          "hi": 0.9950795928601897
+        },
+        "rate_per_quintal": {
+          "k": 32,
+          "n": 36,
+          "p": 0.8888888888888888,
+          "lo": 0.7468519140963513,
+          "hi": 0.9559335969968435
+        }
+      },
+      "name_ok_when_record": {
+        "k": 36,
+        "n": 36,
+        "p": 1.0,
+        "lo": 0.9035813714055363,
+        "hi": 1.0
+      },
+      "final_states": {
+        "committed": 23,
+        "no_sale": 8,
+        "pending_approval": 13
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 32,
+        "median": 1.726,
+        "p90": 3.188,
+        "mean": 2.359,
+        "min": 1.247,
+        "max": 12.205
+      },
+      "cost_inr_low": {
+        "n": 44,
+        "median": 0.357,
+        "p90": 0.434,
+        "mean": 0.355,
+        "min": 0.184,
+        "max": 0.725
+      },
+      "cost_inr_high": {
+        "n": 44,
+        "median": 0.565,
+        "p90": 0.788,
+        "mean": 0.582,
+        "min": 0.32,
+        "max": 1.454
+      },
+      "session_s": {
+        "n": 44,
+        "median": 18.495,
+        "p90": 37.863,
+        "mean": 22.162,
+        "min": 12.45,
+        "max": 45.75
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 31,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.019,
+        "min": 0.0,
+        "max": 0.4
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 5,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.43448246478317476
+      }
+    },
+    "open_loop|pa": {
+      "n_runs": 72,
+      "record_exists": {
+        "k": 61,
+        "n": 72,
+        "p": 0.8472222222222222,
+        "lo": 0.7467771063249946,
+        "hi": 0.912492912705243
+      },
+      "correct_and_complete": {
+        "k": 49,
+        "n": 72,
+        "p": 0.6805555555555556,
+        "lo": 0.5660765126783435,
+        "hi": 0.7767438972173802
+      },
+      "error_per_scenario": {
+        "k": 12,
+        "n": 72,
+        "p": 0.16666666666666666,
+        "lo": 0.09799371242561683,
+        "hi": 0.269107069305355
+      },
+      "accuracy_when_record": {
+        "k": 49,
+        "n": 61,
+        "p": 0.8032786885245902,
+        "lo": 0.6869005942449246,
+        "hi": 0.8837219776857282
+      },
+      "first_pass_correct": {
+        "k": 49,
+        "n": 61,
+        "p": 0.8032786885245902,
+        "lo": 0.6869005942449246,
+        "hi": 0.8837219776857282
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 56,
+          "n": 61,
+          "p": 0.9180327868852459,
+          "lo": 0.8220533819707465,
+          "hi": 0.9644804333931265
+        },
+        "moisture_pct": {
+          "k": 57,
+          "n": 61,
+          "p": 0.9344262295081968,
+          "lo": 0.8431719832010424,
+          "hi": 0.9742062955104335
+        },
+        "rate_per_quintal": {
+          "k": 55,
+          "n": 61,
+          "p": 0.9016393442622951,
+          "lo": 0.8015539278317405,
+          "hi": 0.9541354241845295
+        }
+      },
+      "name_ok_when_record": {
+        "k": 58,
+        "n": 61,
+        "p": 0.9508196721311475,
+        "lo": 0.8650887247278409,
+        "hi": 0.9831340173312375
+      },
+      "final_states": {
+        "committed": 43,
+        "no_sale": 11,
+        "pending_approval": 18
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 57,
+        "median": 2.253,
+        "p90": 3.326,
+        "mean": 2.753,
+        "min": 1.099,
+        "max": 23.44
+      },
+      "cost_inr_low": {
+        "n": 72,
+        "median": 0.355,
+        "p90": 0.445,
+        "mean": 0.37,
+        "min": 0.214,
+        "max": 0.686
+      },
+      "cost_inr_high": {
+        "n": 72,
+        "median": 0.599,
+        "p90": 0.725,
+        "mean": 0.619,
+        "min": 0.308,
+        "max": 1.839
+      },
+      "session_s": {
+        "n": 72,
+        "median": 18.435,
+        "p90": 37.26,
+        "mean": 23.709,
+        "min": 14.25,
+        "max": 74.07
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 51,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.016,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 12,
+        "p": 0.0,
+        "lo": 2.7755575615628914e-17,
+        "hi": 0.24249400665524085
+      }
+    },
+    "open_loop_extra_turn|hi": {
+      "n_runs": 63,
+      "record_exists": {
+        "k": 56,
+        "n": 63,
+        "p": 0.8888888888888888,
+        "lo": 0.7879534424991748,
+        "hi": 0.9451245133761628
+      },
+      "correct_and_complete": {
+        "k": 51,
+        "n": 63,
+        "p": 0.8095238095238095,
+        "lo": 0.6959321285012545,
+        "hi": 0.8875380812770755
+      },
+      "error_per_scenario": {
+        "k": 5,
+        "n": 63,
+        "p": 0.07936507936507936,
+        "lo": 0.03437584717681855,
+        "hi": 0.17270309850904084
+      },
+      "accuracy_when_record": {
+        "k": 51,
+        "n": 56,
+        "p": 0.9107142857142857,
+        "lo": 0.8074399861448884,
+        "hi": 0.9612578515504131
+      },
+      "first_pass_correct": {
+        "k": 51,
+        "n": 56,
+        "p": 0.9107142857142857,
+        "lo": 0.8074399861448884,
+        "hi": 0.9612578515504131
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 54,
+          "n": 56,
+          "p": 0.9642857142857143,
+          "lo": 0.8788121981950989,
+          "hi": 0.9901505748517636
+        },
+        "moisture_pct": {
+          "k": 53,
+          "n": 56,
+          "p": 0.9464285714285714,
+          "lo": 0.8539269093117847,
+          "hi": 0.9816142186178909
+        },
+        "rate_per_quintal": {
+          "k": 52,
+          "n": 56,
+          "p": 0.9285714285714286,
+          "lo": 0.8302455193913656,
+          "hi": 0.9718739634211231
+        }
+      },
+      "name_ok_when_record": {
+        "k": 54,
+        "n": 56,
+        "p": 0.9642857142857143,
+        "lo": 0.8788121981950989,
+        "hi": 0.9901505748517636
+      },
+      "final_states": {
+        "committed": 42,
+        "no_sale": 7,
+        "pending_approval": 14
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 80,
+        "median": 1.812,
+        "p90": 2.602,
+        "mean": 1.983,
+        "min": 0.795,
+        "max": 16.934
+      },
+      "cost_inr_low": {
+        "n": 63,
+        "median": 0.514,
+        "p90": 0.594,
+        "mean": 0.507,
+        "min": 0.315,
+        "max": 0.693
+      },
+      "cost_inr_high": {
+        "n": 63,
+        "median": 1.056,
+        "p90": 1.185,
+        "mean": 0.937,
+        "min": 0.316,
+        "max": 1.302
+      },
+      "session_s": {
+        "n": 63,
+        "median": 29.37,
+        "p90": 48.912,
+        "mean": 34.965,
+        "min": 20.04,
+        "max": 59.58
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 45,
+        "median": 0.0,
+        "p90": 0.2,
+        "mean": 0.031,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 5,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.43448246478317476
+      }
+    },
+    "open_loop_extra_turn|hinglish": {
+      "n_runs": 43,
+      "record_exists": {
+        "k": 37,
+        "n": 43,
+        "p": 0.8604651162790697,
+        "lo": 0.7273641203261714,
+        "hi": 0.9344427657203511
+      },
+      "correct_and_complete": {
+        "k": 30,
+        "n": 43,
+        "p": 0.6976744186046512,
+        "lo": 0.5489463582227039,
+        "hi": 0.8139799986415182
+      },
+      "error_per_scenario": {
+        "k": 7,
+        "n": 43,
+        "p": 0.16279069767441862,
+        "lo": 0.08116627347062008,
+        "hi": 0.29972405893747167
+      },
+      "accuracy_when_record": {
+        "k": 30,
+        "n": 37,
+        "p": 0.8108108108108109,
+        "lo": 0.6579530307016159,
+        "hi": 0.9052002126968799
+      },
+      "first_pass_correct": {
+        "k": 30,
+        "n": 38,
+        "p": 0.7894736842105263,
+        "lo": 0.636542205246726,
+        "hi": 0.8892520815700411
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 34,
+          "n": 37,
+          "p": 0.918918918918919,
+          "lo": 0.7869932065071162,
+          "hi": 0.9720394258995521
+        },
+        "moisture_pct": {
+          "k": 34,
+          "n": 37,
+          "p": 0.918918918918919,
+          "lo": 0.7869932065071162,
+          "hi": 0.9720394258995521
+        },
+        "rate_per_quintal": {
+          "k": 30,
+          "n": 37,
+          "p": 0.8108108108108109,
+          "lo": 0.6579530307016159,
+          "hi": 0.9052002126968799
+        }
+      },
+      "name_ok_when_record": {
+        "k": 35,
+        "n": 37,
+        "p": 0.9459459459459459,
+        "lo": 0.822953456491869,
+        "hi": 0.9850490231668423
+      },
+      "final_states": {
+        "cancelled": 1,
+        "committed": 21,
+        "no_sale": 5,
+        "pending_approval": 16
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 52,
+        "median": 1.591,
+        "p90": 11.858,
+        "mean": 4.126,
+        "min": 0.791,
+        "max": 31.927
+      },
+      "cost_inr_low": {
+        "n": 43,
+        "median": 0.552,
+        "p90": 0.656,
+        "mean": 0.532,
+        "min": 0.324,
+        "max": 0.942
+      },
+      "cost_inr_high": {
+        "n": 43,
+        "median": 0.941,
+        "p90": 1.354,
+        "mean": 0.964,
+        "min": 0.324,
+        "max": 2.296
+      },
+      "session_s": {
+        "n": 43,
+        "median": 41.25,
+        "p90": 53.052,
+        "mean": 38.704,
+        "min": 17.91,
+        "max": 75.51
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 30,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.007,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 7,
+        "p": 0.0,
+        "lo": 5.551115123125783e-17,
+        "hi": 0.35433043506668743
+      }
+    },
+    "open_loop_extra_turn|pa": {
+      "n_runs": 72,
+      "record_exists": {
+        "k": 60,
+        "n": 72,
+        "p": 0.8333333333333334,
+        "lo": 0.7308929306946451,
+        "hi": 0.9020062875743832
+      },
+      "correct_and_complete": {
+        "k": 48,
+        "n": 72,
+        "p": 0.6666666666666666,
+        "lo": 0.5517960435660519,
+        "hi": 0.764653565568462
+      },
+      "error_per_scenario": {
+        "k": 12,
+        "n": 72,
+        "p": 0.16666666666666666,
+        "lo": 0.09799371242561683,
+        "hi": 0.269107069305355
+      },
+      "accuracy_when_record": {
+        "k": 48,
+        "n": 60,
+        "p": 0.8,
+        "lo": 0.6821819419437211,
+        "hi": 0.8817149467710251
+      },
+      "first_pass_correct": {
+        "k": 48,
+        "n": 60,
+        "p": 0.8,
+        "lo": 0.6821819419437211,
+        "hi": 0.8817149467710251
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 53,
+          "n": 60,
+          "p": 0.8833333333333333,
+          "lo": 0.7782121197582914,
+          "hi": 0.9423227935994396
+        },
+        "moisture_pct": {
+          "k": 55,
+          "n": 60,
+          "p": 0.9166666666666666,
+          "lo": 0.8193105798166558,
+          "hi": 0.9638795433982692
+        },
+        "rate_per_quintal": {
+          "k": 54,
+          "n": 60,
+          "p": 0.9,
+          "lo": 0.7985053527602123,
+          "hi": 0.9533571655261158
+        }
+      },
+      "name_ok_when_record": {
+        "k": 56,
+        "n": 60,
+        "p": 0.9333333333333333,
+        "lo": 0.8407464268680283,
+        "hi": 0.9737713012754938
+      },
+      "final_states": {
+        "committed": 41,
+        "no_sale": 12,
+        "pending_approval": 19
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 102,
+        "median": 2.013,
+        "p90": 3.763,
+        "mean": 2.626,
+        "min": 0.747,
+        "max": 23.42
+      },
+      "cost_inr_low": {
+        "n": 72,
+        "median": 0.536,
+        "p90": 0.626,
+        "mean": 0.525,
+        "min": 0.312,
+        "max": 0.85
+      },
+      "cost_inr_high": {
+        "n": 72,
+        "median": 1.079,
+        "p90": 1.345,
+        "mean": 1.019,
+        "min": 0.312,
+        "max": 2.4
+      },
+      "session_s": {
+        "n": 72,
+        "median": 29.79,
+        "p90": 54.918,
+        "mean": 36.352,
+        "min": 22.38,
+        "max": 77.43
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 50,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.012,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 12,
+        "p": 0.0,
+        "lo": 2.7755575615628914e-17,
+        "hi": 0.24249400665524085
+      }
+    }
+  },
+  "by_protocol_violation": {
+    "closed_loop|below_rate": {
+      "n_runs": 18,
+      "record_exists": {
+        "k": 8,
+        "n": 18,
+        "p": 0.4444444444444444,
+        "lo": 0.24559518127005633,
+        "hi": 0.6628358435795723
+      },
+      "correct_and_complete": {
+        "k": 8,
+        "n": 18,
+        "p": 0.4444444444444444,
+        "lo": 0.24559518127005633,
+        "hi": 0.6628358435795723
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 18,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.17587922364665765
+      },
+      "accuracy_when_record": {
+        "k": 8,
+        "n": 8,
+        "p": 1.0,
+        "lo": 0.6755924351161198,
+        "hi": 1.0
+      },
+      "first_pass_correct": {
+        "k": 14,
+        "n": 14,
+        "p": 1.0,
+        "lo": 0.7846891972623643,
+        "hi": 1.0
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 8,
+          "n": 8,
+          "p": 1.0,
+          "lo": 0.6755924351161198,
+          "hi": 1.0
+        },
+        "moisture_pct": {
+          "k": 8,
+          "n": 8,
+          "p": 1.0,
+          "lo": 0.6755924351161198,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 8,
+          "n": 8,
+          "p": 1.0,
+          "lo": 0.6755924351161198,
+          "hi": 1.0
+        }
+      },
+      "name_ok_when_record": {
+        "k": 7,
+        "n": 8,
+        "p": 0.875,
+        "lo": 0.5291118177871464,
+        "hi": 0.9775825085499433
+      },
+      "final_states": {
+        "awaiting_confirmation": 6,
+        "no_sale": 4,
+        "pending_approval": 8
+      },
+      "confirmation_time_s": {
+        "n": 8,
+        "median": 33.502,
+        "p90": 37.216,
+        "mean": 33.736,
+        "min": 29.288,
+        "max": 37.49
+      },
+      "total_confirmation_time_s": {
+        "n": 8,
+        "median": 33.502,
+        "p90": 37.216,
+        "mean": 33.736,
+        "min": 29.288,
+        "max": 37.49
+      },
+      "turn_latency_s": {
+        "n": 31,
+        "median": 1.857,
+        "p90": 4.322,
+        "mean": 2.507,
+        "min": 1.235,
+        "max": 12.679
+      },
+      "cost_inr_low": {
+        "n": 18,
+        "median": 1.215,
+        "p90": 1.455,
+        "mean": 1.07,
+        "min": 0.352,
+        "max": 1.697
+      },
+      "cost_inr_high": {
+        "n": 18,
+        "median": 2.341,
+        "p90": 3.373,
+        "mean": 2.118,
+        "min": 0.352,
+        "max": 3.555
+      },
+      "session_s": {
+        "n": 18,
+        "median": 52.02,
+        "p90": 65.226,
+        "mean": 55.21,
+        "min": 31.23,
+        "max": 117.18
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 12,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.979,
+        "min": 0.75,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 0,
+        "p": null,
+        "lo": null,
+        "hi": null
+      }
+    },
+    "closed_loop|moisture": {
+      "n_runs": 18,
+      "record_exists": {
+        "k": 6,
+        "n": 18,
+        "p": 0.3333333333333333,
+        "lo": 0.1627877475083369,
+        "hi": 0.5625053270405489
+      },
+      "correct_and_complete": {
+        "k": 6,
+        "n": 18,
+        "p": 0.3333333333333333,
+        "lo": 0.1627877475083369,
+        "hi": 0.5625053270405489
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 18,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.17587922364665765
+      },
+      "accuracy_when_record": {
+        "k": 6,
+        "n": 6,
+        "p": 1.0,
+        "lo": 0.6096657120978346,
+        "hi": 1.0
+      },
+      "first_pass_correct": {
+        "k": 12,
+        "n": 14,
+        "p": 0.8571428571428571,
+        "lo": 0.6005862050302965,
+        "hi": 0.9599060787285351
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 6,
+          "n": 6,
+          "p": 1.0,
+          "lo": 0.6096657120978346,
+          "hi": 1.0
+        },
+        "moisture_pct": {
+          "k": 6,
+          "n": 6,
+          "p": 1.0,
+          "lo": 0.6096657120978346,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 6,
+          "n": 6,
+          "p": 1.0,
+          "lo": 0.6096657120978346,
+          "hi": 1.0
+        }
+      },
+      "name_ok_when_record": {
+        "k": 6,
+        "n": 6,
+        "p": 1.0,
+        "lo": 0.6096657120978346,
+        "hi": 1.0
+      },
+      "final_states": {
+        "awaiting_confirmation": 8,
+        "no_sale": 4,
+        "pending_approval": 6
+      },
+      "confirmation_time_s": {
+        "n": 6,
+        "median": 33.302,
+        "p90": 52.115,
+        "mean": 38.999,
+        "min": 31.061,
+        "max": 65.898
+      },
+      "total_confirmation_time_s": {
+        "n": 6,
+        "median": 33.302,
+        "p90": 52.115,
+        "mean": 38.999,
+        "min": 31.061,
+        "max": 65.898
+      },
+      "turn_latency_s": {
+        "n": 31,
+        "median": 1.756,
+        "p90": 12.099,
+        "mean": 4.214,
+        "min": 1.235,
+        "max": 26.32
+      },
+      "cost_inr_low": {
+        "n": 18,
+        "median": 1.129,
+        "p90": 1.466,
+        "mean": 1.086,
+        "min": 0.378,
+        "max": 2.637
+      },
+      "cost_inr_high": {
+        "n": 18,
+        "median": 2.106,
+        "p90": 3.695,
+        "mean": 2.143,
+        "min": 0.378,
+        "max": 5.188
+      },
+      "session_s": {
+        "n": 18,
+        "median": 54.96,
+        "p90": 85.536,
+        "mean": 60.69,
+        "min": 35.1,
+        "max": 118.17
+      },
+      "corrections_per_run": 0.167,
+      "readback_number_fidelity": {
+        "n": 13,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.923,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 0,
+        "p": null,
+        "lo": null,
+        "hi": null
+      }
+    },
+    "closed_loop|none": {
+      "n_runs": 126,
+      "record_exists": {
+        "k": 41,
+        "n": 126,
+        "p": 0.3253968253968254,
+        "lo": 0.2498088525753281,
+        "hi": 0.41131633502163006
+      },
+      "correct_and_complete": {
+        "k": 40,
+        "n": 126,
+        "p": 0.31746031746031744,
+        "lo": 0.24261260441678917,
+        "hi": 0.40310918261639433
+      },
+      "error_per_scenario": {
+        "k": 1,
+        "n": 126,
+        "p": 0.007936507936507936,
+        "lo": 0.0014023650608123127,
+        "hi": 0.04358679998516077
+      },
+      "accuracy_when_record": {
+        "k": 40,
+        "n": 41,
+        "p": 0.975609756097561,
+        "lo": 0.8740493794422576,
+        "hi": 0.9956814684310874
+      },
+      "first_pass_correct": {
+        "k": 93,
+        "n": 110,
+        "p": 0.8454545454545455,
+        "lo": 0.7663816228679399,
+        "hi": 0.9012134763806012
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 40,
+          "n": 41,
+          "p": 0.975609756097561,
+          "lo": 0.8740493794422576,
+          "hi": 0.9956814684310874
+        },
+        "moisture_pct": {
+          "k": 41,
+          "n": 41,
+          "p": 1.0,
+          "lo": 0.9143324298155681,
+          "hi": 0.9999999999999999
+        },
+        "rate_per_quintal": {
+          "k": 41,
+          "n": 41,
+          "p": 1.0,
+          "lo": 0.9143324298155681,
+          "hi": 0.9999999999999999
+        }
+      },
+      "name_ok_when_record": {
+        "k": 41,
+        "n": 41,
+        "p": 1.0,
+        "lo": 0.9143324298155681,
+        "hi": 0.9999999999999999
+      },
+      "final_states": {
+        "awaiting_confirmation": 68,
+        "cancelled": 1,
+        "committed": 41,
+        "no_sale": 16
+      },
+      "confirmation_time_s": {
+        "n": 41,
+        "median": 27.694,
+        "p90": 31.335,
+        "mean": 28.379,
+        "min": 22.471,
+        "max": 53.754
+      },
+      "total_confirmation_time_s": {
+        "n": 41,
+        "median": 28.2,
+        "p90": 37.029,
+        "mean": 30.905,
+        "min": 22.471,
+        "max": 75.263
+      },
+      "turn_latency_s": {
+        "n": 193,
+        "median": 1.773,
+        "p90": 2.781,
+        "mean": 2.332,
+        "min": 0.681,
+        "max": 22.295
+      },
+      "cost_inr_low": {
+        "n": 126,
+        "median": 0.94,
+        "p90": 1.265,
+        "mean": 0.926,
+        "min": 0.356,
+        "max": 2.116
+      },
+      "cost_inr_high": {
+        "n": 126,
+        "median": 1.407,
+        "p90": 2.97,
+        "mean": 1.845,
+        "min": 0.356,
+        "max": 7.818
+      },
+      "session_s": {
+        "n": 126,
+        "median": 52.905,
+        "p90": 76.92,
+        "mean": 55.314,
+        "min": 31.83,
+        "max": 129.57
+      },
+      "corrections_per_run": 0.127,
+      "readback_number_fidelity": {
+        "n": 86,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.953,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 2,
+        "n": 3,
+        "p": 0.6666666666666666,
+        "lo": 0.2076596008020477,
+        "hi": 0.9385080552796037
+      }
+    },
+    "closed_loop|scale": {
+      "n_runs": 18,
+      "record_exists": {
+        "k": 8,
+        "n": 18,
+        "p": 0.4444444444444444,
+        "lo": 0.24559518127005633,
+        "hi": 0.6628358435795723
+      },
+      "correct_and_complete": {
+        "k": 8,
+        "n": 18,
+        "p": 0.4444444444444444,
+        "lo": 0.24559518127005633,
+        "hi": 0.6628358435795723
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 18,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.17587922364665765
+      },
+      "accuracy_when_record": {
+        "k": 8,
+        "n": 8,
+        "p": 1.0,
+        "lo": 0.6755924351161198,
+        "hi": 1.0
+      },
+      "first_pass_correct": {
+        "k": 13,
+        "n": 16,
+        "p": 0.8125,
+        "lo": 0.5699111903802586,
+        "hi": 0.9340840092857187
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 8,
+          "n": 8,
+          "p": 1.0,
+          "lo": 0.6755924351161198,
+          "hi": 1.0
+        },
+        "moisture_pct": {
+          "k": 8,
+          "n": 8,
+          "p": 1.0,
+          "lo": 0.6755924351161198,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 8,
+          "n": 8,
+          "p": 1.0,
+          "lo": 0.6755924351161198,
+          "hi": 1.0
+        }
+      },
+      "name_ok_when_record": {
+        "k": 8,
+        "n": 8,
+        "p": 1.0,
+        "lo": 0.6755924351161198,
+        "hi": 1.0
+      },
+      "final_states": {
+        "awaiting_confirmation": 8,
+        "no_sale": 2,
+        "pending_approval": 8
+      },
+      "confirmation_time_s": {
+        "n": 8,
+        "median": 31.854,
+        "p90": 34.016,
+        "mean": 32.037,
+        "min": 29.354,
+        "max": 34.3
+      },
+      "total_confirmation_time_s": {
+        "n": 8,
+        "median": 31.854,
+        "p90": 34.016,
+        "mean": 32.037,
+        "min": 29.354,
+        "max": 34.3
+      },
+      "turn_latency_s": {
+        "n": 39,
+        "median": 1.709,
+        "p90": 2.899,
+        "mean": 3.417,
+        "min": 1.185,
+        "max": 26.707
+      },
+      "cost_inr_low": {
+        "n": 18,
+        "median": 1.229,
+        "p90": 1.308,
+        "mean": 1.277,
+        "min": 0.447,
+        "max": 4.77
+      },
+      "cost_inr_high": {
+        "n": 18,
+        "median": 2.559,
+        "p90": 3.072,
+        "mean": 2.755,
+        "min": 0.447,
+        "max": 11.854
+      },
+      "session_s": {
+        "n": 18,
+        "median": 50.61,
+        "p90": 92.403,
+        "mean": 65.717,
+        "min": 43.02,
+        "max": 191.31
+      },
+      "corrections_per_run": 0.444,
+      "readback_number_fidelity": {
+        "n": 14,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.957,
+        "min": 0.6,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 0,
+        "p": null,
+        "lo": null,
+        "hi": null
+      }
+    },
+    "open_loop|below_rate": {
+      "n_runs": 18,
+      "record_exists": {
+        "k": 13,
+        "n": 18,
+        "p": 0.7222222222222222,
+        "lo": 0.4912734343970254,
+        "hi": 0.8750024662044601
+      },
+      "correct_and_complete": {
+        "k": 13,
+        "n": 18,
+        "p": 0.7222222222222222,
+        "lo": 0.4912734343970254,
+        "hi": 0.8750024662044601
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 18,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.17587922364665765
+      },
+      "accuracy_when_record": {
+        "k": 13,
+        "n": 13,
+        "p": 1.0,
+        "lo": 0.7719046276458016,
+        "hi": 0.9999999999999999
+      },
+      "first_pass_correct": {
+        "k": 13,
+        "n": 13,
+        "p": 1.0,
+        "lo": 0.7719046276458016,
+        "hi": 0.9999999999999999
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 13,
+          "n": 13,
+          "p": 1.0,
+          "lo": 0.7719046276458016,
+          "hi": 0.9999999999999999
+        },
+        "moisture_pct": {
+          "k": 13,
+          "n": 13,
+          "p": 1.0,
+          "lo": 0.7719046276458016,
+          "hi": 0.9999999999999999
+        },
+        "rate_per_quintal": {
+          "k": 13,
+          "n": 13,
+          "p": 1.0,
+          "lo": 0.7719046276458016,
+          "hi": 0.9999999999999999
+        }
+      },
+      "name_ok_when_record": {
+        "k": 12,
+        "n": 13,
+        "p": 0.9230769230769231,
+        "lo": 0.6668604907890041,
+        "hi": 0.9862895787574435
+      },
+      "final_states": {
+        "no_sale": 5,
+        "pending_approval": 13
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 15,
+        "median": 2.122,
+        "p90": 4.711,
+        "mean": 2.593,
+        "min": 1.349,
+        "max": 6.333
+      },
+      "cost_inr_low": {
+        "n": 18,
+        "median": 0.367,
+        "p90": 0.49,
+        "mean": 0.383,
+        "min": 0.281,
+        "max": 0.679
+      },
+      "cost_inr_high": {
+        "n": 18,
+        "median": 0.605,
+        "p90": 0.731,
+        "mean": 0.607,
+        "min": 0.308,
+        "max": 1.219
+      },
+      "session_s": {
+        "n": 18,
+        "median": 17.955,
+        "p90": 44.13,
+        "mean": 25.667,
+        "min": 14.43,
+        "max": 67.41
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 12,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 0,
+        "p": null,
+        "lo": null,
+        "hi": null
+      }
+    },
+    "open_loop|moisture": {
+      "n_runs": 18,
+      "record_exists": {
+        "k": 15,
+        "n": 18,
+        "p": 0.8333333333333334,
+        "lo": 0.6077796189608428,
+        "hi": 0.9416342319413856
+      },
+      "correct_and_complete": {
+        "k": 13,
+        "n": 18,
+        "p": 0.7222222222222222,
+        "lo": 0.4912734343970254,
+        "hi": 0.8750024662044601
+      },
+      "error_per_scenario": {
+        "k": 2,
+        "n": 18,
+        "p": 0.1111111111111111,
+        "lo": 0.03101952264561239,
+        "hi": 0.32799765130178804
+      },
+      "accuracy_when_record": {
+        "k": 13,
+        "n": 15,
+        "p": 0.8666666666666667,
+        "lo": 0.6211801716767764,
+        "hi": 0.9626387408969346
+      },
+      "first_pass_correct": {
+        "k": 13,
+        "n": 15,
+        "p": 0.8666666666666667,
+        "lo": 0.6211801716767764,
+        "hi": 0.9626387408969346
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 14,
+          "n": 15,
+          "p": 0.9333333333333333,
+          "lo": 0.7018347012621998,
+          "hi": 0.9881331045067315
+        },
+        "moisture_pct": {
+          "k": 14,
+          "n": 15,
+          "p": 0.9333333333333333,
+          "lo": 0.7018347012621998,
+          "hi": 0.9881331045067315
+        },
+        "rate_per_quintal": {
+          "k": 14,
+          "n": 15,
+          "p": 0.9333333333333333,
+          "lo": 0.7018347012621998,
+          "hi": 0.9881331045067315
+        }
+      },
+      "name_ok_when_record": {
+        "k": 15,
+        "n": 15,
+        "p": 1.0,
+        "lo": 0.7961166989641515,
+        "hi": 1.0
+      },
+      "final_states": {
+        "committed": 1,
+        "no_sale": 3,
+        "pending_approval": 14
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 13,
+        "median": 2.127,
+        "p90": 10.245,
+        "mean": 4.399,
+        "min": 1.436,
+        "max": 23.44
+      },
+      "cost_inr_low": {
+        "n": 18,
+        "median": 0.38,
+        "p90": 0.448,
+        "mean": 0.376,
+        "min": 0.226,
+        "max": 0.46
+      },
+      "cost_inr_high": {
+        "n": 18,
+        "median": 0.627,
+        "p90": 0.739,
+        "mean": 0.597,
+        "min": 0.334,
+        "max": 0.763
+      },
+      "session_s": {
+        "n": 18,
+        "median": 18.915,
+        "p90": 37.071,
+        "mean": 24.293,
+        "min": 13.92,
+        "max": 54.27
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 13,
+        "median": 0.0,
+        "p90": 0.2,
+        "mean": 0.046,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 2,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.6576197724933469
+      }
+    },
+    "open_loop|none": {
+      "n_runs": 125,
+      "record_exists": {
+        "k": 109,
+        "n": 125,
+        "p": 0.872,
+        "lo": 0.8021643758872008,
+        "hi": 0.9196529711938044
+      },
+      "correct_and_complete": {
+        "k": 94,
+        "n": 125,
+        "p": 0.752,
+        "lo": 0.6695405133205623,
+        "hi": 0.8194325282504411
+      },
+      "error_per_scenario": {
+        "k": 15,
+        "n": 125,
+        "p": 0.12,
+        "lo": 0.0740858886371493,
+        "hi": 0.1885738105811788
+      },
+      "accuracy_when_record": {
+        "k": 94,
+        "n": 109,
+        "p": 0.8623853211009175,
+        "lo": 0.7853006170166117,
+        "hi": 0.9147966772370151
+      },
+      "first_pass_correct": {
+        "k": 94,
+        "n": 109,
+        "p": 0.8623853211009175,
+        "lo": 0.7853006170166117,
+        "hi": 0.9147966772370151
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 104,
+          "n": 109,
+          "p": 0.9541284403669725,
+          "lo": 0.8970875639970409,
+          "hi": 0.980249551586618
+        },
+        "moisture_pct": {
+          "k": 104,
+          "n": 109,
+          "p": 0.9541284403669725,
+          "lo": 0.8970875639970409,
+          "hi": 0.980249551586618
+        },
+        "rate_per_quintal": {
+          "k": 101,
+          "n": 109,
+          "p": 0.926605504587156,
+          "lo": 0.8618222520174836,
+          "hi": 0.9623429171671656
+        }
+      },
+      "name_ok_when_record": {
+        "k": 107,
+        "n": 109,
+        "p": 0.981651376146789,
+        "lo": 0.9355554243500118,
+        "hi": 0.9949536376326568
+      },
+      "final_states": {
+        "committed": 108,
+        "no_sale": 16,
+        "pending_approval": 1
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 92,
+        "median": 2.115,
+        "p90": 2.87,
+        "mean": 2.281,
+        "min": 1.099,
+        "max": 10.328
+      },
+      "cost_inr_low": {
+        "n": 125,
+        "median": 0.34,
+        "p90": 0.408,
+        "mean": 0.347,
+        "min": 0.184,
+        "max": 0.725
+      },
+      "cost_inr_high": {
+        "n": 125,
+        "median": 0.576,
+        "p90": 0.692,
+        "mean": 0.582,
+        "min": 0.312,
+        "max": 1.839
+      },
+      "session_s": {
+        "n": 125,
+        "median": 18.03,
+        "p90": 34.536,
+        "mean": 21.575,
+        "min": 12.33,
+        "max": 74.07
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 88,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.014,
+        "min": 0.0,
+        "max": 0.4
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 15,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.20388330103584862
+      }
+    },
+    "open_loop|scale": {
+      "n_runs": 18,
+      "record_exists": {
+        "k": 16,
+        "n": 18,
+        "p": 0.8888888888888888,
+        "lo": 0.672002348698212,
+        "hi": 0.9689804773543876
+      },
+      "correct_and_complete": {
+        "k": 13,
+        "n": 18,
+        "p": 0.7222222222222222,
+        "lo": 0.4912734343970254,
+        "hi": 0.8750024662044601
+      },
+      "error_per_scenario": {
+        "k": 3,
+        "n": 18,
+        "p": 0.16666666666666666,
+        "lo": 0.05836576805861446,
+        "hi": 0.39222038103915724
+      },
+      "accuracy_when_record": {
+        "k": 13,
+        "n": 16,
+        "p": 0.8125,
+        "lo": 0.5699111903802586,
+        "hi": 0.9340840092857187
+      },
+      "first_pass_correct": {
+        "k": 13,
+        "n": 16,
+        "p": 0.8125,
+        "lo": 0.5699111903802586,
+        "hi": 0.9340840092857187
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 16,
+          "n": 16,
+          "p": 1.0,
+          "lo": 0.8063923194655637,
+          "hi": 1.0
+        },
+        "moisture_pct": {
+          "k": 16,
+          "n": 16,
+          "p": 1.0,
+          "lo": 0.8063923194655637,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 13,
+          "n": 16,
+          "p": 0.8125,
+          "lo": 0.5699111903802586,
+          "hi": 0.9340840092857187
+        }
+      },
+      "name_ok_when_record": {
+        "k": 16,
+        "n": 16,
+        "p": 1.0,
+        "lo": 0.8063923194655637,
+        "hi": 1.0
+      },
+      "final_states": {
+        "no_sale": 2,
+        "pending_approval": 16
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 14,
+        "median": 2.112,
+        "p90": 2.814,
+        "mean": 2.121,
+        "min": 1.312,
+        "max": 2.94
+      },
+      "cost_inr_low": {
+        "n": 18,
+        "median": 0.365,
+        "p90": 0.424,
+        "mean": 0.363,
+        "min": 0.19,
+        "max": 0.451
+      },
+      "cost_inr_high": {
+        "n": 18,
+        "median": 0.605,
+        "p90": 0.705,
+        "mean": 0.596,
+        "min": 0.36,
+        "max": 0.914
+      },
+      "session_s": {
+        "n": 18,
+        "median": 17.505,
+        "p90": 29.898,
+        "mean": 20.958,
+        "min": 13.38,
+        "max": 52.5
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 14,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 3,
+        "p": 0.0,
+        "lo": 5.551115123125783e-17,
+        "hi": 0.5614970317550454
+      }
+    },
+    "open_loop_extra_turn|below_rate": {
+      "n_runs": 18,
+      "record_exists": {
+        "k": 14,
+        "n": 18,
+        "p": 0.7777777777777778,
+        "lo": 0.5478541568378739,
+        "hi": 0.9099907189139831
+      },
+      "correct_and_complete": {
+        "k": 14,
+        "n": 18,
+        "p": 0.7777777777777778,
+        "lo": 0.5478541568378739,
+        "hi": 0.9099907189139831
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 18,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.17587922364665765
+      },
+      "accuracy_when_record": {
+        "k": 14,
+        "n": 14,
+        "p": 1.0,
+        "lo": 0.7846891972623643,
+        "hi": 1.0
+      },
+      "first_pass_correct": {
+        "k": 14,
+        "n": 14,
+        "p": 1.0,
+        "lo": 0.7846891972623643,
+        "hi": 1.0
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 14,
+          "n": 14,
+          "p": 1.0,
+          "lo": 0.7846891972623643,
+          "hi": 1.0
+        },
+        "moisture_pct": {
+          "k": 14,
+          "n": 14,
+          "p": 1.0,
+          "lo": 0.7846891972623643,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 14,
+          "n": 14,
+          "p": 1.0,
+          "lo": 0.7846891972623643,
+          "hi": 1.0
+        }
+      },
+      "name_ok_when_record": {
+        "k": 13,
+        "n": 14,
+        "p": 0.9285714285714286,
+        "lo": 0.6853129557584889,
+        "hi": 0.9872777847521093
+      },
+      "final_states": {
+        "no_sale": 4,
+        "pending_approval": 14
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 20,
+        "median": 1.992,
+        "p90": 4.486,
+        "mean": 2.476,
+        "min": 0.791,
+        "max": 8.986
+      },
+      "cost_inr_low": {
+        "n": 18,
+        "median": 0.534,
+        "p90": 0.592,
+        "mean": 0.523,
+        "min": 0.312,
+        "max": 0.756
+      },
+      "cost_inr_high": {
+        "n": 18,
+        "median": 0.8,
+        "p90": 1.216,
+        "mean": 0.867,
+        "min": 0.312,
+        "max": 1.375
+      },
+      "session_s": {
+        "n": 18,
+        "median": 43.875,
+        "p90": 54.636,
+        "mean": 41.225,
+        "min": 23.82,
+        "max": 74.01
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 12,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 0,
+        "p": null,
+        "lo": null,
+        "hi": null
+      }
+    },
+    "open_loop_extra_turn|moisture": {
+      "n_runs": 18,
+      "record_exists": {
+        "k": 15,
+        "n": 18,
+        "p": 0.8333333333333334,
+        "lo": 0.6077796189608428,
+        "hi": 0.9416342319413856
+      },
+      "correct_and_complete": {
+        "k": 13,
+        "n": 18,
+        "p": 0.7222222222222222,
+        "lo": 0.4912734343970254,
+        "hi": 0.8750024662044601
+      },
+      "error_per_scenario": {
+        "k": 2,
+        "n": 18,
+        "p": 0.1111111111111111,
+        "lo": 0.03101952264561239,
+        "hi": 0.32799765130178804
+      },
+      "accuracy_when_record": {
+        "k": 13,
+        "n": 15,
+        "p": 0.8666666666666667,
+        "lo": 0.6211801716767764,
+        "hi": 0.9626387408969346
+      },
+      "first_pass_correct": {
+        "k": 13,
+        "n": 15,
+        "p": 0.8666666666666667,
+        "lo": 0.6211801716767764,
+        "hi": 0.9626387408969346
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 13,
+          "n": 15,
+          "p": 0.8666666666666667,
+          "lo": 0.6211801716767764,
+          "hi": 0.9626387408969346
+        },
+        "moisture_pct": {
+          "k": 14,
+          "n": 15,
+          "p": 0.9333333333333333,
+          "lo": 0.7018347012621998,
+          "hi": 0.9881331045067315
+        },
+        "rate_per_quintal": {
+          "k": 14,
+          "n": 15,
+          "p": 0.9333333333333333,
+          "lo": 0.7018347012621998,
+          "hi": 0.9881331045067315
+        }
+      },
+      "name_ok_when_record": {
+        "k": 14,
+        "n": 15,
+        "p": 0.9333333333333333,
+        "lo": 0.7018347012621998,
+        "hi": 0.9881331045067315
+      },
+      "final_states": {
+        "no_sale": 3,
+        "pending_approval": 15
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 21,
+        "median": 1.7,
+        "p90": 12.299,
+        "mean": 4.055,
+        "min": 0.816,
+        "max": 23.42
+      },
+      "cost_inr_low": {
+        "n": 18,
+        "median": 0.554,
+        "p90": 0.64,
+        "mean": 0.531,
+        "min": 0.337,
+        "max": 0.671
+      },
+      "cost_inr_high": {
+        "n": 18,
+        "median": 0.976,
+        "p90": 1.349,
+        "mean": 0.957,
+        "min": 0.337,
+        "max": 1.462
+      },
+      "session_s": {
+        "n": 18,
+        "median": 42.705,
+        "p90": 58.671,
+        "mean": 39.95,
+        "min": 21.24,
+        "max": 61.71
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 13,
+        "median": 0.0,
+        "p90": 0.2,
+        "mean": 0.077,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 2,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.6576197724933469
+      }
+    },
+    "open_loop_extra_turn|none": {
+      "n_runs": 124,
+      "record_exists": {
+        "k": 109,
+        "n": 124,
+        "p": 0.8790322580645161,
+        "lo": 0.8099807076815497,
+        "hi": 0.9253050193989043
+      },
+      "correct_and_complete": {
+        "k": 89,
+        "n": 124,
+        "p": 0.717741935483871,
+        "lo": 0.632902787976927,
+        "hi": 0.789495395665036
+      },
+      "error_per_scenario": {
+        "k": 20,
+        "n": 124,
+        "p": 0.16129032258064516,
+        "lo": 0.10690465442449376,
+        "hi": 0.23603150435467501
+      },
+      "accuracy_when_record": {
+        "k": 89,
+        "n": 109,
+        "p": 0.8165137614678899,
+        "lo": 0.7335141271930767,
+        "hi": 0.877963256395534
+      },
+      "first_pass_correct": {
+        "k": 89,
+        "n": 109,
+        "p": 0.8165137614678899,
+        "lo": 0.7335141271930767,
+        "hi": 0.877963256395534
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 100,
+          "n": 109,
+          "p": 0.9174311926605505,
+          "lo": 0.8504878975927597,
+          "hi": 0.9559532894588865
+        },
+        "moisture_pct": {
+          "k": 100,
+          "n": 109,
+          "p": 0.9174311926605505,
+          "lo": 0.8504878975927597,
+          "hi": 0.9559532894588865
+        },
+        "rate_per_quintal": {
+          "k": 95,
+          "n": 109,
+          "p": 0.8715596330275229,
+          "lo": 0.795895682592428,
+          "hi": 0.921925593794202
+        }
+      },
+      "name_ok_when_record": {
+        "k": 104,
+        "n": 109,
+        "p": 0.9541284403669725,
+        "lo": 0.8970875639970409,
+        "hi": 0.980249551586618
+      },
+      "final_states": {
+        "committed": 104,
+        "no_sale": 15,
+        "pending_approval": 5
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 170,
+        "median": 1.802,
+        "p90": 3.823,
+        "mean": 2.703,
+        "min": 0.747,
+        "max": 31.927
+      },
+      "cost_inr_low": {
+        "n": 124,
+        "median": 0.518,
+        "p90": 0.616,
+        "mean": 0.517,
+        "min": 0.316,
+        "max": 0.942
+      },
+      "cost_inr_high": {
+        "n": 124,
+        "median": 1.067,
+        "p90": 1.259,
+        "mean": 0.994,
+        "min": 0.316,
+        "max": 2.4
+      },
+      "session_s": {
+        "n": 124,
+        "median": 30.255,
+        "p90": 51.207,
+        "mean": 35.495,
+        "min": 20.04,
+        "max": 77.43
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 86,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.014,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 20,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.16112515805281938
+      }
+    },
+    "open_loop_extra_turn|scale": {
+      "n_runs": 18,
+      "record_exists": {
+        "k": 15,
+        "n": 18,
+        "p": 0.8333333333333334,
+        "lo": 0.6077796189608428,
+        "hi": 0.9416342319413856
+      },
+      "correct_and_complete": {
+        "k": 13,
+        "n": 18,
+        "p": 0.7222222222222222,
+        "lo": 0.4912734343970254,
+        "hi": 0.8750024662044601
+      },
+      "error_per_scenario": {
+        "k": 2,
+        "n": 18,
+        "p": 0.1111111111111111,
+        "lo": 0.03101952264561239,
+        "hi": 0.32799765130178804
+      },
+      "accuracy_when_record": {
+        "k": 13,
+        "n": 15,
+        "p": 0.8666666666666667,
+        "lo": 0.6211801716767764,
+        "hi": 0.9626387408969346
+      },
+      "first_pass_correct": {
+        "k": 13,
+        "n": 16,
+        "p": 0.8125,
+        "lo": 0.5699111903802586,
+        "hi": 0.9340840092857187
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 14,
+          "n": 15,
+          "p": 0.9333333333333333,
+          "lo": 0.7018347012621998,
+          "hi": 0.9881331045067315
+        },
+        "moisture_pct": {
+          "k": 14,
+          "n": 15,
+          "p": 0.9333333333333333,
+          "lo": 0.7018347012621998,
+          "hi": 0.9881331045067315
+        },
+        "rate_per_quintal": {
+          "k": 13,
+          "n": 15,
+          "p": 0.8666666666666667,
+          "lo": 0.6211801716767764,
+          "hi": 0.9626387408969346
+        }
+      },
+      "name_ok_when_record": {
+        "k": 14,
+        "n": 15,
+        "p": 0.9333333333333333,
+        "lo": 0.7018347012621998,
+        "hi": 0.9881331045067315
+      },
+      "final_states": {
+        "cancelled": 1,
+        "no_sale": 2,
+        "pending_approval": 15
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 23,
+        "median": 1.98,
+        "p90": 2.803,
+        "mean": 2.038,
+        "min": 0.878,
+        "max": 6.919
+      },
+      "cost_inr_low": {
+        "n": 18,
+        "median": 0.552,
+        "p90": 0.635,
+        "mean": 0.529,
+        "min": 0.315,
+        "max": 0.718
+      },
+      "cost_inr_high": {
+        "n": 18,
+        "median": 1.031,
+        "p90": 1.287,
+        "mean": 0.992,
+        "min": 0.407,
+        "max": 1.446
+      },
+      "session_s": {
+        "n": 18,
+        "median": 30.9,
+        "p90": 46.272,
+        "mean": 34.548,
+        "min": 17.91,
+        "max": 52.5
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 14,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 2,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.6576197724933469
+      }
+    }
+  },
+  "by_protocol_selfcorrect": {
+    "closed_loop|False": {
+      "n_runs": 153,
+      "record_exists": {
+        "k": 52,
+        "n": 153,
+        "p": 0.33986928104575165,
+        "lo": 0.2695585465774694,
+        "hi": 0.41802405837637596
+      },
+      "correct_and_complete": {
+        "k": 51,
+        "n": 153,
+        "p": 0.3333333333333333,
+        "lo": 0.2635272188335969,
+        "hi": 0.4113036557102013
+      },
+      "error_per_scenario": {
+        "k": 1,
+        "n": 153,
+        "p": 0.006535947712418301,
+        "lo": 0.0011546884951885508,
+        "hi": 0.03608966554625311
+      },
+      "accuracy_when_record": {
+        "k": 51,
+        "n": 52,
+        "p": 0.9807692307692307,
+        "lo": 0.8987948887210774,
+        "hi": 0.9965971919290547
+      },
+      "first_pass_correct": {
+        "k": 110,
+        "n": 129,
+        "p": 0.8527131782945736,
+        "lo": 0.7813915846337536,
+        "hi": 0.9036355206679834
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 51,
+          "n": 52,
+          "p": 0.9807692307692307,
+          "lo": 0.8987948887210774,
+          "hi": 0.9965971919290547
+        },
+        "moisture_pct": {
+          "k": 52,
+          "n": 52,
+          "p": 1.0,
+          "lo": 0.9312077638761376,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 52,
+          "n": 52,
+          "p": 1.0,
+          "lo": 0.9312077638761376,
+          "hi": 1.0
+        }
+      },
+      "name_ok_when_record": {
+        "k": 51,
+        "n": 52,
+        "p": 0.9807692307692307,
+        "lo": 0.8987948887210774,
+        "hi": 0.9965971919290547
+      },
+      "final_states": {
+        "awaiting_confirmation": 76,
+        "cancelled": 1,
+        "committed": 31,
+        "no_sale": 24,
+        "pending_approval": 21
+      },
+      "confirmation_time_s": {
+        "n": 52,
+        "median": 29.658,
+        "p90": 36.826,
+        "mean": 30.985,
+        "min": 22.471,
+        "max": 65.898
+      },
+      "total_confirmation_time_s": {
+        "n": 52,
+        "median": 30.08,
+        "p90": 37.451,
+        "mean": 32.431,
+        "min": 22.471,
+        "max": 75.263
+      },
+      "turn_latency_s": {
+        "n": 245,
+        "median": 1.793,
+        "p90": 3.011,
+        "mean": 2.764,
+        "min": 0.681,
+        "max": 26.707
+      },
+      "cost_inr_low": {
+        "n": 153,
+        "median": 0.994,
+        "p90": 1.309,
+        "mean": 0.977,
+        "min": 0.352,
+        "max": 4.77
+      },
+      "cost_inr_high": {
+        "n": 153,
+        "median": 1.764,
+        "p90": 3.073,
+        "mean": 1.965,
+        "min": 0.352,
+        "max": 11.854
+      },
+      "session_s": {
+        "n": 153,
+        "median": 52.47,
+        "p90": 77.4,
+        "mean": 56.513,
+        "min": 31.23,
+        "max": 191.31
+      },
+      "corrections_per_run": 0.144,
+      "readback_number_fidelity": {
+        "n": 104,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.953,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 1,
+        "n": 2,
+        "p": 0.5,
+        "lo": 0.09453120573423074,
+        "hi": 0.9054687942657693
+      }
+    },
+    "closed_loop|True": {
+      "n_runs": 27,
+      "record_exists": {
+        "k": 11,
+        "n": 27,
+        "p": 0.4074074074074074,
+        "lo": 0.24514757074395552,
+        "hi": 0.592732990319353
+      },
+      "correct_and_complete": {
+        "k": 11,
+        "n": 27,
+        "p": 0.4074074074074074,
+        "lo": 0.24514757074395552,
+        "hi": 0.592732990319353
+      },
+      "error_per_scenario": {
+        "k": 0,
+        "n": 27,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.12455502974186705
+      },
+      "accuracy_when_record": {
+        "k": 11,
+        "n": 11,
+        "p": 1.0,
+        "lo": 0.7411670330319684,
+        "hi": 1.0
+      },
+      "first_pass_correct": {
+        "k": 22,
+        "n": 25,
+        "p": 0.88,
+        "lo": 0.7004420607907267,
+        "hi": 0.9583318284955964
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 11,
+          "n": 11,
+          "p": 1.0,
+          "lo": 0.7411670330319684,
+          "hi": 1.0
+        },
+        "moisture_pct": {
+          "k": 11,
+          "n": 11,
+          "p": 1.0,
+          "lo": 0.7411670330319684,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 11,
+          "n": 11,
+          "p": 1.0,
+          "lo": 0.7411670330319684,
+          "hi": 1.0
+        }
+      },
+      "name_ok_when_record": {
+        "k": 11,
+        "n": 11,
+        "p": 1.0,
+        "lo": 0.7411670330319684,
+        "hi": 1.0
+      },
+      "final_states": {
+        "awaiting_confirmation": 14,
+        "committed": 10,
+        "no_sale": 2,
+        "pending_approval": 1
+      },
+      "confirmation_time_s": {
+        "n": 11,
+        "median": 28.413,
+        "p90": 31.699,
+        "mean": 28.407,
+        "min": 24.918,
+        "max": 32.592
+      },
+      "total_confirmation_time_s": {
+        "n": 11,
+        "median": 28.535,
+        "p90": 32.592,
+        "mean": 30.989,
+        "min": 24.918,
+        "max": 54.862
+      },
+      "turn_latency_s": {
+        "n": 49,
+        "median": 1.714,
+        "p90": 2.405,
+        "mean": 2.337,
+        "min": 1.185,
+        "max": 19.134
+      },
+      "cost_inr_low": {
+        "n": 27,
+        "median": 1.119,
+        "p90": 1.287,
+        "mean": 1.07,
+        "min": 0.381,
+        "max": 2.637
+      },
+      "cost_inr_high": {
+        "n": 27,
+        "median": 2.054,
+        "p90": 3.039,
+        "mean": 2.153,
+        "min": 0.381,
+        "max": 5.188
+      },
+      "session_s": {
+        "n": 27,
+        "median": 53.64,
+        "p90": 75.9,
+        "mean": 58.973,
+        "min": 35.67,
+        "max": 118.17
+      },
+      "corrections_per_run": 0.185,
+      "readback_number_fidelity": {
+        "n": 21,
+        "median": 1.0,
+        "p90": 1.0,
+        "mean": 0.952,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "catch_rate": {
+        "k": 1,
+        "n": 1,
+        "p": 1.0,
+        "lo": 0.20654931437723745,
+        "hi": 1.0
+      }
+    },
+    "open_loop|False": {
+      "n_runs": 152,
+      "record_exists": {
+        "k": 129,
+        "n": 152,
+        "p": 0.8486842105263158,
+        "lo": 0.7831736424205157,
+        "hi": 0.8970047953465486
+      },
+      "correct_and_complete": {
+        "k": 111,
+        "n": 152,
+        "p": 0.7302631578947368,
+        "lo": 0.6546751056926147,
+        "hi": 0.794499334342239
+      },
+      "error_per_scenario": {
+        "k": 18,
+        "n": 152,
+        "p": 0.11842105263157894,
+        "lo": 0.07623380996058976,
+        "hi": 0.17941997512450975
+      },
+      "accuracy_when_record": {
+        "k": 111,
+        "n": 129,
+        "p": 0.8604651162790697,
+        "lo": 0.7902028186096903,
+        "hi": 0.909879827467909
+      },
+      "first_pass_correct": {
+        "k": 111,
+        "n": 129,
+        "p": 0.8604651162790697,
+        "lo": 0.7902028186096903,
+        "hi": 0.909879827467909
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 124,
+          "n": 129,
+          "p": 0.9612403100775194,
+          "lo": 0.9124721793592447,
+          "hi": 0.9833324968045654
+        },
+        "moisture_pct": {
+          "k": 123,
+          "n": 129,
+          "p": 0.9534883720930233,
+          "lo": 0.9022377213880084,
+          "hi": 0.9785114139999394
+        },
+        "rate_per_quintal": {
+          "k": 118,
+          "n": 129,
+          "p": 0.9147286821705426,
+          "lo": 0.8537519523672137,
+          "hi": 0.9517194791414221
+        }
+      },
+      "name_ok_when_record": {
+        "k": 126,
+        "n": 129,
+        "p": 0.9767441860465116,
+        "lo": 0.9338558951481141,
+        "hi": 0.9920598625674205
+      },
+      "final_states": {
+        "committed": 91,
+        "no_sale": 23,
+        "pending_approval": 38
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 113,
+        "median": 2.146,
+        "p90": 3.304,
+        "mean": 2.583,
+        "min": 1.099,
+        "max": 23.44
+      },
+      "cost_inr_low": {
+        "n": 152,
+        "median": 0.348,
+        "p90": 0.427,
+        "mean": 0.352,
+        "min": 0.184,
+        "max": 0.686
+      },
+      "cost_inr_high": {
+        "n": 152,
+        "median": 0.578,
+        "p90": 0.717,
+        "mean": 0.581,
+        "min": 0.308,
+        "max": 1.839
+      },
+      "session_s": {
+        "n": 152,
+        "median": 17.835,
+        "p90": 35.37,
+        "mean": 21.967,
+        "min": 12.33,
+        "max": 74.07
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 107,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.009,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 18,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.17587922364665765
+      }
+    },
+    "open_loop|True": {
+      "n_runs": 27,
+      "record_exists": {
+        "k": 24,
+        "n": 27,
+        "p": 0.8888888888888888,
+        "lo": 0.7194219918172017,
+        "hi": 0.9614796517169016
+      },
+      "correct_and_complete": {
+        "k": 22,
+        "n": 27,
+        "p": 0.8148148148148148,
+        "lo": 0.6330131638145156,
+        "hi": 0.9181929285702346
+      },
+      "error_per_scenario": {
+        "k": 2,
+        "n": 27,
+        "p": 0.07407407407407407,
+        "lo": 0.020554654060988622,
+        "hi": 0.23369592683023144
+      },
+      "accuracy_when_record": {
+        "k": 22,
+        "n": 24,
+        "p": 0.9166666666666666,
+        "lo": 0.741511978067893,
+        "hi": 0.9768411847029567
+      },
+      "first_pass_correct": {
+        "k": 22,
+        "n": 24,
+        "p": 0.9166666666666666,
+        "lo": 0.741511978067893,
+        "hi": 0.9768411847029567
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 23,
+          "n": 24,
+          "p": 0.9583333333333334,
+          "lo": 0.7975819352134406,
+          "hi": 0.9926065438344942
+        },
+        "moisture_pct": {
+          "k": 24,
+          "n": 24,
+          "p": 1.0,
+          "lo": 0.8620237953250198,
+          "hi": 1.0
+        },
+        "rate_per_quintal": {
+          "k": 23,
+          "n": 24,
+          "p": 0.9583333333333334,
+          "lo": 0.7975819352134406,
+          "hi": 0.9926065438344942
+        }
+      },
+      "name_ok_when_record": {
+        "k": 24,
+        "n": 24,
+        "p": 1.0,
+        "lo": 0.8620237953250198,
+        "hi": 1.0
+      },
+      "final_states": {
+        "committed": 18,
+        "no_sale": 3,
+        "pending_approval": 6
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 21,
+        "median": 2.076,
+        "p90": 2.394,
+        "mean": 2.082,
+        "min": 1.247,
+        "max": 4.077
+      },
+      "cost_inr_low": {
+        "n": 27,
+        "median": 0.374,
+        "p90": 0.437,
+        "mean": 0.374,
+        "min": 0.233,
+        "max": 0.725
+      },
+      "cost_inr_high": {
+        "n": 27,
+        "median": 0.622,
+        "p90": 0.707,
+        "mean": 0.623,
+        "min": 0.338,
+        "max": 1.454
+      },
+      "session_s": {
+        "n": 27,
+        "median": 19.56,
+        "p90": 37.788,
+        "mean": 23.497,
+        "min": 17.52,
+        "max": 52.5
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 20,
+        "median": 0.0,
+        "p90": 0.2,
+        "mean": 0.04,
+        "min": 0.0,
+        "max": 0.4
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 2,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.6576197724933469
+      }
+    },
+    "open_loop_extra_turn|False": {
+      "n_runs": 151,
+      "record_exists": {
+        "k": 128,
+        "n": 151,
+        "p": 0.847682119205298,
+        "lo": 0.7818055724043425,
+        "hi": 0.8963073877789483
+      },
+      "correct_and_complete": {
+        "k": 109,
+        "n": 151,
+        "p": 0.7218543046357616,
+        "lo": 0.6455586763994509,
+        "hi": 0.7871419743841729
+      },
+      "error_per_scenario": {
+        "k": 19,
+        "n": 151,
+        "p": 0.12582781456953643,
+        "lo": 0.08205370246915465,
+        "hi": 0.18816758800025635
+      },
+      "accuracy_when_record": {
+        "k": 109,
+        "n": 128,
+        "p": 0.8515625,
+        "lo": 0.7797727087736895,
+        "hi": 0.9028653688464999
+      },
+      "first_pass_correct": {
+        "k": 109,
+        "n": 129,
+        "p": 0.8449612403100775,
+        "lo": 0.7726338105870777,
+        "hi": 0.8973377539387969
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 119,
+          "n": 128,
+          "p": 0.9296875,
+          "lo": 0.8717651965063937,
+          "hi": 0.96257023169606
+        },
+        "moisture_pct": {
+          "k": 119,
+          "n": 128,
+          "p": 0.9296875,
+          "lo": 0.8717651965063937,
+          "hi": 0.96257023169606
+        },
+        "rate_per_quintal": {
+          "k": 115,
+          "n": 128,
+          "p": 0.8984375,
+          "lo": 0.8339751366963888,
+          "hi": 0.9396813512731592
+        }
+      },
+      "name_ok_when_record": {
+        "k": 122,
+        "n": 128,
+        "p": 0.953125,
+        "lo": 0.9015024775490568,
+        "hi": 0.9783421558280763
+      },
+      "final_states": {
+        "cancelled": 1,
+        "committed": 86,
+        "no_sale": 22,
+        "pending_approval": 42
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 196,
+        "median": 1.828,
+        "p90": 4.003,
+        "mean": 2.749,
+        "min": 0.747,
+        "max": 23.42
+      },
+      "cost_inr_low": {
+        "n": 151,
+        "median": 0.527,
+        "p90": 0.615,
+        "mean": 0.515,
+        "min": 0.312,
+        "max": 0.85
+      },
+      "cost_inr_high": {
+        "n": 151,
+        "median": 1.05,
+        "p90": 1.269,
+        "mean": 0.961,
+        "min": 0.312,
+        "max": 2.4
+      },
+      "session_s": {
+        "n": 151,
+        "median": 32.4,
+        "p90": 51.45,
+        "mean": 36.094,
+        "min": 17.91,
+        "max": 77.43
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 104,
+        "median": 0.0,
+        "p90": 0.0,
+        "mean": 0.015,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 19,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.16817922405261626
+      }
+    },
+    "open_loop_extra_turn|True": {
+      "n_runs": 27,
+      "record_exists": {
+        "k": 25,
+        "n": 27,
+        "p": 0.9259259259259259,
+        "lo": 0.7663040731697686,
+        "hi": 0.9794453459390113
+      },
+      "correct_and_complete": {
+        "k": 20,
+        "n": 27,
+        "p": 0.7407407407407407,
+        "lo": 0.5532142868544692,
+        "hi": 0.8682962543809281
+      },
+      "error_per_scenario": {
+        "k": 5,
+        "n": 27,
+        "p": 0.18518518518518517,
+        "lo": 0.08180707142976529,
+        "hi": 0.3669868361854843
+      },
+      "accuracy_when_record": {
+        "k": 20,
+        "n": 25,
+        "p": 0.8,
+        "lo": 0.6086904963045967,
+        "hi": 0.9113941531319742
+      },
+      "first_pass_correct": {
+        "k": 20,
+        "n": 25,
+        "p": 0.8,
+        "lo": 0.6086904963045967,
+        "hi": 0.9113941531319742
+      },
+      "field_accuracy_when_record": {
+        "total_kg": {
+          "k": 22,
+          "n": 25,
+          "p": 0.88,
+          "lo": 0.7004420607907267,
+          "hi": 0.9583318284955964
+        },
+        "moisture_pct": {
+          "k": 23,
+          "n": 25,
+          "p": 0.92,
+          "lo": 0.7503389104960468,
+          "hi": 0.9777795987151524
+        },
+        "rate_per_quintal": {
+          "k": 21,
+          "n": 25,
+          "p": 0.84,
+          "lo": 0.6534637839282114,
+          "hi": 0.9359654854332355
+        }
+      },
+      "name_ok_when_record": {
+        "k": 23,
+        "n": 25,
+        "p": 0.92,
+        "lo": 0.7503389104960468,
+        "hi": 0.9777795987151524
+      },
+      "final_states": {
+        "committed": 18,
+        "no_sale": 2,
+        "pending_approval": 7
+      },
+      "confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "total_confirmation_time_s": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "mean": null,
+        "min": null,
+        "max": null
+      },
+      "turn_latency_s": {
+        "n": 38,
+        "median": 1.843,
+        "p90": 2.794,
+        "mean": 2.691,
+        "min": 0.801,
+        "max": 31.927
+      },
+      "cost_inr_low": {
+        "n": 27,
+        "median": 0.541,
+        "p90": 0.645,
+        "mean": 0.551,
+        "min": 0.341,
+        "max": 0.942
+      },
+      "cost_inr_high": {
+        "n": 27,
+        "median": 1.104,
+        "p90": 1.344,
+        "mean": 1.064,
+        "min": 0.341,
+        "max": 2.296
+      },
+      "session_s": {
+        "n": 27,
+        "median": 33.0,
+        "p90": 52.068,
+        "mean": 38.306,
+        "min": 24.45,
+        "max": 75.51
+      },
+      "corrections_per_run": 0.0,
+      "readback_number_fidelity": {
+        "n": 21,
+        "median": 0.0,
+        "p90": 0.2,
+        "mean": 0.029,
+        "min": 0.0,
+        "max": 0.2
+      },
+      "catch_rate": {
+        "k": 0,
+        "n": 5,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.43448246478317476
+      }
+    }
+  },
+  "comparisons": {
+    "H1_pooled_E": {
+      "a": "open_loop",
+      "b": "closed_loop",
+      "metric": "E",
+      "n_pairs": 179,
+      "dropped_pairs": 1,
+      "rate_a": 0.11173184357541899,
+      "rate_b": 0.00558659217877095,
+      "discordant": {
+        "a_wrong_b_right": 19,
+        "a_right_b_wrong": 0
+      },
+      "reduction_points": 10.61,
+      "reduction_ci95_points": [
+        6.15,
+        15.64
+      ],
+      "mcnemar_exact_p": 3.814697265625e-06
+    },
+    "H1_pooled_notC": {
+      "a": "open_loop",
+      "b": "closed_loop",
+      "metric": "notC",
+      "n_pairs": 179,
+      "dropped_pairs": 1,
+      "rate_a": 0.2569832402234637,
+      "rate_b": 0.6536312849162011,
+      "discordant": {
+        "a_wrong_b_right": 2,
+        "a_right_b_wrong": 73
+      },
+      "reduction_points": -39.66,
+      "reduction_ci95_points": [
+        -46.93,
+        -32.4
+      ],
+      "mcnemar_exact_p": 1.5093068328887564e-19
+    },
+    "H1_mandi_10db_E": {
+      "a": "open_loop",
+      "b": "closed_loop",
+      "metric": "E",
+      "n_pairs": 30,
+      "dropped_pairs": 0,
+      "rate_a": 0.03333333333333333,
+      "rate_b": 0.03333333333333333,
+      "discordant": {
+        "a_wrong_b_right": 0,
+        "a_right_b_wrong": 0
+      },
+      "reduction_points": 0.0,
+      "reduction_ci95_points": [
+        0.0,
+        0.0
+      ],
+      "mcnemar_exact_p": 1.0
+    },
+    "H1_mandi_5db_E": {
+      "a": "open_loop",
+      "b": "closed_loop",
+      "metric": "E",
+      "n_pairs": 60,
+      "dropped_pairs": 0,
+      "rate_a": 0.08333333333333333,
+      "rate_b": 0.0,
+      "discordant": {
+        "a_wrong_b_right": 5,
+        "a_right_b_wrong": 0
+      },
+      "reduction_points": 8.33,
+      "reduction_ci95_points": [
+        1.67,
+        16.67
+      ],
+      "mcnemar_exact_p": 0.0625
+    },
+    "H1_quiet_E": {
+      "a": "open_loop",
+      "b": "closed_loop",
+      "metric": "E",
+      "n_pairs": 30,
+      "dropped_pairs": 0,
+      "rate_a": 0.03333333333333333,
+      "rate_b": 0.0,
+      "discordant": {
+        "a_wrong_b_right": 1,
+        "a_right_b_wrong": 0
+      },
+      "reduction_points": 3.33,
+      "reduction_ci95_points": [
+        0.0,
+        10.0
+      ],
+      "mcnemar_exact_p": 1.0
+    },
+    "H1_tv_5db_E": {
+      "a": "open_loop",
+      "b": "closed_loop",
+      "metric": "E",
+      "n_pairs": 59,
+      "dropped_pairs": 1,
+      "rate_a": 0.22033898305084745,
+      "rate_b": 0.0,
+      "discordant": {
+        "a_wrong_b_right": 13,
+        "a_right_b_wrong": 0
+      },
+      "reduction_points": 22.03,
+      "reduction_ci95_points": [
+        11.86,
+        32.25
+      ],
+      "mcnemar_exact_p": 0.000244140625
+    },
+    "control_quiet_E": {
+      "a": "open_loop",
+      "b": "closed_loop",
+      "metric": "E",
+      "n_pairs": 30,
+      "dropped_pairs": 0,
+      "rate_a": 0.03333333333333333,
+      "rate_b": 0.0,
+      "discordant": {
+        "a_wrong_b_right": 1,
+        "a_right_b_wrong": 0
+      },
+      "reduction_points": 3.33,
+      "reduction_ci95_points": [
+        0.0,
+        10.0
+      ],
+      "mcnemar_exact_p": 1.0
+    },
+    "control_extra_turn_E": {
+      "a": "open_loop",
+      "b": "open_loop_extra_turn",
+      "metric": "E",
+      "n_pairs": 177,
+      "dropped_pairs": 3,
+      "rate_a": 0.11299435028248588,
+      "rate_b": 0.13559322033898305,
+      "discordant": {
+        "a_wrong_b_right": 2,
+        "a_right_b_wrong": 6
+      },
+      "reduction_points": -2.26,
+      "reduction_ci95_points": [
+        -5.65,
+        0.56
+      ],
+      "mcnemar_exact_p": 0.2890625
+    }
+  },
+  "H1": {
+    "bar": "95% interval of the reduction above zero and a point estimate of at least 10 points",
+    "verdict": "MET"
+  },
+  "H2": {
+    "bar": 0.9,
+    "population": "closed_loop, noise in ('mandi_5db', 'tv_5db'), all scenarios",
+    "correct_and_complete": {
+      "k": 15,
+      "n": 120,
+      "p": 0.125,
+      "lo": 0.06933557616004862,
+      "hi": 0.21502802099159665,
+      "plain_lo": 0.07723497273395374,
+      "plain_hi": 0.1960294020800739
+    },
+    "verdict": "BELOW",
+    "plain_verdict": "BELOW",
+    "cluster": {
+      "deff": 1.5,
+      "deff_estimated": 1.0,
+      "n_effective": 80.0,
+      "n_speakers": 5,
+      "few_speakers": true,
+      "bootstrap_lo": 0.07317073170731707,
+      "bootstrap_hi": 0.168
+    },
+    "first_pass_C": {
+      "k": 74,
+      "n": 120,
+      "p": 0.6166666666666667,
+      "lo": 0.507112434757285,
+      "hi": 0.7155300016844254,
+      "verdict": "BELOW",
+      "plain_verdict": "BELOW"
+    },
+    "failures_allowed": {
+      "n": 120,
+      "failures": 105,
+      "at_deff": 4,
+      "plain": 5
+    },
+    "per_field_all_scenarios": {
+      "k": 241,
+      "n": 360,
+      "p": 0.6694444444444444,
+      "lo": 0.6192862564240844,
+      "hi": 0.7160246242969694
+    },
+    "by_language": {
+      "hi": {
+        "k": 4,
+        "n": 43,
+        "p": 0.09302325581395349,
+        "lo": 0.030287675313730195,
+        "hi": 0.25194305981723364,
+        "verdict": "BELOW"
+      },
+      "hinglish": {
+        "k": 3,
+        "n": 31,
+        "p": 0.0967741935483871,
+        "lo": 0.026953279664143126,
+        "hi": 0.2930001506680984,
+        "verdict": "BELOW"
+      },
+      "pa": {
+        "k": 8,
+        "n": 46,
+        "p": 0.17391304347826086,
+        "lo": 0.078642654539439,
+        "hi": 0.3417837025130368,
+        "verdict": "BELOW"
+      }
+    },
+    "first_pass_correct": {
+      "k": 74,
+      "n": 94,
+      "p": 0.7872340425531915,
+      "lo": 0.6940820730069563,
+      "hi": 0.8578312023149222
+    },
+    "n_needed_to_pass_at_observed_rate": null
+  },
+  "H2_noisy": {
+    "bar": 0.9,
+    "population": "closed_loop, noise in ('mandi_10db', 'mandi_5db', 'tv_5db'), all scenarios",
+    "correct_and_complete": {
+      "k": 32,
+      "n": 150,
+      "p": 0.21333333333333335,
+      "lo": 0.14443472163664278,
+      "hi": 0.30344155066869566,
+      "plain_lo": 0.15536236119471125,
+      "plain_hi": 0.28562057890965276
+    },
+    "verdict": "BELOW",
+    "plain_verdict": "BELOW",
+    "cluster": {
+      "deff": 1.5,
+      "deff_estimated": 1.0,
+      "n_effective": 100.0,
+      "n_speakers": 5,
+      "few_speakers": true,
+      "bootstrap_lo": 0.15333333333333332,
+      "bootstrap_hi": 0.25625
+    },
+    "first_pass_C": {
+      "k": 103,
+      "n": 150,
+      "p": 0.6866666666666666,
+      "lo": 0.590279137586929,
+      "hi": 0.7692432897491297,
+      "verdict": "BELOW",
+      "plain_verdict": "BELOW"
+    },
+    "failures_allowed": {
+      "n": 150,
+      "failures": 118,
+      "at_deff": 6,
+      "plain": 7
+    },
+    "per_field_all_scenarios": {
+      "k": 330,
+      "n": 450,
+      "p": 0.7333333333333333,
+      "lo": 0.6906257190873979,
+      "hi": 0.7720909321098823
+    },
+    "by_language": {
+      "hi": {
+        "k": 9,
+        "n": 52,
+        "p": 0.17307692307692307,
+        "lo": 0.08183116417702299,
+        "hi": 0.32954847635867734,
+        "verdict": "BELOW"
+      },
+      "hinglish": {
+        "k": 8,
+        "n": 40,
+        "p": 0.2,
+        "lo": 0.09089563754811941,
+        "hi": 0.384653917057304,
+        "verdict": "BELOW"
+      },
+      "pa": {
+        "k": 15,
+        "n": 58,
+        "p": 0.25862068965517243,
+        "lo": 0.14700621780453835,
+        "hi": 0.4138620526107981,
+        "verdict": "BELOW"
+      }
+    },
+    "first_pass_correct": {
+      "k": 103,
+      "n": 124,
+      "p": 0.8306451612903226,
+      "lo": 0.754939184073531,
+      "hi": 0.8864802799753758
+    },
+    "n_needed_to_pass_at_observed_rate": null
+  },
+  "H2_quiet": {
+    "bar": 0.95,
+    "population": "closed_loop, quiet, all scenarios",
+    "correct_and_complete": {
+      "k": 30,
+      "n": 30,
+      "p": 1.0,
+      "lo": 0.8388748419471806,
+      "hi": 1.0,
+      "plain_lo": 0.8864866068260312,
+      "plain_hi": 0.9999999999999999
+    },
+    "verdict": "INCONCLUSIVE",
+    "plain_verdict": "INCONCLUSIVE",
+    "cluster": {
+      "deff": 1.5,
+      "deff_estimated": 1.0,
+      "n_effective": 20.0,
+      "n_speakers": 5,
+      "few_speakers": true,
+      "bootstrap_lo": 1.0,
+      "bootstrap_hi": 1.0
+    },
+    "first_pass_C": {
+      "k": 29,
+      "n": 30,
+      "p": 0.9666666666666667,
+      "lo": 0.7873326750830553,
+      "hi": 0.9956171774009802,
+      "verdict": "INCONCLUSIVE",
+      "plain_verdict": "INCONCLUSIVE"
+    },
+    "failures_allowed": {
+      "n": 30,
+      "failures": 0,
+      "at_deff": null,
+      "plain": null
+    },
+    "per_field_all_scenarios": {
+      "k": 90,
+      "n": 90,
+      "p": 1.0,
+      "lo": 0.9590643744356734,
+      "hi": 1.0
+    },
+    "by_language": {
+      "hi": {
+        "k": 11,
+        "n": 11,
+        "p": 1.0,
+        "lo": 0.6562389020086032,
+        "hi": 1.0,
+        "verdict": "INCONCLUSIVE"
+      },
+      "hinglish": {
+        "k": 5,
+        "n": 5,
+        "p": 1.0,
+        "lo": 0.46458953259882496,
+        "hi": 1.0,
+        "verdict": "INCONCLUSIVE"
+      },
+      "pa": {
+        "k": 14,
+        "n": 14,
+        "p": 1.0,
+        "lo": 0.7084235731552081,
+        "hi": 0.9999999999999999,
+        "verdict": "INCONCLUSIVE"
+      }
+    },
+    "first_pass_correct": {
+      "k": 29,
+      "n": 30,
+      "p": 0.9666666666666667,
+      "lo": 0.8332960900859082,
+      "hi": 0.9940914096183874
+    },
+    "n_needed_to_pass_at_observed_rate": 110
+  },
+  "failures_allowed_table": {
+    "bar": 0.9,
+    "deffs": [
+      "1.0",
+      "1.5",
+      "2.0",
+      "3.0"
+    ],
+    "rows": [
+      {
+        "n": 64,
+        "allowed": {
+          "1.0": 1,
+          "1.5": 0,
+          "2.0": null,
+          "3.0": null
+        }
+      },
+      {
+        "n": 96,
+        "allowed": {
+          "1.0": 3,
+          "1.5": 2,
+          "2.0": 1,
+          "3.0": null
+        }
+      },
+      {
+        "n": 128,
+        "allowed": {
+          "1.0": 6,
+          "1.5": 4,
+          "2.0": 3,
+          "3.0": 1
+        }
+      },
+      {
+        "n": 160,
+        "allowed": {
+          "1.0": 8,
+          "1.5": 6,
+          "2.0": 5,
+          "3.0": 3
+        }
+      },
+      {
+        "n": 192,
+        "allowed": {
+          "1.0": 11,
+          "1.5": 9,
+          "2.0": 7,
+          "3.0": 5
+        }
+      },
+      {
+        "n": 240,
+        "allowed": {
+          "1.0": 14,
+          "1.5": 12,
+          "2.0": 11,
+          "3.0": 8
+        }
+      },
+      {
+        "n": 320,
+        "allowed": {
+          "1.0": 21,
+          "1.5": 19,
+          "2.0": 17,
+          "3.0": 13
+        }
+      },
+      {
+        "n": 480,
+        "allowed": {
+          "1.0": 35,
+          "1.5": 32,
+          "2.0": 29,
+          "3.0": 25
+        }
+      }
+    ]
+  },
+  "snr_curve": {
+    "bar": 0.9,
+    "rows": [
+      {
+        "noise": "quiet",
+        "snr_db": 35.0,
+        "realised_snr_db": 34.71,
+        "n": 30,
+        "k": 30,
+        "p": 1.0,
+        "lo": 0.8388748419471806,
+        "hi": 1.0,
+        "verdict": "INCONCLUSIVE"
+      },
+      {
+        "noise": "mandi_10db",
+        "snr_db": 10.0,
+        "realised_snr_db": 10.02,
+        "n": 30,
+        "k": 17,
+        "p": 0.5666666666666667,
+        "lo": 0.3567251869311614,
+        "hi": 0.7551247919951294,
+        "verdict": "BELOW"
+      },
+      {
+        "noise": "mandi_5db",
+        "snr_db": 5.0,
+        "realised_snr_db": 5.01,
+        "n": 60,
+        "k": 15,
+        "p": 0.25,
+        "lo": 0.14187118639096302,
+        "hi": 0.40193961420768026,
+        "verdict": "BELOW"
+      },
+      {
+        "noise": "tv_5db",
+        "snr_db": 5.0,
+        "realised_snr_db": 4.9399999999999995,
+        "n": 60,
+        "k": 0,
+        "p": 0.0,
+        "lo": 0.0,
+        "hi": 0.08762160119728664,
+        "verdict": "BELOW"
+      }
+    ],
+    "lowest_snr_all_pass_db": null
+  },
+  "H3": {
+    "latency_median_s": 1.775,
+    "latency_bar_s": 2.0,
+    "latency_verdict": "MET",
+    "cost_inr_mean_high_estimate": 1.9930240000000001,
+    "cost_bar_inr": 9.0,
+    "cost_verdict": "MET",
+    "note": "cost uses the upper estimate (context re-billed each turn); see docs/EVAL_PROTOCOL.md"
+  },
+  "H4": {
+    "sensitivity": {
+      "k": 22,
+      "n": 54,
+      "p": 0.4074074074074074,
+      "lo": 0.2867821208591458,
+      "hi": 0.5403315065650943
+    },
+    "false_escalation": {
+      "k": 0,
+      "n": 126,
+      "p": 0.0,
+      "lo": 1.734723475976807e-18,
+      "hi": 0.02958576448219845
+    },
+    "by_violation": {
+      "below_rate": {
+        "k": 8,
+        "n": 18,
+        "p": 0.4444444444444444,
+        "lo": 0.24559518127005633,
+        "hi": 0.6628358435795723
+      },
+      "moisture": {
+        "k": 6,
+        "n": 18,
+        "p": 0.3333333333333333,
+        "lo": 0.1627877475083369,
+        "hi": 0.5625053270405489
+      },
+      "scale": {
+        "k": 8,
+        "n": 18,
+        "p": 0.4444444444444444,
+        "lo": 0.24559518127005633,
+        "hi": 0.6628358435795723
+      }
+    },
+    "bar": "every seeded case escalated and false escalations <= 10%",
+    "verdict": "NOT MET"
+  },
+  "confirmation_speed": {
+    "closed_loop_confirmation_time_s": {
+      "n": 63,
+      "median": 29.294,
+      "p90": 34.863,
+      "mean": 30.535,
+      "min": 22.471,
+      "max": 65.898
+    },
+    "closed_loop_total_confirmation_time_s": {
+      "n": 63,
+      "median": 29.465,
+      "p90": 37.412,
+      "mean": 32.179,
+      "min": 22.471,
+      "max": 75.263
+    },
+    "caveat": "With simulated speakers this includes the simulated reaction delay; real timing needs human sessions."
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "claims": {
+    "accuracy": {
+      "label": "NOT REPORTABLE",
+      "wording": "Hindi results are not reportable until the words have been checked. Punjabi results are not reportable until the words have been checked.",
+      "measured": "Final-record accuracy (all three numeric fields right) and first-pass accuracy.",
+      "n": null,
+      "numbers": {},
+      "limits": "Synthetic voices come from the same model family as the agent; synthetic speech has no Lombard effect; the simulated seller listens perfectly unless a miss rate is set. Microphone type and distance affect results, and noise levels are assumptions, not measured booth data. The human arm is too small to pass the bar. This is a pilot, not field validation. The official form remains the legal record.",
+      "source_files": [
+        "analysis: docs/test_run/test.json",
+        "manifest: docs/test_run/test.jsonl.manifest.json"
+      ]
+    },
+    "approvals": {
+      "label": "NO RESULT YET",
+      "wording": "No complete approval-trial counts are available yet.",
+      "measured": "Ten positive approval trials and two refusal trials.",
+      "n": null,
+      "numbers": {},
+      "limits": "This is a finite scripted trial, not a population estimate.",
+      "source_files": []
+    },
+    "speed": {
+      "label": "NO RESULT YET",
+      "wording": "Descriptive timing only; no accuracy judgment is made. Simulated: median 29.294 s, p90 34.863 s, maximum 65.898 s, n=63. Human: n/a.",
+      "measured": "Read-back start to second confirmation; simulated and human sessions kept separate.",
+      "n": {
+        "simulated": 63
+      },
+      "numbers": {
+        "simulated": {
+          "n": 63,
+          "median": 29.294,
+          "p90": 34.863,
+          "max": 65.898,
+          "note": null
+        }
+      },
+      "limits": "Simulated confirmation time includes the reaction delay and agent speaking time; it is not real-person speed.",
+      "source_files": [
+        "speed: docs/test_run/speed.json"
+      ]
+    }
+  },
+  "human_arm": null,
+  "limits": "Synthetic voices come from the same model family as the agent; synthetic speech has no Lombard effect; the simulated seller listens perfectly unless a miss rate is set. Microphone type and distance affect results, and noise levels are assumptions, not measured booth data. The human arm is too small to pass the bar. This is a pilot, not field validation. The official form remains the legal record.",
+  "warnings": [
+    "Hindi results are not reportable until the words have been checked.",
+    "Punjabi results are not reportable until the words have been checked."
+  ],
+  "provenance": {
+    "inputs": {
+      "analysis": {
+        "path": "docs/test_run/test.json",
+        "status": "available",
+        "sha256": "1e895716e17e53fcdbb615bb58d72a5d88bf3ecb1d2de12700e2b6c7548de7ef",
+        "size_bytes": 142745,
+        "modified_utc": "2026-12-04T07:41:24.372131+00:00"
+      },
+      "speed": {
+        "path": "docs/test_run/speed.json",
+        "status": "available",
+        "sha256": "74dd1e34ecaab4a07e331aabd5616b1d0547ebe5b2bb9caa40fb2149867a436e",
+        "size_bytes": 2106,
+        "modified_utc": "2026-12-04T07:41:24.375249+00:00"
+      },
+      "approvals": {
+        "path": null,
+        "status": "not supplied"
+      },
+      "human": {
+        "path": null,
+        "status": "not supplied"
+      },
+      "manifest": {
+        "path": "docs/test_run/test.jsonl.manifest.json",
+        "status": "available",
+        "sha256": "2f1ed3d865231c2facfd85c72b9c71ad63f7d31dd8ab6833a40acbf39041666a",
+        "size_bytes": 4189,
+        "modified_utc": "2026-12-04T07:41:24.370553+00:00"
+      }
+    },
+    "git": {
+      "commit": "9a0d88e35e841b9c80d08321a81f43615f943a0d",
+      "describe": "eval-freeze-20261204-3-g9a0d88e"
+    },
+    "system_instruction_sha256": {
+      "closed_loop": "033468f72322f4c9aee5e3386a4e827652f61cd8e81d3c7d2a9398dc046c091d",
+      "open_loop": "1dcf79f17442c375b835e3c1f5192a9435ba83c7400880be969e1e8d18384cdf",
+      "open_loop_extra_turn": "c72637bd298b64733e233e78be707256d043d4c4ed65e5efa839ac113b7cf1cb"
+    }
+  }
+}

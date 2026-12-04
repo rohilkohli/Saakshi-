@@ -42,4 +42,6 @@ The run was started with one more option than the command above, `--save-audio r
 The run's own manifest (`results/test.jsonl.manifest.json`) records the settings, the instruction hashes and the clip counts. Verdicts are printed by `eval.analyze` with the labels in `docs/EVAL_PROTOCOL.md`;
 a result below a bar is reported as it is.
 
+**Done:** the run finished on 4 Dec 2026 at 07:39 UTC (05:42 to 07:39 UTC, 540 of 540, 3 failed runs, cost US$3.82 to 7.26). Results: `docs/TEST_RESULTS.md`; raw files: `docs/test_run/`. `git diff 724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10 HEAD -- saakshi eval` was empty when the run finished.
+
 To check that nothing frozen has changed since: `git diff 724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10 HEAD -- saakshi eval` prints nothing until a listed change is made.

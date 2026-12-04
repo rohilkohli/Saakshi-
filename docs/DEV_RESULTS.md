@@ -2,7 +2,7 @@
 
 Seven closed-loop passes over the **24 dev scenarios** (the first dev run also had an open-loop arm), all before the single test run. They were made to find faults and to settle the turn-taking settings, **not to make claims**:
 the voices are synthetic (Gemini text-to-speech), the noise is generated, the seller and operator are simulated, and the Hindi and Punjabi number words have not been checked by a native speaker.
-Nothing here is a result on the test split, which has not been run. The raw files (`results/dev*.jsonl` with their manifests) are not in the repository; this page is the record.
+Nothing here is a result on the test split; that single run was made afterwards and is in `TEST_RESULTS.md`. The raw files (`results/dev*.jsonl` with their manifests) are not in the repository; this page is the record.
 
 ## What was run
 

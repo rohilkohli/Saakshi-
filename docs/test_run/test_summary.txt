@@ -1,0 +1,74 @@
+runs 540 errors 3
+
+H2: closed_loop, noise in ('mandi_5db', 'tv_5db'), all scenarios
+  final: 15/120 = 12.5%  95% CI (speaker-aware) 6.9% to 21.5%  plain 7.7% to 19.6%  bar 0.9  verdict BELOW (plain BELOW)
+  design effect 1.5 (estimated 1.0), speakers 5, n_eff 80.0, bootstrap 7.3% to 16.8%
+  first pass: 74/120 = 61.7%  CI 50.7% to 71.6%  verdict BELOW
+  hi: 4/43 = 9.3% CI 3.0% to 25.2% BELOW
+  hinglish: 3/31 = 9.7% CI 2.7% to 29.3% BELOW
+  pa: 8/46 = 17.4% CI 7.9% to 34.2% BELOW
+  per-field (info only): 241/360 = 66.9%
+
+H2_noisy: closed_loop, noise in ('mandi_10db', 'mandi_5db', 'tv_5db'), all scenarios
+  final: 32/150 = 21.3%  95% CI (speaker-aware) 14.4% to 30.3%  plain 15.5% to 28.6%  bar 0.9  verdict BELOW (plain BELOW)
+  design effect 1.5 (estimated 1.0), speakers 5, n_eff 100.0, bootstrap 15.3% to 25.6%
+  first pass: 103/150 = 68.7%  CI 59.0% to 76.9%  verdict BELOW
+  hi: 9/52 = 17.3% CI 8.2% to 33.0% BELOW
+  hinglish: 8/40 = 20.0% CI 9.1% to 38.5% BELOW
+  pa: 15/58 = 25.9% CI 14.7% to 41.4% BELOW
+  per-field (info only): 330/450 = 73.3%
+
+H2_quiet: closed_loop, quiet, all scenarios
+  final: 30/30 = 100.0%  95% CI (speaker-aware) 83.9% to 100.0%  plain 88.6% to 100.0%  bar 0.95  verdict INCONCLUSIVE (plain INCONCLUSIVE)
+  design effect 1.5 (estimated 1.0), speakers 5, n_eff 20.0, bootstrap 100.0% to 100.0%
+  first pass: 29/30 = 96.7%  CI 78.7% to 99.6%  verdict INCONCLUSIVE
+  hi: 11/11 = 100.0% CI 65.6% to 100.0% INCONCLUSIVE
+  hinglish: 5/5 = 100.0% CI 46.5% to 100.0% INCONCLUSIVE
+  pa: 14/14 = 100.0% CI 70.8% to 100.0% INCONCLUSIVE
+  per-field (info only): 90/90 = 100.0%
+  n needed to pass at the observed rate: 110
+
+closed loop by noise (record exists / correct and complete / first pass / wrong records):
+  quiet       n= 30  record 30/30  C 30/30  first-pass 29/30  wrong-per-scenario 0/30  states {'committed': 19, 'pending_approval': 11}
+  mandi_10db  n= 30  record 18/30  C 17/30  first-pass 29/30  wrong-per-scenario 1/30  states {'awaiting_confirmation': 12, 'committed': 12, 'pending_approval': 6}
+  mandi_5db   n= 60  record 15/60  C 15/60  first-pass 55/60  wrong-per-scenario 0/60  states {'awaiting_confirmation': 45, 'committed': 10, 'pending_approval': 5}
+  tv_5db      n= 60  record 0/60  C 0/60  first-pass 19/34  wrong-per-scenario 0/60  states {'awaiting_confirmation': 33, 'cancelled': 1, 'no_sale': 26}
+
+open_loop by noise:
+  quiet       n= 30  record 30/30  C 29/30  wrong-per-scenario 1/30
+  mandi_10db  n= 30  record 30/30  C 29/30  wrong-per-scenario 1/30
+  mandi_5db   n= 60  record 60/60  C 55/60  wrong-per-scenario 5/60
+  tv_5db      n= 59  record 33/59  C 20/59  wrong-per-scenario 13/59
+
+open_loop_extra_turn by noise:
+  quiet       n= 30  record 30/30  C 29/30  wrong-per-scenario 1/30
+  mandi_10db  n= 30  record 30/30  C 28/30  wrong-per-scenario 2/30
+  mandi_5db   n= 60  record 60/60  C 56/60  wrong-per-scenario 4/60
+  tv_5db      n= 58  record 33/58  C 16/58  wrong-per-scenario 17/58
+
+H1: {"bar": "95% interval of the reduction above zero and a point estimate of at least 10 points", "verdict": "MET"}
+  H1_pooled_E {"a": "open_loop", "b": "closed_loop", "metric": "E", "n_pairs": 179, "dropped_pairs": 1, "rate_a": 0.11173184357541899, "rate_b": 0.00558659217877095, "discordant": {"a_wrong_b_right": 19, "a_right_b_wrong": 0}, "reduction_points": 10.61, "reduction_ci95_poin
+  H1_pooled_notC {"a": "open_loop", "b": "closed_loop", "metric": "notC", "n_pairs": 179, "dropped_pairs": 1, "rate_a": 0.2569832402234637, "rate_b": 0.6536312849162011, "discordant": {"a_wrong_b_right": 2, "a_right_b_wrong": 73}, "reduction_points": -39.66, "reduction_ci95_po
+  H1_mandi_10db_E {"a": "open_loop", "b": "closed_loop", "metric": "E", "n_pairs": 30, "dropped_pairs": 0, "rate_a": 0.03333333333333333, "rate_b": 0.03333333333333333, "discordant": {"a_wrong_b_right": 0, "a_right_b_wrong": 0}, "reduction_points": 0.0, "reduction_ci95_points":
+  H1_mandi_5db_E {"a": "open_loop", "b": "closed_loop", "metric": "E", "n_pairs": 60, "dropped_pairs": 0, "rate_a": 0.08333333333333333, "rate_b": 0.0, "discordant": {"a_wrong_b_right": 5, "a_right_b_wrong": 0}, "reduction_points": 8.33, "reduction_ci95_points": [1.67, 16.67],
+  H1_quiet_E {"a": "open_loop", "b": "closed_loop", "metric": "E", "n_pairs": 30, "dropped_pairs": 0, "rate_a": 0.03333333333333333, "rate_b": 0.0, "discordant": {"a_wrong_b_right": 1, "a_right_b_wrong": 0}, "reduction_points": 3.33, "reduction_ci95_points": [0.0, 10.0], "
+  H1_tv_5db_E {"a": "open_loop", "b": "closed_loop", "metric": "E", "n_pairs": 59, "dropped_pairs": 1, "rate_a": 0.22033898305084745, "rate_b": 0.0, "discordant": {"a_wrong_b_right": 13, "a_right_b_wrong": 0}, "reduction_points": 22.03, "reduction_ci95_points": [11.86, 32.2
+  control_quiet_E {"a": "open_loop", "b": "closed_loop", "metric": "E", "n_pairs": 30, "dropped_pairs": 0, "rate_a": 0.03333333333333333, "rate_b": 0.0, "discordant": {"a_wrong_b_right": 1, "a_right_b_wrong": 0}, "reduction_points": 3.33, "reduction_ci95_points": [0.0, 10.0], "
+  control_extra_turn_E {"a": "open_loop", "b": "open_loop_extra_turn", "metric": "E", "n_pairs": 177, "dropped_pairs": 3, "rate_a": 0.11299435028248588, "rate_b": 0.13559322033898305, "discordant": {"a_wrong_b_right": 2, "a_right_b_wrong": 6}, "reduction_points": -2.26, "reduction_c
+
+H3: {"latency_median_s": 1.775, "latency_bar_s": 2.0, "latency_verdict": "MET", "cost_inr_mean_high_estimate": 1.9930240000000001, "cost_bar_inr": 9.0, "cost_verdict": "MET", "note": "cost uses the upper estimate (context re-billed each turn); see docs/EVAL_PROTOCOL.md"}
+
+H4: violations escalated 22/54 (40.7%), false escalations 0/126 (0.0%), verdict NOT MET
+   below_rate: 8/18
+   moisture: 6/18
+   scale: 8/18
+
+confirmation speed: {"closed_loop_confirmation_time_s": {"n": 63, "median": 29.294, "p90": 34.863, "mean": 30.535, "min": 22.471, "max": 65.898}, "closed_loop_total_confirmation_time_s": {"n": 63, "median": 29.465, "p90": 37.412, "mean": 32.179, "min": 22.471, "max": 75.263}, "caveat": "With simulated speakers this includes the simulated reaction delay; real timing needs human sessions."}
+
+number words review: {'hi': None, 'pa': None} | Number words. Hindi: not checked by a native speaker; Punjabi: not checked by a native speaker.
+
+EVIDENCE claims:
+  accuracy: [NOT REPORTABLE] Hindi results are not reportable until the words have been checked. Punjabi results are not reportable until the words have been checked.
+  approvals: [NO RESULT YET] No complete approval-trial counts are available yet.
+  speed: [NO RESULT YET] Descriptive timing only; no accuracy judgment is made. Simulated: median 29.294 s, p90 34.863 s, maximum 65.898 s, n=63. Human: n/a.
+  warnings: ['Hindi results are not reportable until the words have been checked.', 'Punjabi results are not reportable until the words have been checked.']

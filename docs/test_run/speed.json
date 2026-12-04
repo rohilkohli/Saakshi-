@@ -1,0 +1,88 @@
+{
+  "sim": {
+    "provided": true,
+    "protocol": "closed_loop",
+    "confirmation_time_s": {
+      "n": 63,
+      "median": 29.294,
+      "p90": 34.863,
+      "max": 65.898,
+      "note": null
+    },
+    "total_confirmation_time_s": {
+      "n": 63,
+      "median": 29.465,
+      "p90": 37.412,
+      "max": 75.263,
+      "note": null
+    },
+    "first_confirm_after_readback_s": null,
+    "second_confirm_gap_s": null,
+    "confirmation_time_by_method": null
+  },
+  "human": {
+    "provided": false,
+    "confirmation_time_s": {
+      "n": 0,
+      "median": null,
+      "p90": null,
+      "max": null,
+      "note": null
+    },
+    "total_confirmation_time_s": {
+      "n": 0,
+      "median": null,
+      "p90": null,
+      "max": null,
+      "note": null
+    },
+    "first_confirm_after_readback_s": {
+      "n": 0,
+      "median": null,
+      "p90": null,
+      "max": null,
+      "note": null
+    },
+    "second_confirm_gap_s": {
+      "n": 0,
+      "median": null,
+      "p90": null,
+      "max": null,
+      "note": null
+    },
+    "confirmation_time_by_method": {
+      "voice+voice": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "max": null,
+        "note": null
+      },
+      "tap+tap": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "max": null,
+        "note": null
+      },
+      "mixed": {
+        "n": 0,
+        "median": null,
+        "p90": null,
+        "max": null,
+        "note": null
+      }
+    }
+  },
+  "typed": {
+    "provided": false,
+    "seconds": {
+      "n": 0,
+      "median": null,
+      "p90": null,
+      "max": null,
+      "note": null
+    }
+  },
+  "caveat": "**Confirmation time** is read-back start to second confirmation, per final version; `total` adds earlier rounds. With simulated speakers it includes the simulated reaction delay and the agent's talking time, so it measures the system's turn-taking cost, not how fast real people confirm. For real timing run **5 to 10 volunteer sessions** (synthetic data, spoken script, consent, no recording kept) and report the distribution next to the simulated one."
+}
