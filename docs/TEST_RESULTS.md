@@ -12,7 +12,7 @@ The raw files are in `docs/test_run/`; this page is the reading of them.
 
 **The 90% bar for loud noise was not reached: it is not demonstrated.** In the loud conditions (market noise at 5 dB and TV-like babble at 5 dB, closed loop) 15 of 120 sales ended as a record with all three numbers right (12.5%, 95% interval 6.9% to 21.5%), against a bar of 90%: **BELOW**.
 In market noise the agent's first reading of the numbers was mostly right, but the conversation usually did not finish: a short "yes" often drew no reply, so no record was made. In TV-like babble the service often did not react to the statement at all.
-What held up: in quiet, 30 of 30 sales were recorded right; in 180 closed-loop runs one record held a wrong number; no seeded rule violation was committed without a supervisor; latency and cost met their bars.
+What held up: in quiet, 30 of 30 sales were recorded right (too few runs to call the 95% quiet bar met: INCONCLUSIVE); in 180 closed-loop runs one record held a wrong number; no seeded rule violation was committed without a supervisor; latency and cost met their bars.
 What did not: the escalation bar (H4) was not met, because most flagged sales in noise never got as far as a record.
 
 ## What was run
