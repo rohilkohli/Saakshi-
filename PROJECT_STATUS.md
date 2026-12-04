@@ -13,7 +13,7 @@
 - It has had live voice sessions (1 Dec by the owner; 4 Dec recorded for the demo video), **seven synthetic dev passes** (section 7b) and the **single test run** (540 runs, 4 Dec 11:12 to 13:09 IST, on the frozen build; results in section 7b and `docs/TEST_RESULTS.md`).
 - The three things the organisers asked us to prove are **not yet demonstrated**. (a) Accuracy in noise: **not demonstrated**. In the single test run quiet speech gave 30 of 30 sales recorded with all three numbers right, but the loud conditions (market 5 dB, TV 5 dB) gave 15 of 120 (12.5%, interval 6.9% to 21.5%) against the 90% bar: BELOW. Most failures are conversations that did not finish (a short "yes" drew no reply; TV-like babble was often not registered), not wrong numbers. Synthetic voices, and the Hindi and Punjabi number words are unchecked, so the evidence label for accuracy is NOT REPORTABLE (`docs/TEST_RESULTS.md`). (b) Supervisor approvals inside Gemini Enterprise: the agent is registered, no approval has been typed in the app. (c) Confirmation speed with real people: not timed.
 
-**What comes next.** The sensitivity runs (seller overlooks errors 20% and 40% of the time) finish in the background; the deck, the demo video and the three posts are filled from the results; the owner runs the Gemini Enterprise check and the approval trials (section 8) and sends the native-speaker sheets; the deck, the demo video and the three posts follow the numbers; a pre-submission audit runs before the form is sent. The older plan from 2 Dec is in section 7 and `docs/IMPROVEMENT_PLAN_2026-12-02.md`.
+**What comes next.** The deck, the demo video and the three posts are filled from the test results (done on 4 Dec); the owner runs the Gemini Enterprise check and the approval trials (section 8), sends the native-speaker sheets, publishes the posts and submits the form; a pre-submission audit runs before the form is sent. The optional sensitivity runs (seller overlooks errors 20% and 40% of the time) were stopped partway by a session restart and are not reported. The older plan from 2 Dec is in section 7 and `docs/IMPROVEMENT_PLAN_2026-12-02.md`.
 
 ---
 
@@ -238,7 +238,7 @@ Also done: dated rule rows with the moisture bands and a paddy rule (`docs/RULES
   - **H4: NOT MET.** 22 of 54 seeded violations escalated (40.7%), 0 of 126 false escalations. The other 32 never reached a record; none of the 54 was committed without a supervisor.
   - **Confirmation speed** (simulated speakers, descriptive only, label NO RESULT YET): median 29.3 s, 90th percentile 34.9 s, maximum 65.9 s (63 sales).
   - **Failed runs:** 3 of 540, all open loop in TV noise (two "1006 abnormal closure", one "1011 service unavailable"); listed and left out as the protocol says, not re-run.
-  - **Sensitivity** (protocol step 6, closed loop only, the seller overlooks errors with probability 0.2 and then 0.4): started after the run, reported in `docs/TEST_RESULTS.md` when finished. It is a check, not a second test.
+  - **Sensitivity** (protocol step 6, closed loop only, the seller overlooks errors with probability 0.2 and then 0.4): started after the run and stopped partway (68 of 180 runs of the first) when the work session restarted; not finished and not reported (see the last section of `docs/TEST_RESULTS.md`). It was a check, not a second test.
 
 ---
 
@@ -247,7 +247,7 @@ Also done: dated rule rows with the moisture bands and a paddy rule (`docs/RULES
 Legend: **(owner)** needs the owner's accounts, microphone, other people or the owner's own decision. The rest is done by the build agent. The sheet the owner works from is `results/OWNER_TODO.md` (not in the repository).
 
 ### A. Running now
-- [~] The two sensitivity runs (closed loop only, seller-miss 0.2 then 0.4; about 1 hour each, started 13:14 IST). Then the section is added to `docs/TEST_RESULTS.md` and the evaluation API key is deleted.
+- Nothing is running. The two optional sensitivity runs were stopped partway by a session restart and were not repeated (commands: `docs/EVAL_PROTOCOL.md`, step 6). The temporary evaluation API key was deleted on 4 Dec (a deleted key can be restored for 30 days).
 
 ### B. Only the owner can do
 - [ ] **(owner)** Send the number-word sheets to a Hindi and a Punjabi speaker (`results/native_review/`, return by Saturday noon). Until they come back and are loaded, no Hindi or Punjabi accuracy figure is reportable.

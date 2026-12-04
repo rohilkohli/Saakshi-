@@ -114,4 +114,6 @@ The audio of every run (`results/test_audio`, about 870 MB) is kept outside the 
 
 ## Sensitivity runs
 
-Protocol step 6 (closed loop only, same audio, the seller overlooks a wrong read-back with probability 0.2 and then 0.4) was started after the run above and is reported in a section added below when it has finished. It is a check on how much H1 and H2 depend on the seller noticing errors, not a second test.
+Protocol step 6 (closed loop only, same audio, the seller overlooks a wrong read-back with probability 0.2 and then 0.4) was started after the run above. It was stopped partway through the first of the two runs (68 of 180 runs written, the last one an error from a lost connection) when the work session restarted, and it was not repeated. Nothing is reported from it and nothing in this document depends on it.
+
+What this leaves open: the simulated seller in the main run never overlooks an error, and a real seller sometimes will. The read-back protects only as far as the seller notices a wrong number, so the H1 result (wrong numbers in committed records fell from 20 of 179 sales to 1) is a result for an attentive seller. The check that would show how quickly that protection falls as attention falls was not finished. The commands are in `docs/EVAL_PROTOCOL.md`, step 6.
