@@ -7,6 +7,7 @@ supervisor panel use the REST API; approving or denying needs the shared key in 
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import hmac
 import json
 import logging
@@ -493,6 +494,7 @@ class AppState:
     session_factory: Optional[Callable[[ToolDispatcher, LiveSettings], Any]]
     audit_path: Optional[str]
     voice_active: bool = False
+    live_session: Optional[LiveAgentSession] = None  # the open voice session, so a tap on the screen can tell the model
     sessions: list[dict[str, Any]] = field(default_factory=list)
     demo_task: Optional[asyncio.Task] = None
     limits: VoiceLimits = field(default_factory=VoiceLimits)
@@ -830,8 +832,15 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
     @app.post("/api/sales/{sale_id}/confirm", dependencies=[Depends(require_access)])
     async def api_confirm(sale_id: str, body: ConfirmBody):
         """Tap-to-confirm fallback for heavy noise: the same gate as a spoken yes, recorded with method 'tap'."""
-        return reply(st.engine.record_confirmation(sale_id, party=body.party, decision=body.decision, version=body.version,
-                                                   method="tap", evidence="tap", actor="ui"))
+        res = st.engine.record_confirmation(sale_id, party=body.party, decision=body.decision, version=body.version,
+                                            method="tap", evidence="tap", actor="ui")
+        live = st.live_session
+        if live is not None and res.ok:
+            try:  # the agent heard nothing of this: tell it, silently, what the record now says
+                await live.notify_state_change(f"{body.party} {body.decision}ed by tap on the screen")
+            except Exception:  # noqa: BLE001 - the tap is already recorded; the note is a courtesy
+                log.warning("could not tell the voice session about the tap", exc_info=True)
+        return reply(res)
 
     @app.post("/api/sales/{sale_id}/undo", dependencies=[Depends(require_access)])
     async def api_undo(sale_id: str, body: ReasonBody = ReasonBody()):
@@ -1029,7 +1038,8 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
                                     "for the scripted stand-in, or use the scripted demo buttons."})
                 return
             try:
-                session = LiveAgentSession(st.dispatcher, st.live, session_factory=factory, clock=time.time,  # epoch seconds: the browser shows event times
+                live_settings = dataclasses.replace(st.live, stall_nudge_s=0.0) if st.fake_live else st.live  # the scripted stand-in cannot be nudged
+                session = LiveAgentSession(st.dispatcher, live_settings, session_factory=factory, clock=time.time,  # epoch seconds: the browser shows event times
                                            greet=bool(data.get("greet", st.live.greet)) and not st.fake_live)
                 await session.start()
             except (ConnectError, Exception) as exc:  # noqa: BLE001
@@ -1038,6 +1048,7 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
                 session = None
                 return
             st.voice_active = True
+            st.live_session = session
             started_at = time.time()
             mic = data.get("mic") if isinstance(data.get("mic"), dict) else {}
             mic_text = ",".join(f"{k}={'on' if bool(mic.get(k)) else 'off'}" for k in ("aec", "ns", "agc") if k in mic) or "not reported"
@@ -1078,6 +1089,7 @@ def create_app(*, settings: Optional[Settings] = None, protocol: str = "closed_l
                     except Exception:  # noqa: BLE001
                         pump.cancel()
                 st.voice_active = False
+                st.live_session = None
 
         try:
             while True:

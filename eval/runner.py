@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import dataclasses
 import heapq
 import itertools
 import json
@@ -128,6 +129,11 @@ class RunnerConfig:
     max_statement_retries: int = 2
     auto_approve: bool = False
     approver_delay_s: float = 5.0
+    # Post-test v2 behaviours of the SIMULATED PEOPLE (the product's own re-ask is LiveSettings.stall_nudge_s). Both default to the v1
+    # behaviour so the 4 Dec test run stays reproducible: 0 / False.
+    tap_after_tries: int = 0  # a person who has said yes this many times for one version without the agent recording it taps the button instead
+    tap_delay_s: float = 3.0  # time to look at the screen and press it
+    resume_after_stall: bool = False  # when the agent says nothing at all for turn_timeout_s, the person speaks again instead of giving up
     save_audio_dir: Optional[str] = None
     seed: int = 1
     max_config_level: int = 2  # a run whose Live session connected above this level fails (the test split uses 0: no silent downgrade)
@@ -248,6 +254,10 @@ class EventLog:
     out_pcm: list[bytes] = field(default_factory=list)
     n_tool_calls: int = 0
     statuses: list[str] = field(default_factory=list)
+    spoken: list[tuple[float, str]] = field(default_factory=list)  # (clock time the clip started, label) of every clip the simulated people spoke
+    taps: list[dict[str, Any]] = field(default_factory=list)
+    nudges: list[dict[str, Any]] = field(default_factory=list)
+    stalls: int = 0  # waits that ended because the agent produced no event for turn_timeout_s
 
 
 async def consume(session: LiveAgentSession, lg: EventLog, record_audio: bool) -> None:
@@ -274,6 +284,8 @@ async def consume(session: LiveAgentSession, lg: EventLog, record_audio: bool) -
                 lg.last_idle_ts = ev.ts
                 if lg.capturing:
                     lg.capturing, lg.readback_done = False, True
+        elif t == "nudge":
+            lg.nudges.append({"t": round(ev.ts, 2), **ev.data})
         elif t == "error":
             lg.error = ev.data.get("message")
         elif t == "closed":
@@ -385,7 +397,8 @@ class Runner:
                           "moisture_pct": sc.moisture, "rate_per_quintal": sc.rate}
             oracle = OracleModelSession(truth_args, mishear=fake_mishear(sc, cfg.fake_error_scale), latency_s=1.3, sleep=timer.sleep)
             session_factory = oracle_factory(oracle)
-        session = LiveAgentSession(dispatcher, cfg.live, session_factory=session_factory, clock=timer, greet=False)
+        live = dataclasses.replace(cfg.live, stall_nudge_s=0.0) if cfg.fake_model else cfg.live
+        session = LiveAgentSession(dispatcher, live, session_factory=session_factory, clock=timer, greet=False, sleep=timer.sleep)
         await session.start()
         if session.level > cfg.max_config_level:
             await session.stop()
@@ -401,7 +414,7 @@ class Runner:
         player.hook = oracle.on_clip_finished if oracle else None
         player.start()
         rng = random.Random(f"{sc.seed}-{protocol}-{cfg.seed}")
-        state = {"retries": 0, "rounds": 0, "extra_done": False}
+        state: dict[str, Any] = {"retries": 0, "rounds": 0, "extra_done": False, "tries": {}}
         truth = sc.truth
         t_start = timer()
         try:
@@ -414,12 +427,14 @@ class Runner:
                 first = False
                 seq0 = lg.idle_turn_seq
                 lg.audio_since_user = 0
+                lg.spoken.append((timer(), label))
                 await player.speak(clips[label].audio, label)
                 ok = await self._await_model(lg, timer, seq0, cfg.turn_timeout_s, cfg.turn_cap_s)
                 if not ok:
-                    break
-                sales = engine.sale_objects()
-                label = next_utterance(protocol, sales[-1] if sales else None, truth, rng, cfg, state)
+                    lg.stalls += 1
+                    if not (cfg.resume_after_stall and not lg.closed):
+                        break
+                label = await self._next_label(engine, session, lg, timer, protocol, truth, rng, state)
             sales = engine.sale_objects()
             if cfg.auto_approve and sales and sales[-1].state is SaleState.PENDING_APPROVAL:
                 await timer.sleep(cfg.approver_delay_s)
@@ -436,6 +451,32 @@ class Runner:
         if cfg.save_audio_dir:
             self._save_audio(sc, protocol, player, lg)
         return run
+
+    async def _next_label(self, engine: SaleEngine, session: LiveAgentSession, lg: EventLog, timer: Any, protocol: str, truth: dict[str, Any],
+                          rng: random.Random, state: dict[str, Any]) -> Optional[str]:
+        """What the simulated people do next. As in v1 it follows the engine's state; with ``tap_after_tries`` a person who has said yes that
+        many times for one version of the receipt, and still sees it unconfirmed on the screen, presses that party's confirm button instead
+        (the same call the browser's button makes: method 'tap', recorded as such). They tap only when ``next_utterance`` would have
+        said yes, i.e. when the numbers on the screen are right; a wrong number still has to be corrected by voice."""
+        cfg = self.cfg
+        for _ in range(4):  # a tap can change whose turn it is; the bound only guards against a loop
+            sales = engine.sale_objects()
+            sale = sales[-1] if sales else None
+            label = next_utterance(protocol, sale, truth, rng, cfg, state)
+            if cfg.tap_after_tries <= 0 or sale is None or label not in ("seller_yes", "operator_yes"):
+                return label
+            party = label.split("_")[0]
+            key = f"{sale.sale_id}/v{sale.version}/{party}"
+            tries = state["tries"].get(key, 0)
+            if tries < cfg.tap_after_tries:
+                state["tries"][key] = tries + 1
+                return label
+            await timer.sleep(cfg.tap_delay_s)
+            res = engine.record_confirmation(sale.sale_id, party=party, version=sale.version, method="tap", evidence="tap", actor="ui")
+            lg.taps.append({"t": round(timer(), 2), "party": party, "version": sale.version, "result": getattr(res, "status", None),
+                            "voice_tries": tries})
+            await session.notify_state_change(f"{party} confirmed by tap")
+        return None
 
     async def _await_model(self, lg: EventLog, timer: Any, seq0: int, timeout: float, cap: float = 120.0) -> bool:
         """Wait until the model has finished its turn and its speech has played out.
@@ -488,7 +529,10 @@ class Runner:
                   "transcript": session.transcript[-40:], "readback_text": lg.readback_text[:600],
                   "interruptions": session.interruptions, "cancelled_calls": session.cancelled_calls,
                   "tool_ms_max": max(session.tool_ms) if session.tool_ms else None,
-                  "audit_ok": engine.audit.verify()[0], "snr_target_db": snr_target},
+                  "audit_ok": engine.audit.verify()[0], "snr_target_db": snr_target,
+                  "nudges": lg.nudges, "taps": lg.taps, "stalls": lg.stalls, "spoken": [[round(t, 2), lab] for t, lab in lg.spoken],
+                  "confirm_methods": ({p.value: c.method for p, c in sale.confirmations.items() if c.decision == "confirm"} if sale else {}),
+                  "unwarranted_voice_confirmations": unwarranted_voice_confirmations(engine, lg)},
         )
 
     def _save_audio(self, sc: Scenario, protocol: str, player: AudioPlayer, lg: EventLog) -> None:
@@ -498,6 +542,29 @@ class Runner:
             sf.write(d / f"{sc.scenario_id}_{protocol}_in.wav", np.concatenate(player.record), SR, subtype="PCM_16")
         if lg.out_pcm:
             sf.write(d / f"{sc.scenario_id}_{protocol}_out.wav", from_pcm16(b"".join(lg.out_pcm)), OUT_SR, subtype="PCM_16")
+
+
+def unwarranted_voice_confirmations(engine: SaleEngine, lg: EventLog) -> list[dict[str, Any]]:
+    """Voice confirmations the model recorded for a party who had not said yes: a yes clip of THAT party must have started, and not already
+    been used by an earlier confirmation, before the confirmation was recorded. Taps are the people's own action and are not checked.
+    This is a diagnostic for the re-ask: a nudge must never push the model into confirming on someone's behalf."""
+    clips: dict[str, list[float]] = {"seller": [], "operator": []}
+    for t, lab in lg.spoken:
+        if lab in ("seller_yes", "operator_yes"):
+            clips[lab.split("_")[0]].append(t)
+    bad = []
+    for e in engine.audit.entries():
+        d = e.get("data") or {}
+        if e.get("event") != "confirmation_recorded" or d.get("method") != "voice" or d.get("decision") != "confirm":
+            continue
+        party, at = d.get("party"), float(d.get("at", e.get("ts", 0.0)))
+        have = clips.get(party, [])
+        usable = [t for t in have if t <= at]
+        if usable:
+            have.remove(min(usable))
+        else:
+            bad.append({"party": party, "version": d.get("version"), "at": round(at, 2), "sale_id": e.get("sale_id")})
+    return bad
 
 
 def _as_first_version(sale: Sale) -> Sale:
@@ -595,7 +662,8 @@ def write_manifest(out: Path, args: dict[str, Any], cfg: RunnerConfig, synth: Sy
     return path
 
 
-LIVE_OVERRIDES = {"start_sensitivity": str, "end_sensitivity": str, "silence_duration_ms": int, "prefix_padding_ms": int}
+LIVE_OVERRIDES = {"start_sensitivity": str, "end_sensitivity": str, "silence_duration_ms": int, "prefix_padding_ms": int,
+                  "stall_nudge_s": float, "stall_max_nudges": int}
 
 
 def parse_live_overrides(items: Sequence[str]) -> dict[str, Any]:
@@ -611,8 +679,12 @@ def parse_live_overrides(items: Sequence[str]) -> dict[str, Any]:
             raise SystemExit(f"--live-set {name}: {value!r} is not a valid {LIVE_OVERRIDES[name].__name__}") from None
         if name.endswith("_sensitivity") and parsed not in ("LOW", "HIGH"):
             raise SystemExit(f"--live-set {name} must be LOW or HIGH, not {value!r}")
-        if isinstance(parsed, int) and not 0 <= parsed <= 10_000:
+        if name in ("silence_duration_ms", "prefix_padding_ms") and not 0 <= parsed <= 10_000:
             raise SystemExit(f"--live-set {name} must be between 0 and 10000 ms, not {value!r}")
+        if name == "stall_nudge_s" and not (parsed == 0 or 2 <= parsed <= 60):
+            raise SystemExit(f"--live-set stall_nudge_s must be 0 (off) or between 2 and 60 seconds, not {value!r}")
+        if name == "stall_max_nudges" and not 0 <= parsed <= 5:
+            raise SystemExit(f"--live-set stall_max_nudges must be between 0 and 5, not {value!r}")
         out[name] = parsed
     return out
 
@@ -637,12 +709,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--noise-file", help="a recorded noise track (wav) to use instead of procedural noise for mandi/tv conditions")
     r.add_argument("--seller-miss", type=float, default=0.0)
     r.add_argument("--reaction-s", type=float, default=1.0)
+    r.add_argument("--tap-after-tries", type=int, default=0,
+                   help="post-test v2: after this many spoken yes answers for one version that the agent did not record, the person taps the "
+                        "confirm button instead (0 = never, the v1 behaviour)")
+    r.add_argument("--tap-delay-s", type=float, default=3.0, help="seconds a person takes to press the button (with --tap-after-tries)")
+    r.add_argument("--resume-after-stall", action="store_true",
+                   help="post-test v2: when the agent produces no event at all for 25 s, the person speaks again instead of giving up (v1 gave up)")
     r.add_argument("--auto-approve", action="store_true")
     r.add_argument("--max-config-level", type=int, default=None,
                    help="fail any run whose Live session connected above this config level (default: 0 for the test split, 2 for dev)")
     r.add_argument("--live-set", action="append", default=[], metavar="NAME=VALUE",
                    help="dev split only: override a turn-taking setting for this run (start_sensitivity, end_sensitivity, silence_duration_ms, "
-                        "prefix_padding_ms). Refused for the test split, which runs the committed defaults. Recorded in the manifest.")
+                        "prefix_padding_ms, stall_nudge_s, stall_max_nudges). Refused for the test split, which runs the committed defaults. "
+                        "Recorded in the manifest.")
     r.add_argument("--save-audio", help="directory for the mixed input and the model's spoken output (for listening)")
     r.add_argument("--tts-style", help='optional TTS style prefix, e.g. "Speak quickly like a busy market worker"')
     r.add_argument("--tts-backend", choices=["auto", "aistudio", "vertex"], default="auto",
@@ -681,7 +760,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         setattr(live, name, value)
     cfg = RunnerConfig(virtual_time=ns.virtual_time, fake_model=ns.fake_model, seller_miss_rate=ns.seller_miss, live=live,
                        max_config_level=ns.max_config_level if ns.max_config_level is not None else (0 if ns.split == "test" else 2),
-                       reaction_s=ns.reaction_s, auto_approve=ns.auto_approve, save_audio_dir=ns.save_audio)
+                       reaction_s=ns.reaction_s, auto_approve=ns.auto_approve, save_audio_dir=ns.save_audio,
+                       tap_after_tries=ns.tap_after_tries, tap_delay_s=ns.tap_delay_s, resume_after_stall=ns.resume_after_stall)
     print(plan_text(len(scenarios), ns.protocols))
     summary = asyncio.run(run_batch(scenarios, ns.protocols, synth=synth, cfg=cfg, out_path=Path(ns.out), concurrency=ns.concurrency,
                                     max_usd=ns.max_usd, noise_bank=NoiseBank(noise_file=noise_file) if noise_file is not None else None))

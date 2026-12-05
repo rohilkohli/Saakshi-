@@ -17,12 +17,13 @@ import os
 import time
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
-from typing import Any, AsyncIterator, Callable, Optional
+from typing import Any, AsyncIterator, Awaitable, Callable, Optional
 
 from google import genai
 from google.genai import types
 
 from .costs import CostMeter
+from .models import SaleState
 from .prompts import CUSTOM_VOCABULARY, LANGUAGE_HINTS, OPENING_LINE, build_system_instruction
 from .tools import ToolDispatcher
 
@@ -59,6 +60,12 @@ class LiveSettings:
     # history and a confirmed bug there pollutes transcripts, so the route is a setting until a live test settles it:
     #   client_content (as first built) | realtime_text (greeting only; state notes are not sent, the model can call get_receipt_status) | off
     midsession_text: str = "client_content"
+    # Re-ask (added after the single test run, 5 Dec 2026; see docs/EVAL_PROTOCOL.md, "Post-test v2"). When people in the room have said nothing, or
+    # the agent has not answered what they said, for this many seconds while the sale still waits for someone, the bridge asks the model to ask
+    # again. At most `stall_max_nudges` times per waiting state, and 0 turns it off. A nudge never confirms anything: the model is told that
+    # silence, noise and another person's voice are not a yes.
+    stall_nudge_s: float = 8.0
+    stall_max_nudges: int = 2
 
     @staticmethod
     def from_env() -> "LiveSettings":
@@ -74,6 +81,8 @@ class LiveSettings:
             compression_trigger_tokens=int(e("SAAKSHI_COMPRESSION_TRIGGER", "6000")),
             compression_target_tokens=int(e("SAAKSHI_COMPRESSION_TARGET", "3000")),
             midsession_text=midsession_mode(e("SAAKSHI_MIDSESSION_TEXT", "client_content")),
+            stall_nudge_s=float(e("SAAKSHI_STALL_NUDGE_S", "8")),
+            stall_max_nudges=int(e("SAAKSHI_STALL_MAX_NUDGES", "2")),
         )
         if "SAAKSHI_LANGUAGE_HINTS" in os.environ:
             ls.language_hints = [x for x in e("SAAKSHI_LANGUAGE_HINTS", "").split(",") if x] or None
@@ -203,7 +212,8 @@ class ConnectError(RuntimeError):
 class LiveAgentSession:
     def __init__(self, dispatcher: ToolDispatcher, settings: Optional[LiveSettings] = None, *,
                  session_factory: Optional[SessionFactory] = None, clock: Callable[[], float] = time.monotonic,
-                 greet: Optional[bool] = None, on_event: Optional[Callable[[BridgeEvent], None]] = None) -> None:
+                 greet: Optional[bool] = None, on_event: Optional[Callable[[BridgeEvent], None]] = None,
+                 sleep: Optional[Callable[[float], Awaitable[None]]] = None) -> None:
         self.dispatcher = dispatcher
         self.engine = dispatcher.engine
         self.settings = settings or LiveSettings()
@@ -223,6 +233,18 @@ class LiveAgentSession:
         self._reconnect_after_turn = False
         self._tools_this_turn = False
         self._speech_end_ts: Optional[float] = None
+        self._sleep = sleep or asyncio.sleep
+        # Stall tracking for the re-ask (see check_stall). All times are on self._clock.
+        self._watch_task: Optional[asyncio.Task] = None
+        self._idle_since: Optional[float] = None  # the model's turn is over and its speech has finished playing
+        self._play_end = 0.0  # when the speech the model has sent so far finishes playing (estimated from the byte count)
+        self._model_activity_ts = 0.0  # the last time the model did anything: audio, tool call, transcript
+        self._heard_ts = 0.0  # the last time a person was heard (a transcript) or reported to have stopped speaking
+        self._unanswered_ts: Optional[float] = None  # a person stopped speaking and the model has not reacted since
+        self._nudge_sig: Optional[tuple] = None
+        self._nudge_count = 0
+        self._last_nudge_ts: Optional[float] = None
+        self.nudges: list[dict[str, Any]] = []
         self.level = -1
         self.dropped: list[str] = []  # what the connected config level left out (empty at level 0)
         self.sdk_version = sdk_version()
@@ -284,6 +306,8 @@ class LiveAgentSession:
         self._emit("setup", config_level=self.level, dropped=list(self.dropped), errors=list(self.connect_errors), model=self.settings.model,
                    protocol=self.engine.protocol.value, sdk_version=self.sdk_version)
         self._task = asyncio.create_task(self._receive_loop(), name="saakshi-live-receive")
+        if self.settings.stall_nudge_s > 0 and self.settings.stall_max_nudges > 0 and self.settings.midsession_text != "off":
+            self._watch_task = asyncio.create_task(self._watch_stalls(), name="saakshi-live-stall-watch")
         if self._greet:
             await self._greeting(OPENING_LINE[self.engine.protocol])
         return self
@@ -308,6 +332,12 @@ class LiveAgentSession:
 
     async def stop(self) -> None:
         self._closing = True
+        if self._watch_task:
+            self._watch_task.cancel()
+            try:
+                await self._watch_task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
         if self._task:
             self._task.cancel()
             try:
@@ -354,6 +384,8 @@ class LiveAgentSession:
     def mark_user_speech_end(self, ts: Optional[float] = None) -> None:
         """The caller (browser VAD or the eval runner) says the user stopped speaking; the next model audio ends a turn latency."""
         self._speech_end_ts = self._clock() if ts is None else ts
+        self._heard_ts = max(self._heard_ts, self._speech_end_ts)
+        self._unanswered_ts = self._speech_end_ts
 
     # ------------------------------------------------------------------ receiving
     async def _receive_loop(self) -> None:
@@ -424,16 +456,19 @@ class LiveAgentSession:
         if getattr(sc, "interrupted", False):
             self.interruptions += 1
             self._speech_end_ts = None
+            self._note_model_activity()
             self._emit("interrupted")
             if self._tools_this_turn:
                 await self._push_state_note("interrupted after a tool call")
         it = getattr(sc, "input_transcription", None)
         if it is not None and getattr(it, "text", None):
+            self._heard_ts = max(self._heard_ts, self._clock())
             self._add_transcript("input", it.text)
             self._emit("input_transcript", text=it.text, finished=bool(getattr(it, "finished", False)),
                        speaker=getattr(it, "speaker_label", None), language=getattr(it, "language_code", None))
         ot = getattr(sc, "output_transcription", None)
         if ot is not None and getattr(ot, "text", None):
+            self._note_model_activity()
             self._add_transcript("output", ot.text)
             self._emit("output_transcript", text=ot.text, finished=bool(getattr(ot, "finished", False)))
         mt = getattr(sc, "model_turn", None)
@@ -447,6 +482,9 @@ class LiveAgentSession:
             self.cost.end_turn()
             self._tools_this_turn = False
             status = getattr(getattr(sc, "interaction_status", None), "name", None)
+            self._note_model_activity()
+            if status in (None, "IDLE", "INTERACTION_STATUS_UNSPECIFIED"):
+                self._idle_since = max(self._clock(), self._play_end)  # quiet once its speech has played out
             self._emit("turn_complete", interaction_status=status)
             if self._reconnect_after_turn:
                 self._reconnect_after_turn = False
@@ -455,6 +493,8 @@ class LiveAgentSession:
 
     def _on_audio(self, pcm: bytes) -> None:
         self.cost.add_output(len(pcm) / OUT_BYTES_PER_S)
+        self._note_model_activity()
+        self._play_end = max(self._play_end, self._clock()) + len(pcm) / OUT_BYTES_PER_S
         if self._speech_end_ts is not None:
             lat = max(0.0, self._clock() - self._speech_end_ts)
             self._speech_end_ts = None
@@ -470,6 +510,7 @@ class LiveAgentSession:
 
     async def _on_tool_call(self, tc: Any) -> None:
         self._tools_this_turn = True
+        self._note_model_activity()
         responses = []
         for fc in tc.function_calls:
             args = dict(fc.args or {})
@@ -494,6 +535,115 @@ class LiveAgentSession:
             except Exception as exc:  # noqa: BLE001
                 self._emit("error", message=f"state note failed: {exc}")
 
+    # ------------------------------------------------------------------ stalls (the re-ask)
+    def _note_model_activity(self) -> None:
+        """The model did something (spoke, called a tool, was cut off): nobody is waiting for it any more, and it is not idle."""
+        self._model_activity_ts = self._clock()
+        self._unanswered_ts = None
+        self._idle_since = None
+
+    async def notify_state_change(self, why: str) -> None:
+        """Tell the model the sale changed outside the conversation (a tap on the screen). Silent: appended as context, no answer is asked for."""
+        await self._push_state_note(why)
+
+    def _wait_signature(self) -> Optional[tuple]:
+        """What the engine is waiting for a PERSON to say, or None when nobody in the room needs to speak (a supervisor is
+        pending, the sale is finished, or there is nothing to do). Used to count nudges per waiting state."""
+        sales = self.engine.sale_objects()
+        sale = sales[-1] if sales else None
+        if sale is None:
+            return ("no_sale",)
+        if sale.state is SaleState.DRAFT and sale.open_clarify:
+            return ("draft", sale.sale_id, sale.version, tuple(f.code.value for f in sale.open_clarify))
+        if sale.state is SaleState.AWAITING_CONFIRMATION and sale.waiting_for:
+            return ("confirm", sale.sale_id, sale.version, tuple(sale.waiting_for))
+        return None
+
+    async def _watch_stalls(self) -> None:
+        while not self._closing:
+            await self._sleep(0.5)
+            if self._task is not None and self._task.done():
+                return  # the receive loop ended: nobody is listening any more
+            try:
+                await self.check_stall()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - a failed nudge must never end the session
+                self._emit("error", message=f"re-ask failed: {type(exc).__name__}: {str(exc)[:200]}")
+
+    async def check_stall(self) -> Optional[dict[str, Any]]:
+        """Send one re-ask if the conversation is stuck. Returns what was sent, or None.
+
+        Stuck means the sale still waits for a person AND one of: (unanswered) a person finished speaking and the model has done
+        nothing since; (silence) the model finished its turn and nobody has said anything since; (nudge_unanswered) the last
+        nudge drew no reaction. Each needs `stall_nudge_s` seconds. A waiting state gets at most `stall_max_nudges` nudges."""
+        ls = self.settings
+        if ls.stall_nudge_s <= 0 or ls.stall_max_nudges <= 0 or ls.midsession_text == "off" or self._session is None or self._closing:
+            return None
+        now = self._clock()
+        sig = self._wait_signature()
+        if sig is None:
+            self._nudge_sig, self._nudge_count = None, 0
+            return None
+        if sig != self._nudge_sig:
+            self._nudge_sig, self._nudge_count = sig, 0
+        if self._nudge_count >= ls.stall_max_nudges:
+            return None
+        gap = ls.stall_nudge_s
+        kind, waited = "", 0.0
+        if self._unanswered_ts is not None and (self._idle_since is None or self._idle_since <= self._unanswered_ts) \
+                and now - self._unanswered_ts >= gap:
+            kind, waited = "unanswered", now - self._unanswered_ts
+        elif sig[0] != "no_sale" and self._idle_since is not None and self._heard_ts < self._idle_since and now - self._idle_since >= gap:
+            kind, waited = "silence", now - self._idle_since
+        elif self._last_nudge_ts is not None and self._model_activity_ts < self._last_nudge_ts and now - self._last_nudge_ts >= gap:
+            kind, waited = "nudge_unanswered", now - self._last_nudge_ts
+        if not kind:
+            return None
+        text = self._nudge_text(kind, sig, self._nudge_count, waited)
+        if ls.midsession_text == "realtime_text":
+            await self._session.send_realtime_input(text=text)
+        else:
+            await self.send_text(text, interrupt=True)
+        self._nudge_count += 1
+        self._last_nudge_ts = now
+        self._unanswered_ts = None
+        self._idle_since = None
+        self._speech_end_ts = None  # the model's answer to a nudge is not a response time, so it stays out of the latency figures
+        rec = {"at": now, "kind": kind, "stage": sig[0], "waiting_for": list(sig[3]) if sig[0] == "confirm" else [], "n": self._nudge_count,
+               "waited_s": round(waited, 2)}
+        self.nudges.append(rec)
+        self._emit("nudge", **{k: v for k, v in rec.items() if k != "at"})
+        return rec
+
+    @staticmethod
+    def _nudge_text(kind: str, sig: tuple, count: int, waited: float) -> str:
+        """The note sent to the model. It states facts and asks for a short repeat; it never says anyone confirmed anything."""
+        secs = max(1, int(round(waited)))
+        stage = sig[0]
+        who = sig[3][0] if stage == "confirm" else ""
+        if kind == "unanswered":
+            opening = f"[system] About {secs} seconds ago something was said and you did not answer. "
+        else:
+            opening = f"[system] About {secs} seconds have passed with no answer. "
+        if stage == "confirm":
+            body = f"The receipt (version {sig[2]}) is still waiting for the {who} to confirm it. "
+            if kind == "unanswered":
+                body += f"If the {who} clearly said yes, record it. If you could not make out what was said, "
+            else:
+                body += "Do not record anything from silence. "
+            body += (f"ask the {who} again, in one short sentence, to say yes or to say what is wrong"
+                     " (if you have not yet read the receipt aloud, read it now, word for word). Noise, silence or another person's voice is not a yes.")
+            if count >= 1:
+                body += f" Also say that the {who} can tap the '{who.capitalize()} confirms' button on the screen."
+        elif stage == "draft":
+            body = ("A value on the receipt is still waiting to be re-checked. If you understood the answer, correct the receipt with it; "
+                    "otherwise ask your last question again, in one short sentence.")
+        else:
+            body = ("No sale is recorded yet. If a full sale was described, record it now with exactly what was said; otherwise ask, "
+                    "in one short sentence, for the sale again: seller name, weight, moisture and rate. Never guess a number.")
+        return opening + body
+
     # ------------------------------------------------------------------ reporting
     def summary(self) -> dict[str, Any]:
         lat = sorted(self.turn_latencies_s)
@@ -502,6 +652,7 @@ class LiveAgentSession:
             "connect_errors": self.connect_errors, "turn_latencies_s": [round(x, 3) for x in self.turn_latencies_s],
             "median_turn_latency_s": round(lat[len(lat) // 2], 3) if lat else None, "tool_ms_max": round(max(self.tool_ms), 3) if self.tool_ms else None,
             "turns": self.turns, "interruptions": self.interruptions, "cancelled_calls": self.cancelled_calls, "reconnects": self._reconnects,
+            "nudges": [{k: v for k, v in n.items() if k != "at"} for n in self.nudges],
             "cost": self.cost.estimate(), "usage_messages": len(self.usage_log),
         }
 
