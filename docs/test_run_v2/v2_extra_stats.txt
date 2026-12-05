@@ -1,0 +1,38 @@
+v1 closed-loop runs: 180  v2 runs: 180  v2 error runs: [('VT0113', 'tv_5db', 'APIError: 1006 None. abnormal closure [internal]')]
+====================================================================================================
+quiet       runs 30 (with an error: 0)  correct 30/30 = 100.0% (95% CI 88.6% to 100.0%)  correct of the 30 without an error: 30/30 = 100.0% (95% CI 88.6% to 100.0%)
+            records 30  right of records 30/30 = 100.0% (95% CI 88.6% to 100.0%)  voice-only records 30 (right 30)  records with a tap 0 (right 0)
+            correct by voice only 30/30 = 100.0% (95% CI 88.6% to 100.0%)   correct with at least one tap 0/30 = 0.0% (95% CI 0.0% to 11.4%)
+            nudges: total 0, per run 0.00, runs with >=1: 0; stalls total 1; runs with a tap 0; taps total 0
+            taps by party {}
+mandi_10db  runs 30 (with an error: 0)  correct 29/30 = 96.7% (95% CI 83.3% to 99.4%)  correct of the 30 without an error: 29/30 = 96.7% (95% CI 83.3% to 99.4%)
+            records 30  right of records 29/30 = 96.7% (95% CI 83.3% to 99.4%)  voice-only records 28 (right 27)  records with a tap 2 (right 2)
+            correct by voice only 27/30 = 90.0% (95% CI 74.4% to 96.5%)   correct with at least one tap 2/30 = 6.7% (95% CI 1.8% to 21.3%)
+            nudges: total 16, per run 0.53, runs with >=1: 12; stalls total 1; runs with a tap 2; taps total 2
+            taps by party {'operator': 1, 'seller': 1}
+mandi_5db   runs 60 (with an error: 0)  correct 54/60 = 90.0% (95% CI 79.9% to 95.3%)  correct of the 60 without an error: 54/60 = 90.0% (95% CI 79.9% to 95.3%)
+            records 56  right of records 54/56 = 96.4% (95% CI 87.9% to 99.0%)  voice-only records 41 (right 39)  records with a tap 15 (right 15)
+            correct by voice only 39/60 = 65.0% (95% CI 52.4% to 75.8%)   correct with at least one tap 15/60 = 25.0% (95% CI 15.8% to 37.2%)
+            nudges: total 67, per run 1.12, runs with >=1: 40; stalls total 0; runs with a tap 17; taps total 17
+            taps by party {'operator': 10, 'seller': 7}
+tv_5db      runs 60 (with an error: 1)  correct 20/60 = 33.3% (95% CI 22.7% to 45.9%)  correct of the 59 without an error: 20/59 = 33.9% (95% CI 23.1% to 46.6%)
+            records 20  right of records 20/20 = 100.0% (95% CI 83.9% to 100.0%)  voice-only records 1 (right 1)  records with a tap 19 (right 19)
+            correct by voice only 1/60 = 1.7% (95% CI 0.3% to 8.9%)   correct with at least one tap 19/60 = 31.7% (95% CI 21.3% to 44.2%)
+            nudges: total 214, per run 3.57, runs with >=1: 60; stalls total 93; runs with a tap 19; taps total 34
+            taps by party {'operator': 17, 'seller': 17}
+LOUD        runs 120 (with an error: 1)  correct 74/120 = 61.7% (95% CI 52.7% to 69.9%)  correct of the 119 without an error: 74/119 = 62.2% (95% CI 53.2% to 70.4%)
+            records 76  right of records 74/76 = 97.4% (95% CI 90.9% to 99.3%)  voice-only records 42 (right 40)  records with a tap 34 (right 34)
+            correct by voice only 40/120 = 33.3% (95% CI 25.5% to 42.2%)   correct with at least one tap 34/120 = 28.3% (95% CI 21.0% to 37.0%)
+            nudges: total 281, per run 2.34, runs with >=1: 100; stalls total 93; runs with a tap 36; taps total 51
+            taps by party {'operator': 27, 'seller': 24}
+====================================================================================================
+H4: seeded-violation runs 54: escalated 41, committed WITHOUT a supervisor 0, never became a record 13 (Counter({'no_sale': 9, 'awaiting_confirmation': 3, 'cancelled': 1}))
+   of the records that exist among violations: 41 all escalated
+   false escalations: 0 of 126 ordinary runs (an ordinary sale waiting for a supervisor)
+   escalated by violation type: {'below_rate': 11, 'moisture': 14, 'scale': 16}  of  {'below_rate': 18, 'moisture': 18, 'scale': 18}
+median turn latency (all turns) 1.83 s over 370 turns; mean upper cost per run US$0.0454; lower US$0.0169
+session seconds: median 68.49
+unwarranted voice confirmations: 4 of 180 runs; with a nudge before them: 0
+records with a wrong number: 3 of 180 runs, of 136 records (3/136 = 2.2% (95% CI 0.8% to 6.3%))
+====================================================================================================
+v1 closed loop: records 63  wrong 1   1/63 = 1.6% (95% CI 0.3% to 8.5%)

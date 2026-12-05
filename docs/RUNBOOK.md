@@ -35,6 +35,8 @@ Settings (all environment variables; the defaults are what runs if you set nothi
 | `SAAKSHI_MAX_SESSION_S` | 900 | longest voice session |
 | `SAAKSHI_INACTIVITY_S` | 90 | end a voice session after this long without speech |
 | `SAAKSHI_END_AFTER_SALE_S` | 0 (off) | end the voice session this many seconds after a sale finishes (one session per sale) |
+| `SAAKSHI_STALL_NUDGE_S` | 8 | seconds of silence, while a sale waits for a person, before the model is asked to ask again (0 = never). Uses the same mid-session text route as the greeting, so `SAAKSHI_MIDSESSION_TEXT=off` also turns it off |
+| `SAAKSHI_STALL_MAX_NUDGES` | 2 | at most this many re-asks for one waiting state (the second one mentions the confirm button) |
 | `SAAKSHI_DAILY_VOICE_MINUTES` | 120 | daily cap, counted per UTC day |
 | `SAAKSHI_CONFIG` | none | JSON rule overrides (see `saakshi/config.py`, `docs/RULES.md`) |
 | `SAAKSHI_RULES_DATE` | pinned to 1 Dec 2026 | pick the rule rows in force on this date, for example `2027-04-01` |
@@ -75,9 +77,9 @@ gcloud run deploy saakshi --source . --region $REGION --service-account $SA --al
 gcloud secrets versions access latest --secret=saakshi-access-code        # the code people type on the page
 ```
 
-Deployed at https://saakshi-731134638234.us-central1.run.app (project `saakshi-920782`; revision `saakshi-00009-qlz` as of 3 Dec 2026, which carries the changes of 2 and 3 Dec; `saakshi-00008-52g` of 1 Dec is the rollback, and the supervisor agent is deployed separately and has not been). The secrets live in Secret Manager (`saakshi-access-code`, `saakshi-supervisor-key`), not in any file. To remove everything: `gcloud run services delete saakshi --region us-central1`.
+Deployed at https://saakshi-731134638234.us-central1.run.app (project `saakshi-920782`; revision `saakshi-00012-lxl` as of 5 Dec 2026, built from `main` with the post-test v2 change (the re-ask and the tap notice, `PROJECT_STATUS.md` section 7c); `saakshi-00011-5g8` of 4 Dec is the frozen build that the single test run measured, and the rollback: `gcloud run services update-traffic saakshi --region us-central1 --to-revisions=saakshi-00011-5g8=100`; the supervisor agent is deployed separately). The secrets live in Secret Manager (`saakshi-access-code`, `saakshi-supervisor-key`), not in any file. To remove everything: `gcloud run services delete saakshi --region us-central1`.
 
-Merged into `main` after revision `saakshi-00009-qlz` and **not deployed yet**: the public receipt page and QR code (`/r/{receipt_id}`), the public facts page (`/facts`), the confirmation-speed view, and four more scripted demos (`moisture_high`, `scale_mismatch`, `below_rate_2`, `injected_name`). The next deploy uses the recipe above, which now sets `SAAKSHI_PUBLIC_URL`. After it, check `/health`, `/facts`, a scripted demo and `GET /api/audit/verify`, and open one receipt's link and QR code on a phone. `/facts` is open to anyone who has the address and a receipt page to anyone who has its link, so only synthetic sales belong on this service.
+Everything merged into `main` up to 5 Dec 2026 is deployed (the public receipt page and QR code `/r/{receipt_id}`, the facts page `/facts`, the confirmation-speed view, the four extra scripted demos, the re-ask). The recipe above sets `SAAKSHI_PUBLIC_URL`. After a deploy, check `/health` and `/facts`, one receipt link, and a voice session if you can.
 
 Needs billing linked and these APIs enabled: Vertex AI, Cloud Run, Cloud Build, Artifact Registry, Secret Manager, Firestore. `.gcloudignore` keeps tests, docs and the evaluation code out of the upload.
 

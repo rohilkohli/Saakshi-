@@ -1,0 +1,94 @@
+====================================================================================================
+results/test.jsonl closed loop runs: 180
+  LOUD pooled (market 5 dB + TV 5 dB) n=120
+     correct record (H2 metric): 15/120 = 12.5% (CI 8-20%)
+     a record exists:            15/120 = 12.5% (CI 8-20%)
+     right, of records that exist: 15/15 = 100.0% (CI 80-100%)
+     fields right (of 3), over records: 45/45 = 100.0% (CI 92-100%)
+     records with a wrong number: 0
+     final states: {'awaiting_confirmation': 78, 'committed': 10, 'pending_approval': 5, 'no_sale': 26, 'cancelled': 1}; error runs: 0
+     median response time: 2.13 s; median session 54 s; upper cost/run US$0.018
+  mandi_5db                          n=60
+     correct record (H2 metric): 15/60 = 25.0% (CI 16-37%)
+     a record exists:            15/60 = 25.0% (CI 16-37%)
+     right, of records that exist: 15/15 = 100.0% (CI 80-100%)
+     fields right (of 3), over records: 45/45 = 100.0% (CI 92-100%)
+     records with a wrong number: 0
+     final states: {'awaiting_confirmation': 45, 'committed': 10, 'pending_approval': 5}; error runs: 0
+     median response time: 2.01 s; median session 55 s; upper cost/run US$0.025
+  tv_5db                             n=60
+     correct record (H2 metric): 0/60 = 0.0% (CI 0-6%)
+     a record exists:            0/60 = 0.0% (CI 0-6%)
+     right, of records that exist: n/a
+     fields right (of 3), over records: n/a
+     records with a wrong number: 0
+     final states: {'awaiting_confirmation': 33, 'no_sale': 26, 'cancelled': 1}; error runs: 0
+     median response time: 6.33 s; median session 50 s; upper cost/run US$0.011
+  mandi_10db                         n=30
+     correct record (H2 metric): 17/30 = 56.7% (CI 39-73%)
+     a record exists:            18/30 = 60.0% (CI 42-75%)
+     right, of records that exist: 17/18 = 94.4% (CI 74-99%)
+     fields right (of 3), over records: 53/54 = 98.1% (CI 90-100%)
+     records with a wrong number: 1
+     final states: {'awaiting_confirmation': 12, 'committed': 12, 'pending_approval': 6}; error runs: 0
+     median response time: 1.65 s; median session 53 s; upper cost/run US$0.029
+  quiet                              n=30
+     correct record (H2 metric): 30/30 = 100.0% (CI 89-100%)
+     a record exists:            30/30 = 100.0% (CI 89-100%)
+     right, of records that exist: 30/30 = 100.0% (CI 89-100%)
+     fields right (of 3), over records: 90/90 = 100.0% (CI 96-100%)
+     records with a wrong number: 0
+     final states: {'committed': 19, 'pending_approval': 11}; error runs: 0
+     median response time: 1.60 s; median session 50 s; upper cost/run US$0.034
+====================================================================================================
+results/v2_fresh.jsonl closed loop runs: 180
+  LOUD pooled (market 5 dB + TV 5 dB) n=120
+     correct record (H2 metric): 74/120 = 61.7% (CI 53-70%)
+     a record exists:            76/120 = 63.3% (CI 54-71%)
+     right, of records that exist: 74/76 = 97.4% (CI 91-99%)
+     fields right (of 3), over records: 223/228 = 97.8% (CI 95-99%)
+     records with a wrong number: 2
+     final states: {'pending_approval': 19, 'committed': 57, 'no_sale': 29, 'awaiting_confirmation': 14, 'cancelled': 1}; error runs: 1
+     nudges per run: 2.34; runs with a tap: 36; records with a tap: 34; voice-only records: 42; correct voice-only: 40
+     voice confirmations recorded for a party who had not said yes: 3 runs
+     median response time: 2.03 s; median session 78 s; upper cost/run US$0.050
+  mandi_5db                          n=60
+     correct record (H2 metric): 54/60 = 90.0% (CI 80-95%)
+     a record exists:            56/60 = 93.3% (CI 84-97%)
+     right, of records that exist: 54/56 = 96.4% (CI 88-99%)
+     fields right (of 3), over records: 163/168 = 97.0% (CI 93-99%)
+     records with a wrong number: 2
+     final states: {'pending_approval': 10, 'committed': 46, 'no_sale': 4}; error runs: 0
+     nudges per run: 1.12; runs with a tap: 17; records with a tap: 15; voice-only records: 41; correct voice-only: 39
+     voice confirmations recorded for a party who had not said yes: 3 runs
+     median response time: 1.99 s; median session 65 s; upper cost/run US$0.045
+  tv_5db                             n=60
+     correct record (H2 metric): 20/60 = 33.3% (CI 23-46%)
+     a record exists:            20/60 = 33.3% (CI 23-46%)
+     right, of records that exist: 20/20 = 100.0% (CI 84-100%)
+     fields right (of 3), over records: 60/60 = 100.0% (CI 94-100%)
+     records with a wrong number: 0
+     final states: {'no_sale': 25, 'pending_approval': 9, 'awaiting_confirmation': 14, 'committed': 11, 'cancelled': 1}; error runs: 1
+     nudges per run: 3.57; runs with a tap: 19; records with a tap: 19; voice-only records: 1; correct voice-only: 1
+     voice confirmations recorded for a party who had not said yes: 0 runs
+     median response time: 7.33 s; median session 107 s; upper cost/run US$0.054
+  mandi_10db                         n=30
+     correct record (H2 metric): 29/30 = 96.7% (CI 83-99%)
+     a record exists:            30/30 = 100.0% (CI 89-100%)
+     right, of records that exist: 29/30 = 96.7% (CI 83-99%)
+     fields right (of 3), over records: 89/90 = 98.9% (CI 94-100%)
+     records with a wrong number: 1
+     final states: {'pending_approval': 10, 'committed': 20}; error runs: 0
+     nudges per run: 0.53; runs with a tap: 2; records with a tap: 2; voice-only records: 28; correct voice-only: 27
+     voice confirmations recorded for a party who had not said yes: 1 runs
+     median response time: 1.77 s; median session 54 s; upper cost/run US$0.039
+  quiet                              n=30
+     correct record (H2 metric): 30/30 = 100.0% (CI 89-100%)
+     a record exists:            30/30 = 100.0% (CI 89-100%)
+     right, of records that exist: 30/30 = 100.0% (CI 89-100%)
+     fields right (of 3), over records: 90/90 = 100.0% (CI 96-100%)
+     records with a wrong number: 0
+     final states: {'pending_approval': 12, 'committed': 18}; error runs: 0
+     nudges per run: 0.00; runs with a tap: 0; records with a tap: 0; voice-only records: 30; correct voice-only: 30
+     voice confirmations recorded for a party who had not said yes: 0 runs
+     median response time: 1.60 s; median session 48 s; upper cost/run US$0.033

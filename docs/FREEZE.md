@@ -1,7 +1,7 @@
 # Freeze for the single test run (4 Dec 2026)
 
-The test split is run **once**, on the code below. After this point nothing under `saakshi/` or `eval/` changes; only documents, the deck, the video and the status pages do. Anything that
-does change will be listed here with its reason.
+The test split is run **once**, on the code below. After this point nothing under `saakshi/` or `eval/` changed until the declared post-test v2 change of 5 Dec (listed with its reason at the end of this file); apart from that, only documents, the deck, the video and the status pages changed. Anything that
+does change is listed here with its reason.
 
 - **Frozen commit:** `724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10` on `main` ("docs: dev v2 and v3 results; the turn-taking defaults stay"). The code is unchanged since `0b4a1b2`; the commits after it add documents only.
 - **Tag:** `eval-freeze-20261204` ("Frozen for the single test run") was created in the working copy. The session that made it could push branches but the push of the tag was refused (HTTP 403), so the tag is not on GitHub and this file is the record. To put it there, run on any machine with the repository: `git tag -a eval-freeze-20261204 724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10 -m "Frozen for the single test run"` then `git push origin eval-freeze-20261204`.
@@ -44,4 +44,26 @@ a result below a bar is reported as it is.
 
 **Done:** the run finished on 4 Dec 2026 at 07:39 UTC (05:42 to 07:39 UTC, 540 of 540, 3 failed runs, cost US$3.82 to 7.26). Results: `docs/TEST_RESULTS.md`; raw files: `docs/test_run/`. `git diff 724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10 HEAD -- saakshi eval` was empty when the run finished.
 
-To check that nothing frozen has changed since: `git diff 724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10 HEAD -- saakshi eval` prints nothing until a listed change is made.
+To check what has changed since: `git diff --stat 724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10 HEAD -- saakshi eval web tests` prints nothing except the files listed in the post-test v2 section below.
+
+## After the single test run: post-test v2 (5 Dec 2026)
+
+The freeze above covers the single test run, which is finished and stays the record (`docs/TEST_RESULTS.md`, first part). After it, one declared change was made, to see whether the main cause of the loud-noise misses (conversations that stalled, not wrong numbers) could be reduced. The change and the rules for judging it were written into `docs/EVAL_PROTOCOL.md` (section 11) **before** any run of it; it was tuned on the development scenarios only, and evaluated once on fresh scenarios (seed 20261206, ids `VT…`) that no earlier run used.
+
+What changed since `724a254`, and nothing else under `saakshi/`, `eval/`, `web/` or `tests/` (the audit checks this list):
+
+```
+55581174d3f78028b314502d65dba9c03876e42fdcc4ccac3f2c3391712b36e2  saakshi/live_bridge.py   (re-ask: asks the model to ask again, at most twice, when a sale waits and nobody answers)
+8a8e4b1d6756b245ac5a4fde3c43d50b286372de6dc02a7c21f5d0e337d0ed78  saakshi/server.py        (tells the model when a person taps confirm)
+00791d2f9d35c501ad3d99176cbdb4a2cab5ebcbc6f2514eb95dc8bb80286f40  eval/runner.py           (simulated person taps after two unrecorded yes answers, only when the screen is right; speaks again after a silent agent)
+8f69c6a60ec587e5fc37dc9490b973421567304f1640fbebf0a20480424f6ef1  web/app.js               (one trace line for a re-ask)
+tests/test_live_stall.py, tests/test_runner_v2.py                                            (new tests)
+```
+
+Unchanged since the freeze, and checked again on 5 Dec: `saakshi/prompts.py`, `rules.py`, `config.py`, `readback.py`, `numwords.py`, `tools.py` (hashes as listed above) and the three system instructions (hashes as listed above). The sale engine, the rules and the read-back are the same code as in the single test run.
+
+- **Build evaluated by the v2 run:** commit `ed3a06f2a0df1e0b8e4d9692263986a102cf5b8c`. The run: `python -m eval.runner run --split test --n 180 --seed 20261206 --id-prefix V --protocols closed_loop --noise-weights quiet=1,mandi_10db=1,mandi_5db=2,tv_5db=2 --tap-after-tries 2 --resume-after-stall --max-usd 30 --concurrency 6 --out results/v2_fresh.jsonl`.
+- **Live settings** are those of the single test run (start-of-speech LOW, end-of-speech LOW, silence 700 ms, prefix padding 100 ms), plus the re-ask (8 s gap, at most 2 per waiting state).
+- **Result of the v2 run:** loud noise 74 of 119 right (62.2%) against 90%: BELOW; see `docs/TEST_RESULTS.md` (Post-test v2) and `docs/test_run_v2/`.
+- **The v1 record is not replaced.** `results/test.jsonl` (540 runs) is untouched and is quoted beside every v2 figure. The v2 run is labelled post-test everywhere.
+- **Checks since the freeze:** `git diff --stat 724a2545a2b1f5e8a5c6b8d8b97b7bf2c3ecca10 HEAD -- saakshi eval web tests` lists exactly the files above.

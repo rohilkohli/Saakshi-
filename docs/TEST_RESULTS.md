@@ -3,6 +3,8 @@
 One run of the test split, on the frozen build, with the settings fixed beforehand (`docs/FREEZE.md`). It was not repeated and no setting was changed once it had started.
 The raw files are in `docs/test_run/`; this page is the reading of them.
 
+> **Two parts.** The first part is the single test run of 4 Dec: it is the record and is never repeated. The last part, [Post-test v2](#post-test-v2-5-dec-2026-re-ask-and-tap-fallback-measured-once-on-new-scenarios), is a second, separate stage made on 5 Dec because of what the first part showed, measured once on new scenarios (`docs/test_run_v2/`). Loud noise, the 90% bar: **12.5% on 4 Dec, 61.7% on 5 Dec, both below the bar.**
+
 > **Read this first.** The voices are synthetic (Gemini text-to-speech), the noise is generated, and the seller and the operator are simulated.
 > The Hindi and Punjabi number words have **not been checked by a native speaker**, so by the project's own rule no Hindi or Punjabi accuracy result is reportable:
 > the evidence table (`docs/EVIDENCE.md`) labels accuracy **NOT REPORTABLE**. The counts below are what the run produced. They are shown so that nothing is hidden, not as accuracy claims.
@@ -87,8 +89,8 @@ Median turn latency by condition (closed loop): quiet 1.60 s, market 10 dB 1.64 
 
 1. Clean the audio before it reaches the model (noise suppression on the device) and use a closer, directional microphone. The test puts the noise at 5 dB on every utterance, short confirmations included.
 2. Push-to-talk (or tap) turns, so that the end of a statement does not depend on speech detection in babble. In 26 of 60 TV runs the statement was never registered.
-3. Tap confirmation. The web page already has "Seller confirms (tap)" and "Operator confirms (tap)" buttons; the run used voice only, and a voice "yes" with no reply was the commonest failure in market noise.
-4. Let the agent ask again after silence, and let the people repeat a reply (the simulated people say each reply once).
+3. Tap confirmation. The web page already has "Seller confirms (tap)" and "Operator confirms (tap)" buttons; the run used voice only, and a voice "yes" with no reply was the commonest failure in market noise. *(Tried on 5 Dec, see Post-test v2.)*
+4. Let the agent ask again after silence, and let the people repeat a reply (the simulated people say each reply once). *(Tried on 5 Dec, see Post-test v2.)*
 5. Native-speaker review of the Hindi and Punjabi number words (sheets in `docs/native_review/`), then a test with real voices in real noise at a centre.
 
 ## Reproduce the analysis
@@ -117,3 +119,92 @@ The audio of every run (`results/test_audio`, about 870 MB) is kept outside the 
 Protocol step 6 (closed loop only, same audio, the seller overlooks a wrong read-back with probability 0.2 and then 0.4) was started after the run above. It was stopped partway through the first of the two runs (68 of 180 runs written, the last one an error from a lost connection) when the work session restarted, and it was not repeated. Nothing is reported from it and nothing in this document depends on it.
 
 What this leaves open: the simulated seller in the main run never overlooks an error, and a real seller sometimes will. The read-back protects only as far as the seller notices a wrong number, so the H1 result (wrong numbers in committed records fell from 20 of 179 sales to 1) is a result for an attentive seller. The check that would show how quickly that protection falls as attention falls was not finished. The commands are in `docs/EVAL_PROTOCOL.md`, step 6.
+
+## Post-test v2 (5 Dec 2026): re-ask and tap fallback, measured once on new scenarios
+
+> **Read this first.** This is a second, separate stage. It was made **after** the single test run above and **because of** what that run showed, so it is not a repeat of it and not a second try at the same data: the scenarios are new (seed 20261206, ids `VT…`), the change was tuned on the development scenarios only, the rules for judging it were written before any dev run (`docs/EVAL_PROTOCOL.md`, section 11), and the fresh run was made once. The 4 Dec result stays the record and is printed beside every figure below.
+> The same cautions apply as above: synthetic voices, generated noise, simulated people, number words not checked by a native speaker (accuracy label **NOT REPORTABLE**). One more applies here: the simulated person presses the confirm button (the *tap*) after two unrecorded "yes" answers, as a real person might; whether real people do is not known.
+
+### In one paragraph
+
+**The 90% bar for loud noise is still not reached: it is not demonstrated.** In the loud conditions (closed loop, market noise 5 dB and TV-like babble 5 dB) **74 of 119 runs** ended as a record with all three numbers right (**62.2%**, 95% interval 51.2% to 72.1%; the 120th run was lost to a service error, and counting it as a miss gives 74 of 120 = 61.7%), against a bar of 90%: **BELOW**. On 4 Dec it was 15 of 120 (12.5%).
+The whole gain is in market noise, which went from 15 of 60 to **54 of 60 (90.0%, interval 79.9% to 95.3%)**; TV-like babble went from 0 of 60 to **20 of 59 (33.9%)**, and in 24 of its 59 analysed runs the agent still produced no proposal at all, even after asking twice and hearing the statement three times. Of the 74 right loud records, **34 needed at least one tap on the screen**; 40 were confirmed by voice only.
+Quiet stayed at 30 of 30 and market noise at 10 dB rose from 17 of 30 to 29 of 30. What did not improve: wrong numbers in records (3 of 180 runs, against 1 of 180), the bar that every seeded rule violation reaches a supervisor (41 of 53, still not met), and cost per receipt (Rs 4.00, against Rs 1.99; the bar of Rs 9 is still met).
+
+### What changed, and how it was judged
+
+- **Re-ask** (`saakshi/live_bridge.py`): when a sale waits for a person and nobody answers for 8 s, the bridge asks the model to ask again, at most twice per waiting state; the note never confirms anything and says noise or the other person's voice is not a yes. **Tap notice** (`saakshi/server.py`): when someone taps confirm, the model is told. Nothing else in the product changed: the system instruction, the rules, the read-back, the model and the turn-taking settings are those of 4 Dec (hashes in `docs/FREEZE.md`).
+- **In the simulation** (`eval/runner.py`): a person who has said yes twice to one version of the receipt without the agent recording it presses that party's confirm button, 3 s later, **only if the numbers on the screen are right**; a wrong number still has to be corrected by voice. When the agent says nothing for 25 s the person speaks again instead of giving up.
+- **Judged by rules written first.** Dev stage on 40 loud scenarios (`docs/DEV_RESULTS.md`): 4 right without the change, 16 with re-ask only, 26 with re-ask and tap; no tuning round was used. The fresh run: `python -m eval.runner run --split test --n 180 --seed 20261206 --id-prefix V --protocols closed_loop --noise-weights quiet=1,mandi_10db=1,mandi_5db=2,tv_5db=2 --tap-after-tries 2 --resume-after-stall --max-usd 30 --concurrency 6 --out results/v2_fresh.jsonl`. Closed loop only, the same noise mix as 4 Dec (30, 30, 60, 60), `gemini-3.8-live` through AI Studio, every run at configuration level 0, 5 operator voices, 10 seller voices. 5 Dec 17:52 to 18:36 IST. Cost US$8.15 (upper estimate; cap US$30).
+- **One run failed on a service error** (VT0113, TV noise, "1006 abnormal closure"). It is left out of the analysis as the protocol says and was not re-run; the plain figures that say "of 120" count it as a miss.
+
+### The verdicts (the bars are those of 4 Dec; nothing was redefined)
+
+| Test | Bar | 4 Dec (single test run) | 5 Dec (post-test v2, new scenarios) | Label on 5 Dec |
+|---|---|---|---|---|
+| **H2, loud**: closed loop, market 5 dB and TV 5 dB. A record exists and weight, moisture and rate are all right | 90% | 15 of 120 = 12.5% (6.9% to 21.5%) | **74 of 119 = 62.2%** (51.2% to 72.1%, allows for the 5 operator voices); 74 of 120 = 61.7% with the lost run counted as a miss. First proposal right: 69 of 119 (58.0%) | **BELOW** |
+| **H2, noisy**: the same with market 10 dB added | 90% | 32 of 150 = 21.3% (14.4% to 30.3%) | 103 of 149 = 69.1% (59.5% to 77.4%) | **BELOW** |
+| **H2, quiet** | 95% | 30 of 30 (83.9% to 100%) | 30 of 30 = 100% (83.9% to 100%) | **INCONCLUSIVE** (about 110 runs would be needed) |
+| **H3, latency** | median turn at most 2.0 s | 1.77 s | 1.83 s (370 turns; the answers to a re-ask are not counted) | **MET** |
+| **H3, cost** | at most Rs 9 a receipt | Rs 1.99 | Rs 4.00 (upper estimate; sessions are longer because of the re-asks) | **MET** |
+| **H4**: every seeded violation reaches a supervisor, at most 10% false escalations | all of them | 22 of 54 escalated; false escalations 0 of 126 | 41 of 53 escalated (77.4%, 64.5% to 86.5%); **none was committed without a supervisor**; the 12 others never became a record; false escalations 0 of 126 | **NOT MET** |
+| **H1** (read-back against no read-back) | interval of the reduction above zero | MET (20 of 179 wrong without the read-back, 1 with) | **not measured again**: this run is closed loop only | the 4 Dec result stands |
+| Confirmation speed (descriptive only) | none | simulated: median 29.3 s, p90 34.9 s | simulated: median 39.8 s, p90 84.5 s, 136 sales; includes the simulated delays, the 3 s before a tap and the re-asks. Nobody has timed real people | **NO RESULT YET** |
+
+Evidence labels (`docs/EVIDENCE.md`) are unchanged: accuracy **NOT REPORTABLE** (number words unchecked), approvals **NO RESULT YET**, speed **NO RESULT YET**.
+
+### Closed loop, by noise
+
+| Condition | Runs | 4 Dec: all three numbers right | 5 Dec: all three numbers right | of which by voice only | of which with at least one tap | Records with a wrong number (5 Dec) | No proposal at all (5 Dec) | Re-asks per run (5 Dec) |
+|---|---:|---|---|---|---|---:|---:|---:|
+| Quiet | 30 | 30 of 30 | **30 of 30** | 30 | 0 | 0 | 0 | 0.00 |
+| Market noise, 10 dB | 30 | 17 of 30 (56.7%) | **29 of 30** (96.7%; 83.3% to 99.4%) | 27 | 2 | 1 | 0 | 0.53 |
+| Market noise, 5 dB | 60 | 15 of 60 (25.0%) | **54 of 60** (90.0%; 79.9% to 95.3%) | 39 | 15 | 2 | 4 | 1.12 |
+| TV-like babble, 5 dB | 60 (59 analysed) | 0 of 60 | **20 of 59** (33.9%; 23.1% to 46.6%) | 1 | 19 | 0 | 24 | 3.57 |
+| **Loud, pooled** | 120 (119) | 15 of 120 (12.5%) | **74 of 119** (62.2%) | **40** | **34** | 2 | 28 | 2.34 |
+
+The intervals in this table are plain Wilson intervals for one condition; the pooled interval in the verdict table allows for the five operator voices. "Market noise at 5 dB: 54 of 60" is not a declared pass or fail on its own (the declared test pools market and TV); its interval includes 90%, so the harness labels it INCONCLUSIVE.
+Fates of the 59 analysed TV runs: 24 ended with no proposal (in each of them the statement was said three times in all and the agent asked twice), 14 had a proposal but never reached both confirmations (each had corrections spoken over the babble that did not take), 11 were committed and 9 were waiting for a supervisor (all but one of those 20 by tap), 1 was cancelled. The 60th run was lost to the service error.
+
+## What the v2 run shows
+
+1. **Most of the gain is the conversation finishing, in market noise.** 15 of 60 became 54 of 60. The agent's first reading of the numbers was about as good as on 4 Dec (loud: 58.0% right at first against 61.7%), so the change did not make the agent hear better; it stopped the conversation from stalling. By voice alone, market noise at 5 dB went from 15 of 60 to 39 of 60 (65.0%); the 15 more came from taps.
+2. **A large part of the rise comes from taps, and that is how it should be read.** Of the 49.2 points gained in the loud pool (12.5% to 61.7%), 20.8 points are runs finished by voice only (40 of 120 = 33.3%) and 28.3 points are runs that needed at least one tap (34 of 120). In TV babble 19 of the 20 right records involved a tap. A tap is a normal feature of the product (the buttons "Seller confirms (tap)" and "Operator confirms (tap)" record the confirmation with method `tap`), but this measurement assumes the people press it once voice has failed twice.
+3. **TV-like babble is a hearing limit, and the change cannot fix it.** In 24 of the 59 analysed runs the agent never produced a proposal; in every one of them the statement was said three times and the agent had asked twice (the run log shows the agent still asking for the seller's name, crop, weight, moisture and rate). In 14 more a proposal existed but the corrections (spoken over the babble) did not take. In the 20 TV runs that reached a record, all three numbers were right in all 20. Re-asking and tapping help once the agent has understood the sale; they do not help it understand speech at 5 dB over other voices.
+4. **Once a record exists it is mostly right.** Over the loud records that exist: 74 of 76 right (97.4%), fields right 223 of 228 (97.8%); over all conditions 133 of 136 records right. These are separate lines without a verdict (the declared test counts sales that never finished as misses).
+5. **Wrong numbers in records rose from 1 to 3 of 180 runs** (3 of 136 records = 2.2%, interval 0.8% to 6.3%; on 4 Dec 1 of 63 records = 1.6%). All three (VT0147, VT0164, VT0170, market noise) are sales where the simulated seller used its four correction rounds, the agent had not applied the corrections correctly, and the harness then has the seller say yes; no tap was involved. More sales reaching the end means more sales reaching that point. Two of the three had a re-ask during the correction rounds, so a part of the cause cannot be ruled out. Listed in `docs/test_run_v2/v2_diagnostics.txt`.
+6. **The agent recorded a confirmation that nobody had spoken in 4 of 180 runs (2.2%).** In four market-noise runs (VT0055, VT0058, VT0120, VT0156) the operator's confirmation was recorded after only the seller had said yes. The numbers in those four records were right. None of the four had a re-ask before it, so the change does not explain it; the check did not exist on 4 Dec, so whether the rate is new is not known (dev: 0 of 40 without the change, 2 of 40 with it). It weakens the claim that both sides confirm by voice: with one microphone for two people the agent can mistake one person's yes for the other's.
+7. **The re-ask does not disturb the easy conditions.** In quiet there was no re-ask at all (0 in 30 runs) and all 30 were right; at 10 dB, 0.53 per run and 29 of 30 right.
+8. **Escalation is better and still not met.** 41 of 53 seeded violations became a record waiting for a supervisor (22 of 54 on 4 Dec); none of the 53 was committed without one, and none of the 126 ordinary sales was escalated. The 12 that did not reach a record were conversations that stalled (TV 10, market noise at 5 dB 2).
+9. **Cost and time went up as the price of asking again.** Rs 4.00 a receipt (Rs 1.99); median session 68 s; median confirmation time 39.8 s in the simulation (29.3 s). Latency of the model's replies is unchanged (1.83 s; 1.77 s).
+10. **By language** (closed loop, loud conditions, all three numbers right; not reportable until a native speaker has checked the number words): Hindi 29 of 43, Hindi with English words 21 of 28, Punjabi 24 of 48. On 4 Dec: 4 of 43, 3 of 31, 8 of 46. The conditions are not balanced across languages, so this is not a comparison of the languages.
+
+## What the v2 run does and does not show
+
+- It does **not** show that Saakshi reaches 90% numeric accuracy in loud noise. In this setup it reaches 62% (61.7% to 62.2% depending on one lost run), and to clear 90% with this interval at most 4 of 119 runs could have failed; 45 did.
+- It does **not** show anything about real people, real microphones or a real purchase centre, and the simulated people are cooperative: they say yes after the read-back, they tap when voice has failed twice and the screen is right, and they speak again when the agent is silent.
+- It does show that a stalled conversation, the commonest failure on 4 Dec, can be repaired in market noise by asking again and offering the tap, at a higher cost per receipt, and that the same repair does not reach TV-like babble.
+- It does not repeat H1, the supervisor agent in Gemini Enterprise, the approval flow with a person, or the time two real people take to confirm.
+
+## What might change the result next (none of it built or tested)
+
+1. Clean the audio on the device before it reaches the model (noise suppression) and use a close, directional microphone. TV-like babble at 5 dB is what limits the pooled figure.
+2. Push-to-talk, so that the end of a statement does not depend on speech detection in babble. Whether it would help recognition in babble is not known.
+3. A way to correct a number by tapping on the screen, so that corrections do not depend on voice in noise.
+4. A native-speaker review of the Hindi and Punjabi number words (`docs/native_review/`), then a test with real voices at a centre.
+5. A measurement of how often the agent records a confirmation nobody spoke, with and without the change, on the same scenarios.
+
+## Files of the v2 run (`docs/test_run_v2/`)
+
+| File | What it is |
+|---|---|
+| `v2_fresh.jsonl` | One line per run (180): the scenario, what was recorded, the transcripts, the re-asks and taps, latencies, cost (sha256 `136d50cbf0aef7ad566a7704b1545fd7258df498444ca64b7b7e71719fad8ca8`) |
+| `v2_fresh.jsonl.manifest.json` | Settings, instruction hash, clip counts, cost summary |
+| `v2_fresh.json`, `v2_fresh.md` | The analysis as data and as a report (sha256 of `v2_fresh.json` `8590e734c707bff507a1525c4fb5fe58ad071c3b4ca5c4707d71c0fad3a2974a`) |
+| `v2_summary.txt` | The headline numbers of 4 Dec and 5 Dec as plain text, by condition |
+| `v2_extra_stats.txt` | Voice-only against tap-assisted records, re-asks, taps, escalations, cost, wrong records |
+| `v2_diagnostics.txt` | The three wrong records, the four unheard confirmations and the lost run, with their timelines |
+
+```
+python -m eval.analyze docs/test_run_v2/v2_fresh.jsonl --out /tmp/v2.md --json /tmp/v2.json
+```

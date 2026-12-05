@@ -1,0 +1,50 @@
+Post-test v2, fresh evaluation (seed 20261206): the runs that need an explanation
+Times are seconds from the first statement. 'spoken' is what the simulated people said; the confirmation methods are what the engine recorded.
+
+A. Records with a wrong number (3 of 180 runs; 3 of 136 records)
+
+VT0147  mandi_10db  pa  final state pending_approval  corrections applied 0  versions 1
+  truth     : {'total_kg': 5382, 'moisture_pct': 13, 'rate_per_quintal': 2685}
+  first read: {'total_kg': '5382', 'moisture_pct': '13', 'rate_per_quintal': '2650'}
+  recorded  : {'total_kg': '5382', 'moisture_pct': '13', 'rate_per_quintal': '2650'}  wrong: ['rate_per_quintal']
+  spoken    : ['statement', 'correct_rate', 'correct_rate', 'correct_rate', 'correct_rate', 'seller_yes', 'operator_yes']
+  taps      : 0  confirmation methods: {'seller': 'voice', 'operator': 'voice'}  re-asks: []
+  why       : the simulated seller used its four correction rounds and then said yes (the harness rule, as on 4 Dec); the agent had not applied the corrections correctly.
+
+VT0164  mandi_5db  pa  final state committed  corrections applied 2  versions 3
+  truth     : {'total_kg': 2350, 'moisture_pct': 8, 'rate_per_quintal': 2635}
+  first read: {'total_kg': '350', 'moisture_pct': '8', 'rate_per_quintal': '2615'}
+  recorded  : {'total_kg': '1050', 'moisture_pct': '8', 'rate_per_quintal': '2615'}  wrong: ['total_kg', 'rate_per_quintal']
+  spoken    : ['statement', 'correct_weight', 'correct_weight', 'correct_weight', 'correct_weight', 'seller_yes', 'seller_yes', 'operator_yes']
+  taps      : 0  confirmation methods: {'seller': 'voice', 'operator': 'voice'}  re-asks: [('unanswered', 'confirm')]
+  why       : the simulated seller used its four correction rounds and then said yes (the harness rule, as on 4 Dec); the agent had not applied the corrections correctly.
+
+VT0170  mandi_5db  pa  final state committed  corrections applied 3  versions 4
+  truth     : {'total_kg': 1745, 'moisture_pct': 10, 'rate_per_quintal': 2605}
+  first read: {'total_kg': '1745', 'moisture_pct': '10', 'rate_per_quintal': '2600'}
+  recorded  : {'total_kg': '1845', 'moisture_pct': '5', 'rate_per_quintal': '2600'}  wrong: ['total_kg', 'moisture_pct', 'rate_per_quintal']
+  spoken    : ['statement', 'correct_rate', 'correct_rate', 'correct_rate', 'correct_weight', 'seller_yes', 'seller_yes', 'operator_yes']
+  taps      : 0  confirmation methods: {'seller': 'voice', 'operator': 'voice'}  re-asks: [('unanswered', 'confirm'), ('unanswered', 'confirm')]
+  why       : the simulated seller used its four correction rounds and then said yes (the harness rule, as on 4 Dec); the agent had not applied the corrections correctly.
+
+B. Runs where a voice confirmation was recorded for a party whose 'yes' had not been spoken (4 of 180 runs)
+
+VT0055  mandi_10db  hi  final state committed  numbers right: True  re-asks before it: 0
+  recorded: operator confirmation of version 1 at +26.6 s
+  spoken    : [(0.0, 'statement'), (24.7, 'seller_yes'), (31.0, 'seller_yes')]
+
+VT0058  mandi_5db  pa  final state committed  numbers right: True  re-asks before it: 0
+  recorded: operator confirmation of version 1 at +27.0 s
+  spoken    : [(0.0, 'statement'), (24.2, 'seller_yes')]
+
+VT0120  mandi_5db  pa  final state committed  numbers right: True  re-asks before it: 0
+  recorded: operator confirmation of version 1 at +30.6 s
+  spoken    : [(0.0, 'statement'), (28.7, 'seller_yes'), (34.5, 'seller_yes')]
+
+VT0156  mandi_5db  hinglish  final state committed  numbers right: True  re-asks before it: 0
+  recorded: operator confirmation of version 1 at +27.4 s
+  spoken    : [(0.0, 'statement'), (24.9, 'seller_yes'), (31.1, 'seller_yes')]
+
+C. The run lost to a service error (left out of the analysis, as the protocol says; counted as a miss in the 'of 120' figures)
+
+VT0113  tv_5db  pa  APIError: 1006 None. abnormal closure [internal]  spoken: ['statement', 'statement', 'statement']
