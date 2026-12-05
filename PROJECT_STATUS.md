@@ -262,7 +262,7 @@ Also done: dated rule rows with the moisture bands and a paddy rule (`docs/RULES
 Legend: **(owner)** needs the owner's accounts, microphone, other people or the owner's own decision. The rest is done by the build agent. The sheet the owner works from is `results/OWNER_TODO.md` (not in the repository).
 
 ### A. Running now
-- Nothing is running. The two optional sensitivity runs were stopped partway by a session restart and were not repeated (commands: `docs/EVAL_PROTOCOL.md`, step 6). The temporary evaluation API key was deleted on 4 Dec (a deleted key can be restored for 30 days).
+- Nothing is running. The two optional sensitivity runs were stopped partway by a session restart and were not repeated (commands: `docs/EVAL_PROTOCOL.md`, step 6). The temporary evaluation API key (restricted to the Generative Language API) was deleted on 4 Dec, restored for the post-test v2 runs on 5 Dec, and deleted again on 5 Dec at 19:00 IST, after the last run (a deleted key can be restored for 30 days; it is not needed again).
 
 ### B. Only the owner can do
 - [ ] **(owner)** Send the number-word sheets to a Hindi and a Punjabi speaker (`results/native_review/`, return by Sunday 09:00). Until they come back and are loaded, no Hindi or Punjabi accuracy figure is reportable.
@@ -277,7 +277,7 @@ Legend: **(owner)** needs the owner's accounts, microphone, other people or the 
 - [x] Deck PDF (10 slides), demo video (2:00), post text (tagged for the 4 Dec giveaway email), owner sheet and form text filled from the real results (4 Dec).
 - [x] Post-test v2 (5 Dec): re-ask and tap notice built and tested, declared first, dev arms, one fresh evaluation, results written into the docs, redeploy (section 7c).
 - [ ] Bring the deck, the video's last card and the posts to the 5 Dec numbers (in progress); audit the repository, deck, video and posts for claims that are not backed (twice: Sunday noon and just before the submission).
-- [x] Hygiene (P15): the evaluation API key was deleted on 4 Dec. [ ] Rotate the supervisor key after the event; end the Gemini Enterprise trial after demo day (19 Dec; the licence runs to 3 Jan 2027).
+- [x] Hygiene (P15): the evaluation API key was deleted on 4 Dec, restored for the 5 Dec runs, and deleted again on 5 Dec. [ ] Rotate the supervisor key after the event; end the Gemini Enterprise trial after demo day (19 Dec; the licence runs to 3 Jan 2027).
 
 ### D. Known rules and data gaps
 - [ ] The wheat moisture rule for 2026-27 was not found in an official letter and the season start dates are assumptions (`docs/RULES.md`). Ask the organisers which crop and season the demo should use.
