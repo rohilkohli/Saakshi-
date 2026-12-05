@@ -413,6 +413,7 @@ function onVoiceJson(m) {
     case 'latency': trace('state', '⏱', `turn latency ${m.seconds} s (end of speech to first audio)`, m.ts); break;
     case 'tool_cancelled': trace('state', '!', `tool call cancelled by an interruption (${(m.ids || []).join(', ')}); state re-sent to the model`, m.ts, 'warn'); break;
     case 'state_note': trace('state', 'i', `state note to the model: ${m.note}`, m.ts); break;
+    case 'nudge': trace('state', '↻', `no answer for ${m.waited_s} s: the agent was asked to ask again (${m.stage === 'confirm' ? 'waiting for the ' + ((m.waiting_for || [])[0] || 'person') : m.stage === 'draft' ? 'a value to re-check' : 'no sale yet'}, ask ${m.n})`, m.ts, 'warn'); break;
     case 'auth': break;
     case 'session_limit': bubble('system', m.message); trace('state', '!', `voice session ended (${m.reason}): ${m.message}`, Date.now() / 1000, 'warn'); cleanupVoice(); break;
     case 'error':

@@ -465,6 +465,8 @@ class Runner:
             label = next_utterance(protocol, sale, truth, rng, cfg, state)
             if cfg.tap_after_tries <= 0 or sale is None or label not in ("seller_yes", "operator_yes"):
                 return label
+            if mismatched_fields(sale, truth):
+                return label  # the screen shows a wrong number (the people have run out of correction rounds): nobody presses confirm for that
             party = label.split("_")[0]
             key = f"{sale.sale_id}/v{sale.version}/{party}"
             tries = state["tries"].get(key, 0)

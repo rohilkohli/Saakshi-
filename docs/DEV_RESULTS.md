@@ -43,3 +43,18 @@ Each rule was written down before the passes it governs ran (in working notes; t
 
 The bars for loud and noisy conditions (90%) are far from where the dev passes sit (25 to 40%). The test run will say so with a proper interval; a result BELOW the bar is a valid outcome and will be reported as it is.
 What would have to change to reach those bars is not a setting: a front end that cleans the audio before it reaches the model (noise suppression on the device, a push-to-talk button so that turns do not depend on speech detection in babble), and a closer microphone. Those are the next steps, not part of this build.
+
+## Post-test v2: re-ask and tap fallback (5 Dec 2026, dev only)
+
+The same 40 loud dev scenarios (20 market 5 dB, 20 TV 5 dB), closed loop, same audio and noise, three arms (`docs/EVAL_PROTOCOL.md` section 11). Dev numbers are for choosing, never results.
+
+| Arm | What changed | Strictly correct | Market 5 dB | TV 5 dB | Runs with a record | Wrong records | Runs with a tap | Upper cost |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| B0 | the 4 Dec behaviour | 4 of 40 | 3 of 20 | 1 of 20 | 4 | 0 | 0 | US$0.97 |
+| B1 | re-ask after 8 s of no answer (twice at most) | 16 of 40 | 15 of 20 | 1 of 20 | 19 | 3 | 0 | US$2.58 |
+| B2 | re-ask, then the person taps after two spoken yes answers, and speaks again after a silent agent | 26 of 40 | 20 of 20 | 6 of 20 | 30 | 4 | 20 | US$2.85 |
+
+Reading: the baseline reproduces the 4 Dec picture (10%), because the conversation stops at the confirmation step: 26 of its 40 runs ended waiting for a confirmation. The re-ask alone rescues market noise most of the time (3 to 15 of 20) and does almost nothing for TV chatter (1 of 20): there the statement is often never recognised, and the recognised ones carry wrong numbers. The tap fallback completes the rest of the market-noise sales (20 of 20) and some TV ones (6 of 20). **Twenty of the 40 B2 runs needed at least one tap**, so most completed sales in loud noise were not confirmed by voice alone. Five TV runs ended with no proposal at all after three attempts and two nudges (no transcript of the operator's statement), and 4 records held a wrong number (taps on a wrong screen value, now ruled out in the runner). One B1 run hit the harness's 300 s wall-time limit.
+Confirmations recorded for a party who had not said yes: B0 0 of 40 runs, B1 1, B2 2. None followed a nudge (the model recorded a second yes from the seller as the operator's, or took a correction as a seller's yes); they are the single-microphone problem, not a new one, and are counted in the fresh evaluation.
+The arithmetic that matters for the 90% bar: pooled loud noise is market 5 dB plus TV 5 dB in equal numbers, so with market noise near the top the pooled figure cannot exceed about 50% plus half the TV rate. TV at 30% leaves the pooled figure near 65%.
+

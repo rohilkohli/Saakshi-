@@ -142,3 +142,15 @@ def test_live_overrides_for_the_re_ask_are_checked():
 def test_the_defaults_keep_the_v1_behaviour_of_the_simulated_people():
     c = RunnerConfig()
     assert c.tap_after_tries == 0 and c.resume_after_stall is False
+
+
+@pytest.mark.asyncio
+async def test_nobody_taps_confirm_for_a_number_that_is_wrong_on_the_screen(synth, monkeypatch):
+    """A seller who does not notice a wrong rate says yes by voice (as in v1), but the tap is only for a record whose numbers are right."""
+    deaf(monkeypatch, seller=99, quiet=False)  # the yes is never recorded, so without the guard the person would tap after two tries
+    sc = scenario()
+    monkeypatch.setattr(R, "fake_mishear", lambda s, scale: {"rate_per_quintal": sc.rate + 50})  # the stand-in hears a rate that is off by 50
+    r = await Runner(cfg(tap_after_tries=2, max_session_s=120, seller_miss_rate=1.0)).run_scenario(
+        sc, "closed_loop", synth.prepare(sc), None, synthetic=True)
+    assert r.final_state == "awaiting_confirmation" and r.meta["taps"] == []
+    assert [lab for _, lab in r.meta["spoken"]].count("seller_yes") >= 3
