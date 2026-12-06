@@ -15,10 +15,12 @@ const { chromium } = require('playwright');
   const text = async (sel) => (await page.locator(sel).first().innerText()).trim();
   const raw = async (sel) => (await page.locator(sel).first().textContent()).trim();
   const results = [];
+  // page.waitForFunction does not keep polling an async condition (it waits for the promise once and returns), so conditions that need a fetch are polled here
+  const until = async (fn, ms, what) => { const end = Date.now() + ms; for (;;) { if (await page.evaluate(fn)) return; if (Date.now() > end) throw new Error('timed out waiting for ' + what); await page.waitForTimeout(300); } };
   const resetServer = async () => {   // wait until no scripted sale or voice session is running, then clear the sales
-    await page.waitForFunction(async () => (await (await fetch('/api/state')).json()).demo_running === false, null, { timeout: 30000 });
-    for (let i = 0; i < 20; i++) { const ok = await page.evaluate(async () => (await fetch('/api/reset', { method: 'POST' })).ok); if (ok) break; await page.waitForTimeout(500); }
-    await page.waitForFunction(async () => (await (await fetch('/api/state')).json()).sales.length === 0, null, { timeout: 8000 });
+    await until(async () => !(await (await fetch('/api/state')).json()).demo_running, 40000, 'the scripted sale to end');   // a scripted sale takes about 12 s
+    for (let i = 0; i < 40; i++) { const ok = await page.evaluate(async () => (await fetch('/api/reset', { method: 'POST' })).ok); if (ok) break; await page.waitForTimeout(500); }
+    await until(async () => (await (await fetch('/api/state')).json()).sales.length === 0, 8000, 'the sales to be cleared');
     await page.waitForTimeout(800);   // the empty snapshot is broadcast to the page a moment after the reset
     await page.waitForFunction(() => !document.getElementById('fd-empty').hidden, null, { timeout: 8000 });
   };
