@@ -1,6 +1,6 @@
 # Saakshi evidence report
 
-> This table was generated from the single test run of 4 Dec (`docs/test_run/`). The post-test v2 evaluation of 5 Dec (`docs/test_run_v2/`, reading in `docs/TEST_RESULTS.md`) carries the same labels: accuracy **NOT REPORTABLE** (number words unchecked), approvals **NO RESULT YET**, speed **NO RESULT YET**.
+> This table was generated from the single test run of 4 Dec (`docs/test_run/`). The post-test v2 evaluation of 5 Dec (`docs/test_run_v2/`, reading in `docs/TEST_RESULTS.md`) carries the same labels: accuracy **NOT REPORTABLE** (number words unchecked), approvals **NO RESULT YET** (as a verdict on the ten-plus-two plan; two trials were run on 6 Dec, see the last section of `docs/TEST_RESULTS.md`), speed **NO RESULT YET**.
 
 > **WARNING:** Hindi results are not reportable until the words have been checked. Punjabi results are not reportable until the words have been checked.
 

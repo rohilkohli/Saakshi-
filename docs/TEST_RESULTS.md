@@ -51,7 +51,7 @@ python -m eval.runner run --split test --n 180 --out results/test.jsonl --save-a
 | **H4**: every seeded violation reaches a supervisor, and at most 10% false escalations | all of them | 22 of 54 escalated (40.7%, 95% interval 28.7% to 54.0%); false escalations 0 of 126 (95% interval 0.0% to 3.0%) | **NOT MET** |
 | Confirmation speed (descriptive only) | none | Simulated speakers: median 29.3 s, 90th percentile 34.9 s, maximum 65.9 s from the start of the read-back to the second confirmation (63 sales; includes the simulated reaction delays). Nobody has timed real people | **NO RESULT YET** |
 
-Labels in `docs/EVIDENCE.md`: accuracy **NOT REPORTABLE** (number words unchecked), approvals **NO RESULT YET** (the ten-plus-two approval trials have not been run), speed **NO RESULT YET**.
+Labels in `docs/EVIDENCE.md`: accuracy **NOT REPORTABLE** (number words unchecked), approvals **NO RESULT YET** (when this table was made no approval trial had been run; two were run on 6 Dec, see the last section), speed **NO RESULT YET**.
 
 ### Closed loop, by noise (what the run produced; not accuracy claims, see the note at the top)
 
@@ -151,7 +151,7 @@ Quiet stayed at 30 of 30 and market noise at 10 dB rose from 17 of 30 to 29 of 3
 | **H1** (read-back against no read-back) | interval of the reduction above zero | MET (20 of 179 wrong without the read-back, 1 with) | **not measured again**: this run is closed loop only | the 4 Dec result stands |
 | Confirmation speed (descriptive only) | none | simulated: median 29.3 s, p90 34.9 s | simulated: median 39.8 s, p90 84.5 s, 136 sales; includes the simulated delays, the 3 s before a tap and the re-asks. Nobody has timed real people | **NO RESULT YET** |
 
-Evidence labels (`docs/EVIDENCE.md`) are unchanged: accuracy **NOT REPORTABLE** (number words unchecked), approvals **NO RESULT YET**, speed **NO RESULT YET**.
+Evidence labels (`docs/EVIDENCE.md`) are unchanged: accuracy **NOT REPORTABLE** (number words unchecked), approvals **NO RESULT YET** (as a verdict on the ten-plus-two plan; two trials were run on 6 Dec, see the last section), speed **NO RESULT YET**.
 
 ### Closed loop, by noise
 
@@ -208,3 +208,27 @@ Fates of the 59 analysed TV runs: 24 ended with no proposal (in each of them the
 ```
 python -m eval.analyze docs/test_run_v2/v2_fresh.jsonl --out /tmp/v2.md --json /tmp/v2.json
 ```
+
+## Supervisor approvals in Gemini Enterprise (6 Dec 2026): two of the ten planned trials
+
+> **Read this first.** This is a small, scripted check, not a sample. A team member acted as the supervisor, on synthetic sales made by the scripted demos. Two of the ten planned positive trials were run (one approval, one denial), and none of the planned negative trials was completed live. As a verdict on the plan in `docs/EVAL_PROTOCOL.md` section 8 the evidence label for approvals stays **NO RESULT YET**; what follows is what the two trials show and what they do not.
+
+### What was run
+
+The registered Saakshi supervisor agent was opened from the Gemini Enterprise web app, signed in with the project owner's Google account. For each sale the supervisor asked the agent to approve or deny it by name. The agent called the server, which issued a one-time phrase (sale id and four digits; valid 120 s, one use, three tries). The supervisor typed the phrase as the next message; the agent handed that message to the server, which decided only because it held the phrase.
+
+| Trial | Sale | Flag | Decision | Phrase issued (IST) | Wrong phrase refused | Decided | Request to decision |
+|---|---|---|---|---|---|---|---|
+| 1 | SK-0003 | below reference rate | approved; receipt R20261206-0003 committed | 19:01:16 | once, after 20.7 s (a typing slip) | 19:02:49 | 93.7 s |
+| 2 | SK-0004 | below reference rate | denied; not recorded | 19:33:29 | once, after 59.3 s (a wrong code typed on purpose) | 19:34:43 | 73.8 s |
+
+For both decisions the audit chain records the supervisor's own Google account as the actor (the platform passes it as the user id), the source `gemini_enterprise`, the path `typed_confirmation` and exactly one decision per approval; the refused attempts are in the chain as `approval_challenge_refused` with the reason `wrong_phrase`. The chain verified (63 entries after trial 2). Trial 1 ran on the agent build that still had the diagnostic tool; the agent was then redeployed in place with the diagnostic off, and trial 2 ran on that build, which stays deployed.
+
+The diagnostic (probe sheet G2, G3, G3b) showed that the platform passes the signed-in user's email as the user id and gives the agent only the latest message as text: the reported lengths, 18 and 76 characters, matched the two messages sent, and the part kinds were `["text"]`.
+
+### What this shows, and what it does not
+
+- **Shows:** the typed two-step approval and denial work end to end through Gemini Enterprise; a wrong phrase is refused and counted before the right one is accepted; the approver recorded is the signed-in account, not a name typed into a message.
+- **Does not show:** the other eight positive trials (moisture over the limit, scale mismatch, the second below-rate sale and repeats); the live refusal of an operator who approves their own sale (covered by the unit tests only); the injected-seller-name trial (the sale SK-0005, whose seller name holds an instruction, was created and left waiting and was not decided; nobody has yet asked the agent to list it, so how the agent treats that name is untested in the app); the platform's own confirmation box inside the web app (probe sheet G10, answered only through the API on 3 Dec); real supervisors; any timing of real people (the times above include the wrong attempts and the typing, and are not a speed measurement); a screen recording.
+- **Report tool:** `python -m eval.approval_trials report` was written for the whole plan and assigns sales to trials by position, so on this partial run it counts trial 1 as a pass but mislabels the second sale. The table above is read from the audit entries themselves (`approval_challenge_issued`, `approval_challenge_refused`, `approval_decided`).
+- **Identity provider:** the console's "Choose identity" page could not be completed for this project, which has no organisation above it (probe sheet, note of 6 Dec). The web app worked without it. Other account types were not tried.

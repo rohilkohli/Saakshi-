@@ -171,7 +171,8 @@ def test_typed_decision_over_http_decides_only_after_the_phrase(client):
     names = [e["event"] for e in ev]
     assert "approval_challenge_issued" in names and names.index("approval_challenge_issued") < names.index("approval_decided")
     assert [e for e in ev if e["event"] == "approval_decided"][0]["data"]["via"] == "typed_confirmation"
-    assert phrase.rsplit(" ", 1)[1] not in json.dumps(ev)  # the code itself is never written down
+    # the code itself is never written down; hash digests and timestamps can hold four digits by chance, so only the entries' content is searched
+    assert phrase.rsplit(" ", 1)[1] not in json.dumps([{k: v for k, v in e.items() if k not in ("hash", "prev_hash", "ts")} for e in ev])
     assert client.post(f"/api/approvals/{aid}/confirm", headers=H, json={"approver": "sup@centre", "message": phrase}).json()["status"] == "already_done"
 
 
