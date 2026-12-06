@@ -352,7 +352,8 @@ def _tools() -> list:
         decide = [FunctionTool(request_approval), FunctionTool(request_denial), FunctionTool(confirm_decision)]
     else:
         decide = [FunctionTool(approve_sale, require_confirmation=_confirm), FunctionTool(deny_sale, require_confirmation=_confirm)]
-    extra = [FunctionTool(probe_context)] if os.environ.get("SAAKSHI_PROBE", "0") in ("1", "true", "True") else []
+    # scripts/deploy_supervisor_agent.sh writes SAAKSHI_PROBE=on or off; a hand-made .env may say 1 or 0
+    extra = [FunctionTool(probe_context)] if os.environ.get("SAAKSHI_PROBE", "0").strip().lower() in ("1", "true", "on", "yes") else []
     return read + decide + [FunctionTool(daily_summary)] + extra
 
 

@@ -104,6 +104,11 @@ def test_the_probe_tool_is_off_unless_asked_for(monkeypatch):
     assert "probe_context" not in [t.func.__name__ for t in A.root_agent.tools]
     m = build(monkeypatch, SAAKSHI_PROBE="1")
     assert m.root_agent.tools[-1].func.__name__ == "probe_context"
+    # scripts/deploy_supervisor_agent.sh --probe on|off writes the words on and off; before 6 Dec only 1/true switched the tool on,
+    # so a deploy with --probe on left the diagnostic out
+    for value, expected in (("on", True), ("ON", True), (" on ", True), ("true", True), ("off", False), ("0", False), ("", False), ("maybe", False)):
+        names = [x.func.__name__ for x in build(monkeypatch, SAAKSHI_PROBE=value).root_agent.tools]
+        assert ("probe_context" in names) is expected, (value, names)
 
 
 def test_tool_declarations_hide_the_platform_context_and_keep_docstrings():
