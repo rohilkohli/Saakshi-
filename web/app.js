@@ -36,6 +36,7 @@ function bubble(role, text, extra) {
   m.appendChild(body);
   box.appendChild(m);
   if (stick) box.scrollTop = box.scrollHeight;
+  setCaption(role, text, extra);
   return m;
 }
 let streaming = { heard: null, agent: null };
@@ -43,6 +44,7 @@ function stream(role, text) {
   if (!streaming[role]) streaming[role] = bubble(role, '');
   const b = streaming[role].querySelector('.body');
   b.textContent += text;
+  setCaption(role, b.textContent);
   const box = $('transcript'); box.scrollTop = box.scrollHeight;
 }
 function endStreams() { streaming = { heard: null, agent: null }; }
@@ -140,7 +142,7 @@ function setBadge(id, text, cls) { const b = $(id); b.textContent = text; b.clas
 let pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
 function render() {
-  renderReceipt(); renderPending(); renderMetrics(); renderBadges(); renderStepper();
+  renderReceipt(); renderPending(); renderMetrics(); renderBadges(); renderStepper(); renderFront();
   document.querySelectorAll('[data-demo]').forEach((b) => { b.disabled = S.demoRunning; });
   $('btn-reset').disabled = S.demoRunning || !!voice.ws;  // the server refuses a reset while a demo or voice session is active
 }
@@ -354,8 +356,74 @@ document.addEventListener('DOMContentLoaded', async () => {
     chip.className = 'chip ' + (intact ? 'ok' : 'bad');
   };
   $('btn-mic').onclick = toggleVoice;
+  initFront();
   setInterval(() => { const s = currentSale(); if (s && s.state === 'committed') renderReceipt(); }, 500);
 });
+
+/* ------------------------------------------------------------------ front screen (the simple view above the console)
+   It only mirrors what the console already knows (the sale on screen, the microphone button) and calls the same functions and
+   endpoints; every piece of text from the server or the model is inserted with textContent. */
+const FD = { peak: 0, levels: [], bars: [] };
+const WAVE_N = 30;
+function setCaption(role, text, extra) {
+  const box = $('fd-caption'); if (!box) return;
+  const label = ROLE_LABEL[role] ? ROLE_LABEL[role] + (extra && extra.source === 'script' ? ' (scripted)' : '') : 'Notice';
+  box.dataset.role = role; $('fd-who').textContent = label; $('fd-line').textContent = text;
+}
+function nextPrompt(sale) {
+  if (!sale) return voice.ws && voice.ready ? 'Listening. Speak the sale: the crop, the weight, the moisture and the rate.' : 'Nothing is recorded yet. Start a voice session, or play a scripted sale.';
+  const wait = sale.waiting_for || [], both = ['seller', 'operator'].every((p) => sale.confirmations && sale.confirmations[p]);
+  switch (sale.state) {
+    case 'draft': return 'One value needs a second look. Saakshi asks again before anyone confirms.';
+    case 'awaiting_confirmation': return wait.length ? `Read back to the seller. Waiting for: ${wait.join(' and ')}.` : 'Read back. Waiting for confirmation.';
+    case 'pending_approval': return `${both ? 'Both sides confirmed. ' : ''}A rule flag means a supervisor must decide: see the Supervisor panel in the console below.`;
+    case 'committed': return `Recorded${sale.receipt ? ' as receipt ' + sale.receipt.receipt_id : ''}. The receipt text and the audit trail are in the console below.`;
+    case 'denied': return 'The supervisor denied this sale. Nothing was recorded.';
+    case 'cancelled': return 'This sale was cancelled. Nothing was recorded.';
+    case 'undone': return 'This sale was undone. Its receipt is marked void.';
+    default: return '';
+  }
+}
+function syncMic() {
+  const src = $('btn-mic'), dst = $('fd-mic'); if (!src || !dst) return;
+  dst.textContent = src.textContent; dst.disabled = src.disabled;
+  const live = src.classList.contains('live'); dst.classList.toggle('live', live); $('front').dataset.live = live ? '1' : '0';
+}
+function renderFront() {
+  const sale = currentSale();
+  $('fd-empty').hidden = !!sale; $('fd-sale').hidden = !sale;
+  document.querySelectorAll('[data-play]').forEach((b) => { b.disabled = S.demoRunning; });
+  $('fd-next').textContent = nextPrompt(sale);
+  if (!sale) return;
+  const v = sale.values, d = sale.display, [label, cls] = STATE_UI[sale.state] || [sale.state, ''];
+  $('fd-sale').dataset.state = sale.state;
+  $('fd-id').textContent = sale.sale_id;
+  const st = $('fd-state'); st.textContent = label; st.className = 'chip state ' + cls;
+  $('fd-seller').textContent = v.seller_name; $('fd-crop').textContent = v.crop; $('fd-weight').textContent = d.weight;
+  $('fd-moisture').textContent = d.moisture; $('fd-rate').textContent = d.rate; $('fd-amount').textContent = d.amount;
+  const fl = $('fd-flags'); fl.replaceChildren();
+  sale.flags.forEach((f) => fl.appendChild(el('li', f.severity, `${f.severity === 'approval' ? 'Needs supervisor: ' : 'Re-check: '}${f.message}`)));
+  const open = sale.state === 'awaiting_confirmation';
+  $('fd-actions').hidden = !open;
+  $('fd-tap-seller').disabled = !(open && sale.waiting_for.includes('seller')); $('fd-tap-operator').disabled = !(open && sale.waiting_for.includes('operator'));
+}
+function waveTick() {
+  const live = !!(voice.ws && voice.ready);
+  const lvl = live ? Math.min(1, FD.peak * 9) : 0; FD.peak = 0;
+  FD.levels.push(Math.max(0.07, lvl)); FD.levels.shift();
+  FD.bars.forEach((b, i) => b.style.setProperty('--h', FD.levels[i].toFixed(3)));
+}
+function initFront() {
+  const wave = $('fd-wave');
+  for (let i = 0; i < WAVE_N; i++) { const b = document.createElement('i'); wave.appendChild(b); FD.bars.push(b); FD.levels.push(0.07); }
+  setInterval(waveTick, 80);
+  $('fd-mic').onclick = toggleVoice;
+  new MutationObserver(() => { syncMic(); schedule(); }).observe($('btn-mic'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class', 'disabled'] });
+  syncMic();
+  document.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => post(`/api/demo/${b.dataset.play}?speed=1`)));
+  const tapParty = (party) => () => { const s = currentSale(); if (s) post(`/api/sales/${s.sale_id}/confirm`, { party, version: s.version }); };
+  $('fd-tap-seller').onclick = tapParty('seller'); $('fd-tap-operator').onclick = tapParty('operator');
+}
 
 /* ------------------------------------------------------------------ voice */
 const voice = { ws: null, inCtx: null, outCtx: null, node: null, stream: null, ready: false, fake: false, next: 0, sources: new Set(),
@@ -476,6 +544,7 @@ function onChunk({ samples, rms, rate }) {
   const now = performance.now();
   voice.floor = voice.floor == null ? rms : (rms < voice.floor ? rms : voice.floor + (rms - voice.floor) * 0.002);
   const isVoice = rms > Math.max(0.012, voice.floor * 3);
+  FD.peak = Math.max(FD.peak, rms);
   if (isVoice) { voice.lastVoice = now; if (!voice.speaking) { voice.speaking = true; setVad('speaking'); } }
   else if (voice.speaking && now - voice.lastVoice > 500) {
     voice.speaking = false; setVad('quiet');

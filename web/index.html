@@ -24,6 +24,11 @@
       <span class="tag">a voice witness for fair grain procurement</span>
     </div>
   </div>
+  <nav class="topnav" aria-label="Page sections">
+    <a class="nav-link" href="#front">Try it</a>
+    <a class="nav-link" href="#console">Operator console</a>
+    <a class="nav-link" href="/facts">Facts and sources</a>
+  </nav>
   <div class="badges" aria-label="Status">
     <span id="badge-mode" class="badge">…</span>
     <span id="badge-proto" class="badge">…</span>
@@ -39,15 +44,66 @@
   <span id="access-msg" class="hint" role="status"></span>
 </form>
 
-<nav class="flow" aria-label="Progress of the sale on screen">
-  <ol class="stepper" id="stepper">
-    <li class="step active" data-step="spoken"><span class="dot" aria-hidden="true">1</span><span class="lbl">Sale spoken</span></li>
-    <li class="step" data-step="readback"><span class="dot" aria-hidden="true">2</span><span class="lbl">Read back</span></li>
-    <li class="step" data-step="seller"><span class="dot" aria-hidden="true">3</span><span class="lbl">Seller confirms</span></li>
-    <li class="step" data-step="operator"><span class="dot" aria-hidden="true">4</span><span class="lbl">Operator confirms</span></li>
-    <li class="step" data-step="recorded"><span class="dot" aria-hidden="true">5</span><span class="lbl">Recorded</span></li>
-  </ol>
-</nav>
+<section class="stage" id="front" aria-labelledby="h-front">
+  <div class="stage-main">
+    <h1 id="h-front">Say a sale. Saakshi reads it back.</h1>
+    <p class="lede">The operator says the crop, weight, moisture and rate. Saakshi reads them back in the numbers people say, the seller and the operator each confirm, and only then is the sale recorded. A sale that breaks a rule waits for a supervisor.</p>
+    <div class="stage-cta">
+      <button id="fd-mic" class="primary big" type="button">Start voice session</button>
+      <div id="fd-wave" class="wave" aria-hidden="true"></div>
+      <p class="hint">AI voice agent, not a person. Your voice is sent live to Google's Gemini service; this prototype does not save the audio.</p>
+    </div>
+    <div class="play">
+      <p class="play-head">Or watch a scripted sale: no microphone, no AI model, nothing is sent to anyone.</p>
+      <div class="play-grid">
+        <button type="button" class="play-card" data-play="happy"><b>A normal sale</b><span>Read back, both confirm, recorded</span></button>
+        <button type="button" class="play-card" data-play="correction"><b>The seller corrects the rate</b><span>A misheard rate is fixed at the read-back</span></button>
+        <button type="button" class="play-card" data-play="below_rate"><b>Below the reference rate</b><span>Both confirm, then a supervisor decides</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="stage-live" aria-label="The sale on screen">
+    <nav class="flow" aria-label="Progress of the sale on screen">
+      <ol class="stepper" id="stepper">
+        <li class="step active" data-step="spoken"><span class="dot" aria-hidden="true">1</span><span class="lbl">Sale spoken</span></li>
+        <li class="step" data-step="readback"><span class="dot" aria-hidden="true">2</span><span class="lbl">Read back</span></li>
+        <li class="step" data-step="seller"><span class="dot" aria-hidden="true">3</span><span class="lbl">Seller confirms</span></li>
+        <li class="step" data-step="operator"><span class="dot" aria-hidden="true">4</span><span class="lbl">Operator confirms</span></li>
+        <li class="step" data-step="recorded"><span class="dot" aria-hidden="true">5</span><span class="lbl">Recorded</span></li>
+      </ol>
+    </nav>
+    <div id="fd-caption" class="caption" data-role="system">
+      <span id="fd-who" class="who">Conversation</span>
+      <p id="fd-line">The latest line of the conversation appears here.</p>
+    </div>
+    <div id="fd-empty" class="empty">No sale yet. Speak a sale, or play a scripted one.</div>
+    <article id="fd-sale" class="sale-card" hidden>
+      <div class="r-head"><span id="fd-id" class="mono"></span><span id="fd-state" class="chip state"></span></div>
+      <dl class="fields">
+        <div><dt>Seller</dt><dd id="fd-seller"></dd></div>
+        <div><dt>Crop</dt><dd id="fd-crop"></dd></div>
+        <div><dt>Weight</dt><dd id="fd-weight"></dd></div>
+        <div><dt>Moisture</dt><dd id="fd-moisture"></dd></div>
+        <div><dt>Rate</dt><dd id="fd-rate"></dd></div>
+        <div class="amount"><dt>Amount (computed by the system)</dt><dd id="fd-amount"></dd></div>
+      </dl>
+      <ul id="fd-flags" class="flags" aria-label="Rule flags"></ul>
+      <div class="btn-row" id="fd-actions" hidden>
+        <button type="button" id="fd-tap-seller">Seller confirms (tap)</button>
+        <button type="button" id="fd-tap-operator">Operator confirms (tap)</button>
+      </div>
+    </article>
+    <p id="fd-next" class="next" role="status"></p>
+  </div>
+</section>
+
+<section class="console-head" id="console" aria-labelledby="h-console">
+  <div>
+    <h2 id="h-console">Operator console</h2>
+    <p class="sub">The full view behind the sale above: the conversation and microphone settings, the whole receipt, the supervisor queue, the workflow trace and the audit chain.</p>
+  </div>
+  <a class="nav-link back" href="#front">Back to the top</a>
+</section>
 
 <main class="grid">
   <!-- ============================== conversation -->

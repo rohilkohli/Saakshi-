@@ -703,7 +703,8 @@ class SaleEngine:
             self._notify(sale)
             rid = sale.receipt.receipt_id if sale.receipt else ""
             return self._res("ok",
-                             f"Both parties confirmed version {sale.version}. Receipt {rid} is committed and sent to the seller's phone. "
+                             f"Both parties confirmed version {sale.version}. Receipt {rid} is committed and its text is ready for the seller "
+                             f"(this prototype does not send it to anyone). "
                              f"Tell both parties it is done and can be undone within {int(self.settings.undo_window_s)} seconds.",
                              sale, next_step="announce_committed")
 
