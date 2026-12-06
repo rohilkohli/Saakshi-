@@ -140,7 +140,7 @@ function setBadge(id, text, cls) { const b = $(id); b.textContent = text; b.clas
 let pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
 function render() {
-  renderReceipt(); renderPending(); renderMetrics(); renderBadges();
+  renderReceipt(); renderPending(); renderMetrics(); renderBadges(); renderStepper();
   document.querySelectorAll('[data-demo]').forEach((b) => { b.disabled = S.demoRunning; });
   $('btn-reset').disabled = S.demoRunning || !!voice.ws;  // the server refuses a reset while a demo or voice session is active
 }
@@ -154,10 +154,43 @@ function renderBadges() {
   $('notice').textContent = c.note;
 }
 
+/* The step tracker above the panels only restates the sale on screen (no new state, no new behaviour). */
+function stepStatus(sale) {
+  const s = { spoken: 'todo', readback: 'todo', seller: 'todo', operator: 'todo', recorded: 'todo' };
+  let last = 'Recorded';
+  if (!sale) { s.spoken = 'active'; return { s, last }; }
+  const st = sale.state, conf = (p) => !!(sale.confirmations && sale.confirmations[p]);
+  s.spoken = 'done';
+  s.readback = st === 'draft' ? 'active' : 'done';  // a draft is still waiting for a value to be re-checked
+  ['seller', 'operator'].forEach((p) => { s[p] = conf(p) ? 'done' : (st === 'awaiting_confirmation' ? 'active' : 'todo'); });
+  if (st === 'committed') s.recorded = 'done';
+  else if (st === 'pending_approval') { s.recorded = 'wait'; last = 'Supervisor decides'; }
+  else if (st === 'denied') { s.recorded = 'bad'; last = 'Denied'; }
+  else if (st === 'cancelled' || st === 'undone') { s.recorded = 'muted'; last = st === 'undone' ? 'Undone' : 'Cancelled'; }
+  return { s, last };
+}
+function renderStepper() {
+  const nav = document.querySelector('.flow'); if (!nav) return;
+  nav.hidden = !!(S.config && S.config.protocol && S.config.protocol !== 'closed_loop');  // the baseline protocols have no read-back or two-party step
+  const { s, last } = stepStatus(currentSale());
+  const GLYPH = { done: '\u2713', bad: '\u2715', muted: '\u2013' };
+  const WORD = { done: 'done', active: 'now', wait: 'waiting', bad: 'stopped', muted: 'closed', todo: 'later' };
+  let marked = false;
+  document.querySelectorAll('#stepper .step').forEach((li, i) => {
+    const key = li.dataset.step, status = s[key], lbl = li.querySelector('.lbl');
+    li.className = 'step ' + status;
+    li.querySelector('.dot').textContent = GLYPH[status] || String(i + 1);
+    if (key === 'recorded') lbl.textContent = last;
+    li.setAttribute('aria-label', `${lbl.textContent}: ${WORD[status]}`);
+    if (status === 'active' && !marked) { li.setAttribute('aria-current', 'step'); marked = true; } else li.removeAttribute('aria-current');
+  });
+}
+
 function renderReceipt() {
   const sale = currentSale();
   $('receipt-empty').hidden = !!sale; $('receipt').hidden = !sale;
   if (!sale) return;
+  $('receipt').dataset.state = sale.state;  // the stylesheet colours the top edge by state
   const v = sale.values, d = sale.display;
   $('r-id').textContent = sale.sale_id;
   $('r-ver').textContent = `version ${sale.version}`;
@@ -392,7 +425,7 @@ function cleanupVoice() {
   Object.assign(voice, { ws: null, inCtx: null, outCtx: null, node: null, stream: null, ready: false, next: 0, speaking: false, floor: null });
   voice.sources.clear();
   const btn = $('btn-mic'); btn.textContent = 'Start voice session'; btn.classList.remove('live'); btn.disabled = false;
-  $('mic-level').style.width = '0'; $('vad-state').textContent = 'idle'; endStreams();
+  $('mic-level').style.width = '0'; setVad('idle'); endStreams();
   schedule();  // the Reset button depends on whether a voice session is open
 }
 
@@ -436,15 +469,16 @@ function buildFakeButtons(labels) {
   });
 }
 
+function setVad(label) { const v = $('vad-state'); v.textContent = label; v.dataset.state = label; }
 /* --- microphone: 30 ms chunks, downsampled to 16 kHz PCM16, with a simple level-based end-of-speech marker for latency */
 function onChunk({ samples, rms, rate }) {
   $('mic-level').style.width = Math.min(100, Math.round(rms * 600)) + '%';
   const now = performance.now();
   voice.floor = voice.floor == null ? rms : (rms < voice.floor ? rms : voice.floor + (rms - voice.floor) * 0.002);
   const isVoice = rms > Math.max(0.012, voice.floor * 3);
-  if (isVoice) { voice.lastVoice = now; if (!voice.speaking) { voice.speaking = true; $('vad-state').textContent = 'speaking'; } }
+  if (isVoice) { voice.lastVoice = now; if (!voice.speaking) { voice.speaking = true; setVad('speaking'); } }
   else if (voice.speaking && now - voice.lastVoice > 500) {
-    voice.speaking = false; $('vad-state').textContent = 'quiet';
+    voice.speaking = false; setVad('quiet');
     if (voice.ws && voice.ready) voice.ws.send(JSON.stringify({ type: 'speech_end' }));
   }
   if (!voice.ws || voice.ws.readyState !== 1 || !voice.ready) return;

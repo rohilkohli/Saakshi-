@@ -3,15 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Saakshi: a voice witness for fair grain procurement. Prototype with synthetic data.">
+<meta name="theme-color" content="#176341">
+<meta name="theme-color" content="#0e3a28" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231a6b46'/%3E%3Cg fill='%23fff'%3E%3Crect x='7' y='16' width='3.6' height='8' rx='1.8'/%3E%3Crect x='13' y='10.5' width='3.6' height='19' rx='1.8'/%3E%3Crect x='19' y='7' width='3.6' height='26' rx='1.8'/%3E%3Crect x='25' y='12.5' width='3.6' height='15' rx='1.8'/%3E%3Crect x='31' y='17' width='3.6' height='6' rx='1.8'/%3E%3C/g%3E%3C/svg%3E">
 <title>Saakshi · a voice witness for grain sales</title>
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
 <header class="top">
   <div class="brand">
-    <span class="logo" lang="hi">साक्षी</span>
-    <span class="name">Saakshi</span>
-    <span class="tag">a voice witness for fair grain procurement</span>
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+      <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="11" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.4)" stroke-width="1.5"/>
+      <g fill="#fff"><rect x="6.5" y="16.5" width="3.2" height="7" rx="1.6"/><rect x="12" y="11.5" width="3.2" height="17" rx="1.6"/><rect x="17.5" y="8" width="3.2" height="24" rx="1.6"/><rect x="23" y="13" width="3.2" height="14" rx="1.6"/></g>
+      <circle cx="30.5" cy="30.5" r="6.6" fill="#7ee2a8" stroke="#0c3d29" stroke-width="1.6"/>
+      <path d="M27.4 30.6l2.2 2.2 3.9-4.3" fill="none" stroke="#0c3d29" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="brand-text">
+      <div class="brand-line"><span class="logo" lang="hi">साक्षी</span><span class="name">Saakshi</span></div>
+      <span class="tag">a voice witness for fair grain procurement</span>
+    </div>
   </div>
   <div class="badges" aria-label="Status">
     <span id="badge-mode" class="badge">…</span>
@@ -28,10 +39,21 @@
   <span id="access-msg" class="hint" role="status"></span>
 </form>
 
+<nav class="flow" aria-label="Progress of the sale on screen">
+  <ol class="stepper" id="stepper">
+    <li class="step active" data-step="spoken"><span class="dot" aria-hidden="true">1</span><span class="lbl">Sale spoken</span></li>
+    <li class="step" data-step="readback"><span class="dot" aria-hidden="true">2</span><span class="lbl">Read back</span></li>
+    <li class="step" data-step="seller"><span class="dot" aria-hidden="true">3</span><span class="lbl">Seller confirms</span></li>
+    <li class="step" data-step="operator"><span class="dot" aria-hidden="true">4</span><span class="lbl">Operator confirms</span></li>
+    <li class="step" data-step="recorded"><span class="dot" aria-hidden="true">5</span><span class="lbl">Recorded</span></li>
+  </ol>
+</nav>
+
 <main class="grid">
   <!-- ============================== conversation -->
   <section class="panel convo" aria-labelledby="h-convo">
     <h2 id="h-convo">Conversation</h2>
+    <p class="sub">What the microphone hears and what the agent says.</p>
     <div class="voice-controls">
       <button id="btn-mic" class="primary" type="button">Start voice session</button>
     </div>
@@ -46,7 +68,7 @@
       <p class="hint">Each can be changed on its own. They apply from the next voice session. The setting is written to the server log with the session so a noise test can be traced to it.</p>
     </details>
     <div class="levels"><span class="lbl">Mic</span><span class="meter" aria-hidden="true"><i id="mic-level"></i></span>
-      <span class="lbl" id="vad-state">idle</span></div>
+      <span class="lbl" id="vad-state" data-state="idle">idle</span></div>
 
     <div id="fake-controls" class="fake" hidden>
       <p class="hint"><strong>Stand-in model.</strong> No API key is needed; a scripted stand-in follows the same tool protocol. Use the buttons to play each speaker.</p>
@@ -82,6 +104,7 @@
   <!-- ============================== receipt -->
   <section class="panel receipt" aria-labelledby="h-receipt">
     <h2 id="h-receipt">Receipt</h2>
+    <p class="sub">The sale on screen, and who has confirmed it.</p>
     <div id="receipt-empty" class="empty">No sale yet. Speak a sale, or run a scripted demo.</div>
     <article id="receipt" hidden>
       <div class="r-head">
@@ -126,6 +149,7 @@
   <!-- ============================== supervisor and trace -->
   <section class="panel side" aria-labelledby="h-sup">
     <h2 id="h-sup">Supervisor</h2>
+    <p class="sub">Flagged sales wait here for a decision. Every step goes into the audit chain.</p>
     <div class="sup-id">
       <label>Name <input id="sup-name" value="supervisor@centre" autocomplete="off"></label>
       <label>Key <input id="sup-key" type="password" autocomplete="off" placeholder="X-Saakshi-Key"></label>
