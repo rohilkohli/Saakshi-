@@ -1,5 +1,9 @@
 Saakshi prototype
 -----------------
+Copyright 2026 Team Cyber nex
+
+This project is released under the Apache License, Version 2.0. The licence text is in LICENSE.
+
 Portions of this project are adapted from the Google sample "plain-js-python-sdk-demo-app":
 
   https://github.com/GoogleCloudPlatform/generative-ai
@@ -11,8 +15,8 @@ capture and playback approach (web/pcm-processor.js, the voice section of web/ap
 state notes after cancelled tool calls, latency and cost metering, reconnect with a resumption handle, barge-in handling, an
 injectable session factory, and everything specific to grain sales.
 
-All other code in this repository was written for this project. Choose a licence for it before you publish; the adapted portions
-stay under Apache-2.0.
+All other code in this repository was written for this project. It is released under the same licence, the Apache License 2.0
+(see LICENSE). The adapted portions stay under Apache-2.0.
 
 The public receipt QR code uses Segno 1.6.6, distributed under the BSD-3-Clause licence:
 https://github.com/heuer/segno

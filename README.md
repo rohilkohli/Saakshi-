@@ -12,6 +12,7 @@
 
 [![668 tests passed](https://img.shields.io/badge/tests-668_passed-188038)](#tests)
 [![106 browser checks](https://img.shields.io/badge/browser_checks-106-188038)](#tests)
+[![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache_2.0-blue)](LICENSE)
 [![Synthetic data](https://img.shields.io/badge/data-synthetic-C26401)](#scope-of-the-evidence)
 
 **[▶ Watch the demo](https://youtu.be/SOQSW7pTBoI)** &nbsp;·&nbsp; **[Live prototype](https://saakshi-731134638234.us-central1.run.app)** &nbsp;·&nbsp; **[Test report](docs/TEST_RESULTS.md)** &nbsp;·&nbsp; **[Runbook](docs/RUNBOOK.md)** &nbsp;·&nbsp; **[Project status](PROJECT_STATUS.md)**
@@ -375,7 +376,9 @@ The three reference rates in `saakshi/config.py` and the paddy moisture limit we
 
 ## Licence and attribution
 
-Portions are adapted from Google's Apache-2.0 [`plain-js-python-sdk-demo-app`](https://github.com/GoogleCloudPlatform/generative-ai/tree/main/gemini/multimodal-live-api/native-audio-websocket-demo-apps/plain-js-python-sdk-demo-app); see [`NOTICE`](NOTICE) and [`third_party/LICENSE-APACHE-2.0`](third_party/LICENSE-APACHE-2.0). No licence has been chosen for the rest of the code yet, so until one is added the default copyright rules apply. The public receipt QR code uses [Segno](https://github.com/heuer/segno) (BSD-3-Clause).
+Saakshi is released under the [Apache License 2.0](LICENSE). Copyright 2026 Team Cyber nex. It is a prototype for synthetic data, provided "as is": it is not a legal record and is not meant for real transactions.
+
+Portions are adapted from Google's Apache-2.0 [`plain-js-python-sdk-demo-app`](https://github.com/GoogleCloudPlatform/generative-ai/tree/main/gemini/multimodal-live-api/native-audio-websocket-demo-apps/plain-js-python-sdk-demo-app) and stay under that licence; see [`NOTICE`](NOTICE) and [`third_party/LICENSE-APACHE-2.0`](third_party/LICENSE-APACHE-2.0). The public receipt QR code uses [Segno](https://github.com/heuer/segno) (BSD-3-Clause), installed as a dependency.
 
 <p align="center">
   <sub>Saakshi means "witness". Prototype by Team Cyber nex for the Hack2skill × Google Cloud <b>Build with Gemini</b> hackathon.</sub>

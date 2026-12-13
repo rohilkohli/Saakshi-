@@ -84,4 +84,4 @@ Set up once: `export GEMINI_API_KEY=...` (the AI Studio free tier lists `gemini-
 
 - Do not redeem the personal credit link until you have decided to commit and have a billing alert set; the link is single-use and personal, never paste it anywhere.
 - Real people: even 5 to 10 volunteer sessions (colleagues, family) give the only honest two-party **confirmation time** with humans. Simulated speakers include a fixed reaction delay. Do it if you can, and say so in the write-up.
-- Choose a licence for the code before it goes public (`NOTICE`).
+- Choose a licence for the code before it goes public (`NOTICE`). Done on 13 Dec 2026: Apache-2.0 (`LICENSE`).

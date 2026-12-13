@@ -369,4 +369,4 @@ Size: about 5,800 lines of server and supervisor-agent code, 5,900 of evaluation
 
 ## 14. Attribution and licence note
 
-Portions of the browser audio code are adapted from Google's Apache-2.0 `plain-js-python-sdk-demo-app` (see `NOTICE` and `third_party/`). Choose a licence for the rest before publishing. This is a prototype for synthetic data; it is **not** a legal record and must not be used on real transactions.
+Portions of the browser audio code are adapted from Google's Apache-2.0 `plain-js-python-sdk-demo-app` (see `NOTICE` and `third_party/`). The rest of the code is released under the Apache License 2.0 (see `LICENSE`; the copyright line is in `NOTICE`). This is a prototype for synthetic data; it is **not** a legal record and must not be used on real transactions.
