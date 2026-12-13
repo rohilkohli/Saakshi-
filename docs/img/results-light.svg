@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" width="900" height="470" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
+<title id="t">Sales recorded with all three numbers right, by noise condition, 4 Dec and 5 Dec</title>
+<desc id="d">Quiet 100% and 100%; market noise 10 dB 56.7% and 96.7%; market noise 5 dB 25.0% and 90.0%; TV-like babble 5 dB 0.0% and 33.9%; loud pooled 12.5% and 62.2%. The loud-noise bar is 90%.</desc>
+<rect x="0.75" y="0.75" width="898.5" height="468.5" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="32" y="42" font-size="19" font-weight="700" fill="#1f2328">Sales recorded with all three numbers right, by noise condition</text>
+<text x="32" y="64" font-size="13" fill="#656d76">Closed-loop test with synthetic voices, generated noise and simulated people</text>
+<rect x="32" y="82" width="14" height="14" rx="4" fill="#9aa7b8"/><text x="53" y="94" font-size="13" font-weight="600" fill="#1f2328">4 Dec, single test run</text>
+<rect x="239.6" y="82" width="14" height="14" rx="4" fill="#1a73e8"/><text x="260.6" y="94" font-size="13" font-weight="600" fill="#1f2328">5 Dec, after re-ask and tap confirm</text>
+<line x1="72" y1="362.0" x2="872" y2="362.0" stroke="#eaeef2" stroke-width="1.2"/><text x="62" y="366.0" text-anchor="end" font-size="12" fill="#656d76">0%</text>
+<line x1="72" y1="301.0" x2="872" y2="301.0" stroke="#eaeef2" stroke-width="1.2"/><text x="62" y="305.0" text-anchor="end" font-size="12" fill="#656d76">25%</text>
+<line x1="72" y1="240.0" x2="872" y2="240.0" stroke="#eaeef2" stroke-width="1.2"/><text x="62" y="244.0" text-anchor="end" font-size="12" fill="#656d76">50%</text>
+<line x1="72" y1="179.0" x2="872" y2="179.0" stroke="#eaeef2" stroke-width="1.2"/><text x="62" y="183.0" text-anchor="end" font-size="12" fill="#656d76">75%</text>
+<line x1="72" y1="118.0" x2="872" y2="118.0" stroke="#eaeef2" stroke-width="1.2"/><text x="62" y="122.0" text-anchor="end" font-size="12" fill="#656d76">100%</text>
+<line x1="72" y1="142.4" x2="872" y2="142.4" stroke="#cf222e" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="870" y="135.4" text-anchor="end" font-size="12.5" font-weight="700" fill="#cf222e">loud-noise bar: 90%</text>
+<rect x="95.0" y="118.0" width="54" height="244.0" rx="5" fill="#9aa7b8"/>
+<text x="122.0" y="111.0" text-anchor="middle" font-size="13" font-weight="700" fill="#656d76">100.0%</text>
+<rect x="155.0" y="118.0" width="54" height="244.0" rx="5" fill="#1a73e8"/>
+<text x="182.0" y="111.0" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2328">100.0%</text>
+<text x="152.0" y="384" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2328">Quiet</text>
+<text x="152.0" y="420" text-anchor="middle" font-size="11.5" fill="#656d76">4 Dec: 30 of 30</text>
+<text x="152.0" y="436" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f2328">5 Dec: 30 of 30</text>
+<rect x="255.0" y="223.7" width="54" height="138.3" rx="5" fill="#9aa7b8"/>
+<text x="282.0" y="216.7" text-anchor="middle" font-size="13" font-weight="700" fill="#656d76">56.7%</text>
+<rect x="315.0" y="126.1" width="54" height="235.9" rx="5" fill="#1a73e8"/>
+<text x="342.0" y="119.1" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2328">96.7%</text>
+<text x="312.0" y="384" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2328">Market noise</text>
+<text x="312.0" y="401" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2328">10 dB</text>
+<text x="312.0" y="420" text-anchor="middle" font-size="11.5" fill="#656d76">4 Dec: 17 of 30</text>
+<text x="312.0" y="436" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f2328">5 Dec: 29 of 30</text>
+<rect x="415.0" y="301.0" width="54" height="61.0" rx="5" fill="#9aa7b8"/>
+<text x="442.0" y="294.0" text-anchor="middle" font-size="13" font-weight="700" fill="#656d76">25.0%</text>
+<rect x="475.0" y="142.4" width="54" height="219.6" rx="5" fill="#1a73e8"/>
+<text x="502.0" y="135.4" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2328">90.0%</text>
+<text x="472.0" y="384" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2328">Market noise</text>
+<text x="472.0" y="401" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2328">5 dB</text>
+<text x="472.0" y="420" text-anchor="middle" font-size="11.5" fill="#656d76">4 Dec: 15 of 60</text>
+<text x="472.0" y="436" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f2328">5 Dec: 54 of 60</text>
+<rect x="575.0" y="362.0" width="54" height="0.0" rx="5" fill="#9aa7b8"/>
+<text x="602.0" y="355.0" text-anchor="middle" font-size="13" font-weight="700" fill="#656d76">0.0%</text>
+<rect x="635.0" y="279.3" width="54" height="82.7" rx="5" fill="#1a73e8"/>
+<text x="662.0" y="272.3" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2328">33.9%</text>
+<text x="632.0" y="384" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2328">TV-like babble</text>
+<text x="632.0" y="401" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2328">5 dB</text>
+<text x="632.0" y="420" text-anchor="middle" font-size="11.5" fill="#656d76">4 Dec: 0 of 60</text>
+<text x="632.0" y="436" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f2328">5 Dec: 20 of 59</text>
+<rect x="735.0" y="331.5" width="54" height="30.5" rx="5" fill="#9aa7b8"/>
+<text x="762.0" y="324.5" text-anchor="middle" font-size="13" font-weight="700" fill="#656d76">12.5%</text>
+<rect x="795.0" y="210.2" width="54" height="151.8" rx="5" fill="#1a73e8"/>
+<text x="822.0" y="203.2" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2328">62.2%</text>
+<text x="792.0" y="384" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2328">Loud, pooled</text>
+<text x="792.0" y="401" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2328">market + TV, 5 dB</text>
+<text x="792.0" y="420" text-anchor="middle" font-size="11.5" fill="#656d76">4 Dec: 15 of 120</text>
+<text x="792.0" y="436" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f2328">5 Dec: 74 of 119</text>
+<text x="32" y="456" font-size="12" fill="#656d76">Source: docs/TEST_RESULTS.md. 34 of the 74 right loud-noise records on 5 Dec used a tap; the quiet bar is 95%.</text>
+</svg>

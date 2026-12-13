@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 168" width="900" height="168" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
+<title id="t">Saakshi at a glance</title>
+<desc id="d">Five key numbers. Wrong numbers in the record fell from 11.2% to 0.6% with the read-back (20 to 1 of 179 sales): met. Median turn latency 1.83 s, bar at most 2.0 s: met. Cost 4.00 rupees per receipt, upper estimate, bar at most 9 rupees: met. 90.0% right in market noise at 5 dB, 54 of 60, 39 by voice alone: inconclusive on its own. 62.2% right with TV-like babble in the mix, 74 of 119, bar 90%: below the bar.</desc>
+<rect x="0.75" y="0.75" width="234.5" height="166.5" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="14" y="14" width="40.7" height="21" rx="10.5" fill="#12261e"/>
+<text x="34.4" y="28.2" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="0.7" fill="#56d364">MET</text>
+<text x="14" y="78" font-size="25" font-weight="800" fill="#3fb950">11.2% → 0.6%</text>
+<text x="14" y="103" font-size="12.5" font-weight="600" fill="#e6edf3">wrong numbers in the record,</text>
+<text x="14" y="120" font-size="12.5" font-weight="600" fill="#e6edf3">without and with the read-back</text>
+<text x="14" y="143" font-size="11.5" fill="#9198a1">20 → 1 of 179 sales (4 Dec)</text>
+<rect x="246.75" y="0.75" width="154.5" height="166.5" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="260" y="14" width="40.7" height="21" rx="10.5" fill="#12261e"/>
+<text x="280.4" y="28.2" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="0.7" fill="#56d364">MET</text>
+<text x="260" y="78" font-size="31" font-weight="800" fill="#3fb950">1.83 s</text>
+<text x="260" y="103" font-size="12.5" font-weight="600" fill="#e6edf3">median turn latency</text>
+<text x="260" y="143" font-size="11.5" fill="#9198a1">bar: at most 2.0 s</text>
+<rect x="412.75" y="0.75" width="154.5" height="166.5" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="426" y="14" width="40.7" height="21" rx="10.5" fill="#12261e"/>
+<text x="446.4" y="28.2" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="0.7" fill="#56d364">MET</text>
+<text x="426" y="78" font-size="31" font-weight="800" fill="#3fb950">₹4.00</text>
+<text x="426" y="103" font-size="12.5" font-weight="600" fill="#e6edf3">per receipt,</text>
+<text x="426" y="120" font-size="12.5" font-weight="600" fill="#e6edf3">upper estimate</text>
+<text x="426" y="143" font-size="11.5" fill="#9198a1">bar: at most ₹9</text>
+<rect x="578.75" y="0.75" width="154.5" height="166.5" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="592" y="14" width="102.8" height="21" rx="10.5" fill="#102a43"/>
+<text x="643.4" y="28.2" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="0.7" fill="#79c0ff">INCONCLUSIVE</text>
+<text x="592" y="78" font-size="31" font-weight="800" fill="#58a6ff">90.0%</text>
+<text x="592" y="103" font-size="12.5" font-weight="600" fill="#e6edf3">right in market noise</text>
+<text x="592" y="120" font-size="12.5" font-weight="600" fill="#e6edf3">at 5 dB</text>
+<text x="592" y="143" font-size="11.5" fill="#9198a1">54 of 60,</text>
+<text x="592" y="158" font-size="11.5" fill="#9198a1">39 by voice alone</text>
+<rect x="744.75" y="0.75" width="154.5" height="166.5" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="758" y="14" width="109.7" height="21" rx="10.5" fill="#3d2111"/>
+<text x="812.9" y="28.2" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="0.7" fill="#ffa657">BELOW THE BAR</text>
+<text x="758" y="78" font-size="31" font-weight="800" fill="#f0883e">62.2%</text>
+<text x="758" y="103" font-size="12.5" font-weight="600" fill="#e6edf3">right with TV-like</text>
+<text x="758" y="120" font-size="12.5" font-weight="600" fill="#e6edf3">babble in the mix</text>
+<text x="758" y="143" font-size="11.5" fill="#9198a1">74 of 119,</text>
+<text x="758" y="158" font-size="11.5" fill="#9198a1">bar: 90%</text>
+</svg>

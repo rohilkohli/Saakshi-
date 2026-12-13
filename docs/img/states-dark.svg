@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" width="900" height="300" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
+<title id="t">State machine of a sale</title>
+<desc id="d">A new sale starts as a Draft when a value looks like a mishearing, or as Awaiting confirmation when the values are plausible. A correction clears the doubt and moves a Draft to Awaiting confirmation, and in Awaiting confirmation a correction makes a new version. When both people confirm the current version the sale is Committed, or Pending approval if a rule flag is open. A supervisor approves a pending sale, which becomes Committed, or denies it, which becomes Denied. A committed sale can be undone within 60 seconds. A Draft, Awaiting or Pending sale can be cancelled.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8b949e"/></marker></defs>
+<rect x="20" y="56" width="120" height="50" rx="11" fill="#2d2410" stroke="#d29922" stroke-width="2"/>
+<text x="80.0" y="86.0" text-anchor="middle" font-size="14" font-weight="700" fill="#e6edf3">Draft</text>
+<rect x="220" y="56" width="190" height="56" rx="11" fill="#102a43" stroke="#58a6ff" stroke-width="2"/>
+<text x="315.0" y="79" text-anchor="middle" font-size="14" font-weight="700" fill="#e6edf3">Awaiting confirmation</text>
+<text x="315.0" y="97" text-anchor="middle" font-size="11.5" fill="#9198a1">correction = new version</text>
+<rect x="520" y="56" width="150" height="50" rx="11" fill="#12261e" stroke="#3fb950" stroke-width="2"/>
+<text x="595.0" y="86.0" text-anchor="middle" font-size="14" font-weight="700" fill="#e6edf3">Committed</text>
+<rect x="796" y="56" width="88" height="50" rx="11" fill="#21262d" stroke="#8b949e" stroke-width="2"/>
+<text x="840.0" y="86.0" text-anchor="middle" font-size="14" font-weight="700" fill="#e6edf3">Undone</text>
+<rect x="520" y="184" width="150" height="50" rx="11" fill="#26193d" stroke="#bc8cff" stroke-width="2"/>
+<text x="595.0" y="214.0" text-anchor="middle" font-size="14" font-weight="700" fill="#e6edf3">Pending approval</text>
+<rect x="796" y="184" width="88" height="50" rx="11" fill="#3d1214" stroke="#ff7b72" stroke-width="2"/>
+<text x="840.0" y="214.0" text-anchor="middle" font-size="14" font-weight="700" fill="#e6edf3">Denied</text>
+<circle cx="80" cy="14" r="5" fill="#e6edf3"/><circle cx="315" cy="14" r="5" fill="#e6edf3"/>
+<path d="M 80 20 V 54" fill="none" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+<path d="M 315 20 V 54" fill="none" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+<text x="92" y="28" text-anchor="start" font-size="11.5" font-weight="500" fill="#9198a1">a value looks like a mishearing</text>
+<text x="327" y="28" text-anchor="start" font-size="11.5" font-weight="500" fill="#9198a1">values plausible</text>
+<path d="M 142 82 H 218" fill="none" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+<text x="180" y="74" text-anchor="middle" font-size="11.5" font-weight="600" fill="#9198a1">corrected</text>
+<path d="M 412 82 H 518" fill="none" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+<text x="465" y="70" text-anchor="middle" font-size="11.5" font-weight="600" fill="#9198a1">both confirm,</text>
+<text x="465" y="100" text-anchor="middle" font-size="11.5" font-weight="600" fill="#9198a1">no rule flag</text>
+<path d="M 315 114 V 209 H 518" fill="none" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+<text x="325" y="168" text-anchor="start" font-size="11.5" font-weight="600" fill="#9198a1">both confirm,</text>
+<text x="325" y="184" text-anchor="start" font-size="11.5" font-weight="600" fill="#9198a1">a rule flag is open</text>
+<path d="M 595 182 V 108" fill="none" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+<text x="606" y="150" text-anchor="start" font-size="11.5" font-weight="600" fill="#9198a1">supervisor approves</text>
+<path d="M 672 209 H 794" fill="none" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+<text x="733" y="201" text-anchor="middle" font-size="11.5" font-weight="600" fill="#9198a1">supervisor denies</text>
+<path d="M 672 82 H 794" fill="none" stroke="#8b949e" stroke-width="2" marker-end="url(#a)"/>
+<text x="733" y="74" text-anchor="middle" font-size="11.5" font-weight="600" fill="#9198a1">undo in 60 s</text>
+<rect x="20" y="256" width="390" height="34" rx="9" fill="#21262d" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="6 5"/>
+<text x="215" y="278" text-anchor="middle" font-size="12.5" fill="#e6edf3"><tspan font-weight="700">cancel_receipt</tspan> ends a Draft, Awaiting or Pending sale: Cancelled</text>
+</svg>

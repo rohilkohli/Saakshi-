@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 392" width="900" height="392" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
+<title id="t">Saakshi architecture</title>
+<desc id="d">The browser streams microphone audio to the Live bridge in the Saakshi server and plays the reply. The Live bridge talks to Gemini Live and passes six tool calls to the sale engine, which holds the rules, the state machine and the audit chain, and writes behind to Firestore. A REST and event stream feeds the receipt, workflow trace and supervisor panel in the browser. The supervisor agent in Gemini Enterprise reaches the same REST interface with a supervisor key.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#afb8c1"/></marker></defs>
+<rect x="12" y="18" width="226" height="356" rx="14" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="30" y="44" font-size="11.5" font-weight="700" letter-spacing="1.1" fill="#59636e">BROWSER</text>
+<rect x="320" y="18" width="260" height="356" rx="14" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="338" y="44" font-size="11.5" font-weight="700" letter-spacing="1.1" fill="#59636e">SAAKSHI SERVER · FASTAPI ON CLOUD RUN</text>
+<rect x="662" y="18" width="226" height="356" rx="14" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="680" y="44" font-size="11.5" font-weight="700" letter-spacing="1.1" fill="#59636e">GOOGLE SERVICES</text>
+<rect x="28" y="62" width="194" height="84" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<path d="M 38 62.75 H 32 A 4 4 0 0 0 28.75 66 V 142 A 4 4 0 0 0 32 145.25 H 38" fill="none"/>
+<rect x="28" y="72" width="5" height="64" rx="2.5" fill="#6e7781"/>
+<text x="48" y="88" font-size="14" font-weight="700" fill="#1f2328">Mic and speaker</text>
+<text x="48" y="107" font-size="11.8" fill="#59636e">AudioWorklet, 30 ms chunks</text>
+<text x="48" y="123" font-size="11.8" fill="#59636e">PCM 16 kHz in, 24 kHz out</text>
+<rect x="336" y="62" width="228" height="84" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<path d="M 346 62.75 H 340 A 4 4 0 0 0 336.75 66 V 142 A 4 4 0 0 0 340 145.25 H 346" fill="none"/>
+<rect x="336" y="72" width="5" height="64" rx="2.5" fill="#1a7f37"/>
+<text x="356" y="88" font-size="14" font-weight="700" fill="#1f2328">Live bridge</text>
+<text x="356" y="107" font-size="11.8" fill="#59636e">tool plumbing, latency, cost,</text>
+<text x="356" y="123" font-size="11.8" fill="#59636e">barge-in, re-ask</text>
+<rect x="678" y="62" width="194" height="84" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<path d="M 688 62.75 H 682 A 4 4 0 0 0 678.75 66 V 142 A 4 4 0 0 0 682 145.25 H 688" fill="none"/>
+<rect x="678" y="72" width="5" height="64" rx="2.5" fill="#1a73e8"/>
+<text x="698" y="88" font-size="14" font-weight="700" fill="#1f2328">Gemini Live</text>
+<text x="698" y="107" font-size="11.8" fill="#59636e">gemini-3.8-live</text>
+<text x="698" y="123" font-size="11.8" fill="#59636e">hears the sale, speaks</text>
+<text x="698" y="139" font-size="11.8" fill="#59636e">the read-back</text>
+<line x1="222" y1="104" x2="336" y2="104" stroke="#afb8c1" stroke-width="2.2" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="279" y="96" text-anchor="middle" font-size="11.5" font-weight="600" fill="#59636e">audio</text>
+<line x1="564" y1="104" x2="678" y2="104" stroke="#afb8c1" stroke-width="2.2" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="621" y="96" text-anchor="middle" font-size="11.5" font-weight="600" fill="#59636e">Live API</text>
+<rect x="336" y="176" width="228" height="100" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<path d="M 346 176.75 H 340 A 4 4 0 0 0 336.75 180 V 272 A 4 4 0 0 0 340 275.25 H 346" fill="none"/>
+<rect x="336" y="186" width="5" height="80" rx="2.5" fill="#1a7f37"/>
+<text x="356" y="202" font-size="14" font-weight="700" fill="#1f2328">Sale engine</text>
+<text x="356" y="221" font-size="11.8" fill="#59636e">rules in Decimal, state machine,</text>
+<text x="356" y="237" font-size="11.8" fill="#59636e">two-party confirmation,</text>
+<text x="356" y="253" font-size="11.8" fill="#59636e">hash-chained audit log</text>
+<rect x="678" y="176" width="194" height="100" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<path d="M 688 176.75 H 682 A 4 4 0 0 0 678.75 180 V 272 A 4 4 0 0 0 682 275.25 H 688" fill="none"/>
+<rect x="678" y="186" width="5" height="80" rx="2.5" fill="#bf8700"/>
+<text x="698" y="202" font-size="14" font-weight="700" fill="#1f2328">Firestore</text>
+<text x="698" y="221" font-size="11.8" fill="#59636e">sales and the audit chain,</text>
+<text x="698" y="237" font-size="11.8" fill="#59636e">single-writer fencing</text>
+<line x1="450" y1="146" x2="450" y2="176" stroke="#afb8c1" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="482" y="166" text-anchor="middle" font-size="11.5" font-weight="600" fill="#59636e">6 tools</text>
+<line x1="564" y1="226" x2="678" y2="226" stroke="#afb8c1" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="621" y="218" text-anchor="middle" font-size="11.5" font-weight="600" fill="#59636e">write-behind</text>
+<text x="125" y="214" text-anchor="middle" font-size="11.8" fill="#59636e">Vanilla JavaScript, no build step</text>
+<text x="125" y="232" text-anchor="middle" font-size="11.8" fill="#59636e">Mic processing: echo cancellation,</text>
+<text x="125" y="248" text-anchor="middle" font-size="11.8" fill="#59636e">noise suppression, gain control</text>
+<rect x="28" y="306" width="194" height="56" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<path d="M 38 306.75 H 32 A 4 4 0 0 0 28.75 310 V 358 A 4 4 0 0 0 32 361.25 H 38" fill="none"/>
+<rect x="28" y="316" width="5" height="36" rx="2.5" fill="#6e7781"/>
+<text x="48" y="332" font-size="14" font-weight="700" fill="#1f2328">Receipt and trace</text>
+<text x="48" y="351" font-size="11.8" fill="#59636e">supervisor panel, metrics</text>
+<rect x="336" y="306" width="228" height="56" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<path d="M 346 306.75 H 340 A 4 4 0 0 0 336.75 310 V 358 A 4 4 0 0 0 340 361.25 H 346" fill="none"/>
+<rect x="336" y="316" width="5" height="36" rx="2.5" fill="#1a7f37"/>
+<text x="356" y="332" font-size="14" font-weight="700" fill="#1f2328">REST and event stream</text>
+<text x="356" y="351" font-size="11.8" fill="#59636e">receipt, trace, audit, metrics</text>
+<rect x="678" y="306" width="194" height="56" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+<path d="M 688 306.75 H 682 A 4 4 0 0 0 678.75 310 V 358 A 4 4 0 0 0 682 361.25 H 688" fill="none"/>
+<rect x="678" y="316" width="5" height="36" rx="2.5" fill="#8250df"/>
+<text x="698" y="332" font-size="14" font-weight="700" fill="#1f2328">Supervisor agent</text>
+<text x="698" y="351" font-size="11.8" fill="#59636e">ADK, in Gemini Enterprise</text>
+<line x1="450" y1="276" x2="450" y2="306" stroke="#afb8c1" stroke-width="2.2" marker-end="url(#a)"/>
+<line x1="336" y1="334" x2="222" y2="334" stroke="#afb8c1" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="279" y="326" text-anchor="middle" font-size="11.5" font-weight="600" fill="#59636e">events</text>
+<line x1="678" y1="334" x2="564" y2="334" stroke="#afb8c1" stroke-width="2.2" marker-end="url(#a)"/>
+<text x="621" y="326" text-anchor="middle" font-size="11.5" font-weight="600" fill="#59636e">REST + key</text>
+</svg>
