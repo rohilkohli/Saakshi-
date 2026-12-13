@@ -339,7 +339,9 @@ Rehearse the whole pipeline without a key using `--fake-model --virtual-time` (a
 | `tests/` | pytest suite; `tests/ui/` browser checks (Playwright) |
 | `docs/` | evaluation, rules, runbook and research (see [Documentation](#documentation)); `docs/img/` holds the pictures used on this page |
 | `scripts/` | `test_deployed_sdk.sh`: runs the tests on the SDK versions the server image installs; `deploy_supervisor_agent.sh` and `preflight_supervisor.py`: deploy kit and connection check for the supervisor agent |
-| `Dockerfile`, `requirements*.txt`, `NOTICE`, `third_party/` | deployment and attribution |
+| `misc/` | working papers kept for the record: the 2 Dec plan, background research notes and task prompts ([`README.md`](misc/README.md) inside) |
+| `Dockerfile`, `requirements*.txt` | deployment |
+| `LICENSE`, `NOTICE`, `third_party/` | the Apache-2.0 licence and attribution |
 
 </details>
 
@@ -358,7 +360,8 @@ Rehearse the whole pipeline without a key using `--fake-model --virtual-time` (a
 | [`docs/native_review/`](docs/native_review/README.md) | the Hindi and Punjabi number-word sheet for native speakers |
 | [`supervisor_agent/README.md`](supervisor_agent/README.md) | the ADK supervisor agent and how its typed approval is protected |
 | [`PROJECT_STATUS.md`](PROJECT_STATUS.md) | the running log of what was built, decided and measured |
-| [`docs/IMPROVEMENT_PLAN_2026-12-02.md`](docs/IMPROVEMENT_PLAN_2026-12-02.md), [`docs/BUILD_RESEARCH.md`](docs/BUILD_RESEARCH.md), [`docs/research_notes/`](docs/research_notes/) | the research and plans behind the design |
+| [`docs/BUILD_RESEARCH.md`](docs/BUILD_RESEARCH.md), [`docs/research_notes/`](docs/research_notes/) | the research behind the build, the statistics and the rules |
+| [`misc/`](misc/README.md) | working papers kept for the record: the 2 Dec improvement plan, background research notes and the task prompts |
 
 ## Scope of the evidence
 

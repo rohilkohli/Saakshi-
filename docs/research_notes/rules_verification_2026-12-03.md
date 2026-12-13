@@ -1,6 +1,6 @@
 # Rate and moisture rules checked against official documents (task P4)
 
-Read on **3 Dec 2026**. This answers the seven claims R1 to R7 of task P4 in `docs/OWNER_SIDE_PROMPTS.md`. No code or setting was changed. The proposed change to `saakshi/config.py`, `docs/RULES.md` and four tests is at the end as two diffs. It has **not** been applied.
+Read on **3 Dec 2026**. This answers the seven claims R1 to R7 of task P4 in `misc/OWNER_SIDE_PROMPTS.md`. No code or setting was changed. The proposed change to `saakshi/config.py`, `docs/RULES.md` and four tests is at the end as two diffs. It has **not** been applied.
 
 ## Result
 
@@ -124,7 +124,7 @@ Read on **3 Dec 2026**. This answers the seven claims R1 to R7 of task P4 in `do
 
 - `saakshi/config.py` is frozen after the P7 tag. Apply this **before** P7.
 - It changes what the live site shows (rates "Verified" on `/facts`) only after a redeploy.
-- These words stay as they are (not in the diffs) and become conservative or stale once the rows are verified. Change them if you want the wording to match: `web/index.html` line 22 and the `/api/config` note in `saakshi/server.py` (both say the reference rate is "illustrative and unverified"), `README.md` line 121, `PROJECT_STATUS.md` lines 25, 84, 246 and 273, and `docs/CODING_AGENT_PROMPTS.md` line 35.
+- These words stay as they are (not in the diffs) and become conservative or stale once the rows are verified. Change them if you want the wording to match: `web/index.html` line 22 and the `/api/config` note in `saakshi/server.py` (both say the reference rate is "illustrative and unverified"), `README.md` line 121, `PROJECT_STATUS.md` lines 25, 84, 246 and 273, and `misc/CODING_AGENT_PROMPTS.md` line 35.
 - The season start dates stay assumptions, and the wheat moisture rule stays unverified for 2026-27.
 
 **Diff A: the rules table and its documentation** (`saakshi/config.py`, `docs/RULES.md`)

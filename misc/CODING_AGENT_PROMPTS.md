@@ -42,19 +42,19 @@ At the time of writing, 635 tests pass in the dev environment and 609 in the dep
 
 ## 3. What only you can do
 
-An agent in a sandbox cannot do these. Each needs your accounts, your money, your microphone or other people. Ready-to-paste prompts for working through each of them with an agent, with you in the loop, are in `docs/OWNER_SIDE_PROMPTS.md`: items 1 and 2 are P2, item 3 is P3, item 4 is P5, item 5 is P6 and P7, item 6 is P9, item 7 is P8, item 8 is P1, item 9 is P15, item 10 is P4, item 11 is P13, and item 12 is P10 to P12.
+An agent in a sandbox cannot do these. Each needs your accounts, your money, your microphone or other people. Ready-to-paste prompts for working through each of them with an agent, with you in the loop, are in `misc/OWNER_SIDE_PROMPTS.md`: items 1 and 2 are P2, item 3 is P3, item 4 is P5, item 5 is P6 and P7, item 6 is P9, item 7 is P8, item 8 is P1, item 9 is P15, item 10 is P4, item 11 is P13, and item 12 is P10 to P12.
 
 | # | Task | Where the instructions are |
 |---|---|---|
-| 1 | Set a billing alert, start the Gemini Enterprise 30-day trial and create an app (console). If you are blocked for an hour, call the organisers. | `docs/IMPROVEMENT_PLAN_2026-12-02.md` move 1; `docs/DAY1_CHECKLIST.md` item 13 |
+| 1 | Set a billing alert, start the Gemini Enterprise 30-day trial and create an app (console). If you are blocked for an hour, call the organisers. | `misc/IMPROVEMENT_PLAN_2026-12-02.md` move 1; `docs/DAY1_CHECKLIST.md` item 13 |
 | 2 | Deploy the supervisor agent with the probe on, register it, fill in the probe sheet, then redeploy with the probe off (A3 is merged: `scripts/deploy_supervisor_agent.sh`, `docs/GE_PROBE_SHEET.md`). | `supervisor_agent/README.md`; `docs/DAY1_CHECKLIST.md` item 14 |
 | 3 | Run the 10 approval trials and 2 refusal trials with a real supervisor account and record the screen (A5 is merged; the server needs a redeploy for its new demos). | `docs/EVAL_PROTOCOL.md` section 8 |
 | 4 | Send the review sheets to a Hindi speaker and a Punjabi speaker, then load their answers. No Punjabi result is reportable before this. | `docs/native_review/README.md` |
 | 5 | Run the dev split, read the failures, tag the freeze, then run the test split **once**. Needs Vertex or a paid key and costs money (keep `--max-usd` set). | `docs/EVAL_PROTOCOL.md` sections 6 and 10 |
 | 6 | Run the volunteer sessions with real people and a loudspeaker (A2 is merged). | `docs/VOLUNTEER_PROTOCOL.md` |
 | 7 | The live checks that need a microphone: how the model speaks the new read-back, transcript pollution (V6), start sensitivity (V5), latency and real cost per sale. | `docs/DAY1_CHECKLIST.md`; plan section "Twenty-six questions" |
-| 8 | Ask the organisers the nine questions: credits, the exact deadline and format, what "90% numeric accuracy" means, whether an ADK Web recording is acceptable. | `docs/IMPROVEMENT_PLAN_2026-12-02.md`, "Nine questions for the organisers" |
-| 9 | Check the real Google Cloud bill after the sessions; rotate the supervisor key and the access code after the judging window closes (13 Dec) and before any live demo; set `min_instances` only while recording; end the trial before it bills. | `docs/RUNBOOK.md`; `docs/OWNER_SIDE_PROMPTS.md` P15 |
+| 8 | Ask the organisers the nine questions: credits, the exact deadline and format, what "90% numeric accuracy" means, whether an ADK Web recording is acceptable. | `misc/IMPROVEMENT_PLAN_2026-12-02.md`, "Nine questions for the organisers" |
+| 9 | Check the real Google Cloud bill after the sessions; rotate the supervisor key and the access code after the judging window closes (13 Dec) and before any live demo; set `min_instances` only while recording; end the trial before it bills. | `docs/RUNBOOK.md`; `misc/OWNER_SIDE_PROMPTS.md` P15 |
 | 10 | Check each rule row against the official notification and set `verified` only for what you read. | `docs/RULES.md` |
 | 11 | Decide how the write-up describes where the build differs from the submitted deck (digit-by-digit versus natural numbers, React versus plain JavaScript, Model Armor, LiveKit or Pipecat not built, Gemini Enterprise registration if blocked). | `PROJECT_STATUS.md` section 10 |
 | 12 | Choose a licence for the code. Record the demo video. Write the build-log post. | `NOTICE`; `docs/RUNBOOK.md` |
@@ -205,7 +205,7 @@ GOAL
 "Live supervisor approvals in Gemini Enterprise" is a yes-or-no item and its risks sit in the first hours: who does the platform say the user is, does the agent see only the supervisor's latest message, does ADK's approval prompt show. The agent already has a diagnostic tool (`probe_context`, switched on with SAAKSHI_PROBE=1). Build the scripts and the sheet that make deploying, probing and redeploying fast and safe. You cannot run any of it against Google Cloud; build it so a person can.
 
 READ FIRST
-supervisor_agent/README.md; supervisor_agent/agent.py (module docstring, _supervisor_identity, probe_context, _tools); supervisor_agent/.env.example; docs/DAY1_CHECKLIST.md item 14; docs/RUNBOOK.md; docs/IMPROVEMENT_PLAN_2026-12-02.md (section "Gemini Enterprise documents the route but not the two details that decide the demo", and "If a gate fails"); tests/test_server.py (how the app is built in tests).
+supervisor_agent/README.md; supervisor_agent/agent.py (module docstring, _supervisor_identity, probe_context, _tools); supervisor_agent/.env.example; docs/DAY1_CHECKLIST.md item 14; docs/RUNBOOK.md; misc/IMPROVEMENT_PLAN_2026-12-02.md (section "Gemini Enterprise documents the route but not the two details that decide the demo", and "If a gate fails"); tests/test_server.py (how the app is built in tests).
 
 DO
 1. scripts/deploy_supervisor_agent.sh (bash, set -euo pipefail). Options: `--dry-run`; `--probe on|off` (required, no default, so the probe is never left on by accident); `--engine-id ID` (update the existing Agent Runtime resource in place by passing --agent_engine_id); without --engine-id it would create a new resource, which uses the daily creation quota, so print a warning and require `--yes-new`. It loads supervisor_agent/.env without printing any value; checks that GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION, SAAKSHI_SERVER_URL (https only) and SAAKSHI_SUPERVISOR_KEY (non-empty and not the placeholder) are set; forces SAAKSHI_PROBE to the chosen value for the deploy; prints the exact `adk deploy agent_engine ...` command with every secret shown as ***; and runs it unless --dry-run. It never calls gcloud itself.
@@ -520,7 +520,7 @@ GOAL
 Nobody has published how well any recogniser hears numbers in loud Hindi or Punjabi, so a second opinion on the test audio helps sort each failure into "the audio was hard to hear" or "the agent passed on a number that was clear". This is an offline analysis of saved SYNTHETIC audio. It is not part of the live system.
 
 READ FIRST
-eval/runner.py (--save-audio, how run audio is saved and named), eval/analyze.py (Run), eval/digits.py (number parsing, number words in Hindi, Punjabi and English), eval/synth.py, docs/IMPROVEMENT_PLAN_2026-12-02.md (section "A second recogniser is worth testing offline, not building live").
+eval/runner.py (--save-audio, how run audio is saved and named), eval/analyze.py (Run), eval/digits.py (number parsing, number words in Hindi, Punjabi and English), eval/synth.py, misc/IMPROVEMENT_PLAN_2026-12-02.md (section "A second recogniser is worth testing offline, not building live").
 
 DO
 `python -m eval.recheck --audio-dir audio/ --runs results/dev.jsonl --recogniser sarvam|gemini --out results/recheck.md --json results/recheck.json`

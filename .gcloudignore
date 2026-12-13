@@ -7,6 +7,7 @@ __pycache__/
 .pytest_cache/
 tests/
 docs/
+misc/
 eval/
 supervisor_agent/
 eval_cache/

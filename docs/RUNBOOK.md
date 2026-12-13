@@ -114,7 +114,7 @@ Record with a headset, capture the screen and both voices, and keep the notice v
 
 ## 6. Plan for the week (solo, about 35 to 40 hours)
 
-**This is the original week plan (30 Nov to 6 Dec).** The current plan, written after the 2 Dec research, is in `IMPROVEMENT_PLAN_2026-12-02.md`, and the remaining work, with ready-made prompts for coding agents, is in `CODING_AGENT_PROMPTS.md`.
+**This is the original week plan (30 Nov to 6 Dec).** The current plan, written after the 2 Dec research, is in `misc/IMPROVEMENT_PLAN_2026-12-02.md`, and the remaining work, with ready-made prompts for coding agents, is in `misc/CODING_AGENT_PROMPTS.md`.
 
 | Day | Do | Done when |
 |---|---|---|
